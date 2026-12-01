@@ -125,6 +125,48 @@ describe('runGithubSync', () => {
     expect(await readFile(recordPath, 'utf8')).toBe(RECORD);
   });
 
+  it('with maxAgeDays, skips fresh records and syncs the stalest first', async () => {
+    // Three records: demo (synced at `at`), fresh (synced a day later),
+    // and never (no cache entry yet).
+    for (const slug of ['fresh', 'never']) {
+      await writeFile(
+        join(cwd, 'data', 'records', `${slug}.yml`),
+        `kind: project\nslug: ${slug}\nname: ${slug}\nrepoUrl: https://github.com/owner/${slug}\n`,
+      );
+    }
+    const fetchMetadata = async () => metadata;
+    await runGithubSync({ cwd, config, fetchMetadata, now: () => at, log: () => {} });
+    const dayLater = new Date(at.getTime() + 864e5);
+    // All three now share `at`. Make "fresh" a day newer and drop the
+    // entry for "never", as if it had just been added.
+    await writeFile(
+      join(cwd, 'data', 'cache', 'github', 'fresh.json'),
+      JSON.stringify({
+        ...JSON.parse(await readFile(join(cwd, 'data', 'cache', 'github', 'fresh.json'), 'utf8')),
+        lastSuccessAt: dayLater.toISOString(),
+      }),
+    );
+    await rm(join(cwd, 'data', 'cache', 'github', 'never.json'));
+
+    const synced: string[] = [];
+    const run = await runGithubSync({
+      cwd,
+      config,
+      maxAgeDays: 1,
+      limit: 1,
+      fetchMetadata: async (ref) => {
+        synced.push(ref.repo);
+        return metadata;
+      },
+      now: () => new Date(dayLater.getTime() + 3600e3),
+      log: () => {},
+    });
+    // "fresh" is within a day and skipped; "never" has no success and
+    // goes before "demo"; the limit stops after one.
+    expect(run.outcomes.map((o) => o.slug)).toEqual(['never']);
+    expect(synced).toEqual(['never']);
+  });
+
   it('syncs Markdown records too, without touching the file', async () => {
     const markdown = [
       '---',

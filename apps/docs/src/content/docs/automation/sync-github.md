@@ -149,10 +149,13 @@ The file is only ever appended to, never truncated, so summaries from earlier st
 ```bash
 grove sync github                # sync every record (content/records/*.md, data/records/*.yml)
 grove sync github --limit 10     # only the first 10 records, sorted by filename
+grove sync github --max-age 6 --limit 100   # the 100 stalest records not synced in 6 days
 grove sync github --strict       # exit code 1 if any record ended up "unavailable"
 ```
 
-`--limit` always takes the **first N files alphabetically** (`files.slice(0, options.limit)`). There is no `--offset` flag and no stored progress between runs — running `--limit 10` twice in a row syncs the same 10 files both times. If you need to bound API usage per run on a large directory, `--limit` caps the ceiling; it does not let you page through the rest of the records on a later run.
+On its own, `--limit` takes the **first N files alphabetically**, so running `--limit 10` twice syncs the same 10 files both times.
+
+`--max-age <days>` skips records whose cache entry last succeeded within that many days and orders the rest by `lastSuccessAt`, oldest first; records never synced come first. Combined with `--limit`, each run refreshes the stalest slice and the next run continues from there. That is how a directory larger than one run's API budget stays fresh: the built-in `GITHUB_TOKEN` allows about 1,000 requests an hour, and with candidate collection on, each record costs several requests. A daily `--max-age 6 --limit 100` keeps a few hundred records within a week of current, and on push `--max-age 1 --limit 20` picks up newly added records first.
 
 `--strict` doesn't stop the loop early — every selected file is still processed and the summary is still printed (and appended to the job summary). It only flips the process exit code to `1` at the end if at least one record failed, which is what makes it useful as a CI gate. An HTML fallback counts as a successful refresh, not a failure. Without `--strict` the command exits `0` even when records failed — read the summary to see which ones.
 

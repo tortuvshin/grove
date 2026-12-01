@@ -97,16 +97,27 @@ program
     await run(astro, ['check']);
   });
 
+interface SyncCliOptions {
+  limit?: number;
+  maxAge?: number;
+  strict?: boolean;
+}
+
 program
   .command('sync')
   .argument('<target>', 'github | contributors')
   .description('Refresh GitHub metadata owned by Grove into the sync cache (paths.githubCache).')
   .option('--limit <count>', 'limit records to sync', Number)
   .option(
+    '--max-age <days>',
+    'skip records synced within the last <days> days and sync the stalest first',
+    Number,
+  )
+  .option(
     '--strict',
     'exit non-zero if any record could not be refreshed from either the API or the HTML fallback',
   )
-  .action(async (target: string, options: { limit?: number; strict?: boolean }) => {
+  .action(async (target: string, options: SyncCliOptions) => {
     const config = await loadConfig();
     const githubFlags = normalizeGithubIntegration(config.integrations?.github);
     if (target === 'contributors') {
@@ -137,6 +148,7 @@ program
       cwd: process.cwd(),
       config,
       ...(options.limit === undefined ? {} : { limit: options.limit }),
+      ...(options.maxAge === undefined ? {} : { maxAgeDays: options.maxAge }),
       userAgent: `grove/${readCliVersion()} (+https://github.com/tortuvshin/grove)`,
     });
     const { outcomes, inlineRecords, cacheDir } = run;

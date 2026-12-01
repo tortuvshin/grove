@@ -268,13 +268,14 @@ reference app's `.github/workflows/ci.yml` (in the Grove repository's
 Enrich records with live GitHub metadata (stars, forks, last
 commit, license, language, topics).
 
-**Syntax:** `grove sync github [--limit <n>] [--strict]`
+**Syntax:** `grove sync github [--limit <n>] [--max-age <days>] [--strict]`
 
 **Options:**
 
 | Option | Description |
 |---|---|
-| `--limit <n>` | Sync only the first `n` records (alphabetical by filename). Useful as a rate-limit guard. |
+| `--limit <n>` | Sync only `n` records: the first `n` by filename, or with `--max-age` the `n` stalest. Useful as a rate-limit guard. |
+| `--max-age <days>` | Skip records whose last successful sync is newer than `<days>` days and sync the rest stalest first (never-synced records lead). With `--limit`, repeated runs page through a directory too large for one run's API budget. |
 | `--strict` | Fail the run (exit 1) if any record could not be synced (API + HTML fallback both failed). An HTML fallback is not a failure. |
 
 **Reads:**

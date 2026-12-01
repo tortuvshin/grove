@@ -24,6 +24,14 @@ export interface GithubSyncOptions {
   cwd: string;
   config: GroveConfig;
   limit?: number;
+  /**
+   * Skip records whose cache entry last succeeded within this many days,
+   * and sync the rest stalest first (never-synced records lead). With
+   * `limit`, a scheduled run refreshes the oldest slice of a directory
+   * that is too large for one run's API budget, and the next run picks
+   * up where it stopped.
+   */
+  maxAgeDays?: number;
   /** Injected for tests; default to the real GitHub fetchers. */
   fetchMetadata?: typeof fetchGithubMetadata;
   fetchHtml?: typeof enrichFromGithubHtml;
@@ -78,8 +86,23 @@ export async function runGithubSync(options: GithubSyncOptions): Promise<GithubS
   // records under `paths.bodiesDir`, discovered exactly as the build
   // discovers them.
   const { sources } = await readRecordSources(config, cwd);
-  const selected = options.limit === undefined ? sources : sources.slice(0, options.limit);
   const cache = await loadGithubCache(config, cwd);
+  const lastSuccess = (slug: string) => {
+    const at = cache.entries.get(slug)?.lastSuccessAt;
+    const time = at ? Date.parse(at) : Number.NaN;
+    return Number.isNaN(time) ? 0 : time;
+  };
+  let pool = sources;
+  if (options.maxAgeDays !== undefined) {
+    const cutoff = now().getTime() - options.maxAgeDays * 864e5;
+    pool = sources
+      .filter((source) => lastSuccess(source.slug) < cutoff)
+      .sort((a, b) => lastSuccess(a.slug) - lastSuccess(b.slug));
+    log(
+      `[sync github] ${pool.length} of ${sources.length} record(s) not synced in the last ${options.maxAgeDays} day(s)`,
+    );
+  }
+  const selected = options.limit === undefined ? pool : pool.slice(0, options.limit);
   const collector = githubFlags.candidates
     ? (options.candidateCollector ??
       createCandidateCollector({
