@@ -53,7 +53,7 @@ type GeneratedRecord = {
     };
   };
   health?: { visibility?: string };
-  curation?: { reviewed?: boolean };
+  curation?: { reviewed?: boolean; reviewedAt?: string };
 };
 
 function contentCandidates(root: string, content: string): string[] {
@@ -66,8 +66,7 @@ function toSitemapItem(
   policy: GroveConfig['seo']['recordIndexPolicy'],
 ): SitemapInput['items'][number] {
   const visibility = record.health?.visibility ?? record.visibility;
-  const lastCommitAt =
-    record.lastCommitAt ?? record.github?.pushedAt ?? record.github?.repository?.pushed_at;
+  const reviewedAt = record.curation?.reviewedAt;
   // Same rule the detail page model applies (`getRecordDetailModel`).
   const index =
     policy === 'all' ||
@@ -84,7 +83,7 @@ function toSitemapItem(
     slug: record.slug,
     ...(index ? {} : { index: false }),
     ...(visibility !== undefined ? { visibility } : {}),
-    ...(lastCommitAt !== undefined ? { lastCommitAt } : {}),
+    ...(reviewedAt !== undefined ? { reviewedAt } : {}),
     ...(record.addedAt !== undefined ? { addedAt: record.addedAt } : {}),
   };
 }

@@ -141,6 +141,49 @@ describe('buildSitemap', () => {
     expect(xml).not.toContain('/contributors/');
   });
 
+  it('writes lastmod only from real dates, never the build time', async () => {
+    const cwd = await mkdtemp(join(tmpdir(), 'grove-sitemap-'));
+    roots.push(cwd);
+    const config = {
+      blueprint: 'project-directory',
+      site: { name: 'Open Apps', url: 'https://openappscout.com' },
+      routes: { directory: 'apps' },
+      labels: { singular: 'app', plural: 'apps' },
+      paths: { publicDir: 'public' },
+    } as GroveConfig;
+
+    const result = await buildSitemap(
+      {
+        generatedAt: '2026-12-01T14:45:22.064Z',
+        items: [
+          // Upstream activity is not a page change.
+          { slug: 'busy', addedAt: '2026-08-01', lastCommitAt: '2026-11-30T02:57:25Z' },
+          { slug: 'reviewed', addedAt: '2026-08-01', reviewedAt: '2026-10-05' },
+          { slug: 'undated' },
+        ],
+        taxonomies: { categories: ['photos'] },
+        collections: [{ slug: 'top', index: true }],
+      },
+      cwd,
+      config,
+    );
+    const xml = await readFile(result.path, 'utf8');
+
+    expect(xml).not.toContain('2026-12-01');
+    expect(xml).not.toContain('2026-11-30');
+    expect(xml).not.toContain('<changefreq>');
+    expect(xml).not.toContain('<priority>');
+    expect(xml).toMatch(/apps\/busy\/<\/loc>\s*<lastmod>2026-08-01<\/lastmod>/);
+    // The later of review and addition.
+    expect(xml).toMatch(/apps\/reviewed\/<\/loc>\s*<lastmod>2026-10-05<\/lastmod>/);
+    expect(xml).toMatch(/apps\/undated\/<\/loc>\s*<\/url>/);
+    // Lists change when their newest record does.
+    expect(xml).toMatch(/openappscout\.com\/<\/loc>\s*<lastmod>2026-10-05<\/lastmod>/);
+    expect(xml).toMatch(/\/apps\/<\/loc>\s*<lastmod>2026-10-05<\/lastmod>/);
+    expect(xml).toMatch(/categories\/photos\/<\/loc>\s*<\/url>/);
+    expect(xml).toMatch(/collections\/top\/<\/loc>\s*<\/url>/);
+  });
+
   it('leaves out a record page the index policy renders noindex', async () => {
     const cwd = await mkdtemp(join(tmpdir(), 'grove-sitemap-'));
     roots.push(cwd);

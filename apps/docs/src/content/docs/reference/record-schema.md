@@ -111,8 +111,10 @@ it with the current date; `grove import` carries over whatever the source
 knows. Write it by hand for a record you add manually.
 
 This is what `sort=recently-added` (and the `new` lens) orders on, what
-llms.txt reports as `added:`, and the middle fallback for a record URL's
-sitemap `lastmod`.
+llms.txt reports as `added:`, and — with `curation.reviewedAt`, whichever is
+later — a record URL's sitemap `lastmod`. A record with neither gets no
+`lastmod`: the sitemap never uses the build time or the upstream repository's
+last commit.
 
 **Not the same as [`curation.reviewedAt`](#curation).** `addedAt`
 is when the record appeared; `reviewedAt` is when a human last looked at it.
