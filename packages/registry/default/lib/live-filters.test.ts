@@ -20,37 +20,38 @@ describe('hrefForGroupSelection', () => {
         'editor',
         'wiki',
       ]),
-    ).toBe('/apps?q=notes&stack=go&sort=most-starred&category=editor&category=wiki');
+    ).toBe('/apps/?q=notes&stack=go&sort=most-starred&category=editor&category=wiki');
   });
 
   it('replaces the previous selection of that group', () => {
     expect(hrefForGroupSelection('?category=old&stack=go', '/apps', 'category', ['new'])).toBe(
-      '/apps?stack=go&category=new',
+      '/apps/?stack=go&category=new',
     );
   });
 
   it('drops the page, since a new result set starts on page 1', () => {
     expect(hrefForGroupSelection('?stack=go&page=3', '/apps', 'stack', ['go', 'rust'])).toBe(
-      '/apps?stack=go&stack=rust',
+      '/apps/?stack=go&stack=rust',
     );
   });
 
   it('clearing the only filter returns the bare list path', () => {
-    expect(hrefForGroupSelection('?license=mit&page=2', '/apps', 'license', [])).toBe('/apps');
+    expect(hrefForGroupSelection('?license=mit&page=2', '/apps', 'license', [])).toBe('/apps/');
+    expect(hrefForGroupSelection('?license=mit', '/apps/', 'license', [])).toBe('/apps/');
   });
 
   it('clearing one group keeps the others', () => {
     expect(hrefForGroupSelection('?license=mit&stack=go', '/apps', 'stack', [])).toBe(
-      '/apps?license=mit',
+      '/apps/?license=mit',
     );
   });
 
   it('ignores empty values', () => {
-    expect(hrefForGroupSelection('', '/apps', 'tag', ['', 'cli'])).toBe('/apps?tag=cli');
+    expect(hrefForGroupSelection('', '/apps', 'tag', ['', 'cli'])).toBe('/apps/?tag=cli');
   });
 
   it('accepts a search string without the leading question mark', () => {
-    expect(hrefForGroupSelection('q=x', '/apps', 'tag', ['cli'])).toBe('/apps?q=x&tag=cli');
+    expect(hrefForGroupSelection('q=x', '/apps', 'tag', ['cli'])).toBe('/apps/?q=x&tag=cli');
   });
 });
 

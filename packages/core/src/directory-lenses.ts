@@ -15,6 +15,8 @@
  * not shown in the UI by default.
  */
 
+import { directoryHref } from './directory-search.js';
+
 export type LensId =
   // Sort-based (tabbed)
   | 'all'
@@ -245,7 +247,5 @@ export function hrefForLens(
       }
     }
   }
-  const qs = sp.toString();
-  const base = pathPrefix.replace(/\/$/, '') || '/';
-  return qs ? `${base}?${qs}` : base;
+  return directoryHref(pathPrefix || '/', sp);
 }

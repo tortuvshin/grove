@@ -374,10 +374,25 @@ export function filterRecords(items: IndexRecord[], f: IndexFilters): IndexRecor
   });
 }
 
+/**
+ * The directory's own URL, `/projects/`, with an optional query string.
+ *
+ * Directory pages are built as `/projects/index.html`, so the slashless
+ * `/projects` only exists as a redirect. A link to `/projects?tag=x`
+ * costs every visitor and crawler a hop, and hosts that answer it with
+ * a temporary redirect leave the slashless URL in search results. An
+ * empty prefix stays relative (`?tag=x`), for callers that resolve it
+ * against the current page.
+ */
+export function directoryHref(pathPrefix: string, params?: URLSearchParams | string): string {
+  const base = pathPrefix === '' || pathPrefix.endsWith('/') ? pathPrefix : `${pathPrefix}/`;
+  const query = params?.toString() ?? '';
+  return query ? `${base}?${query}` : base;
+}
+
 /** Serialize filters back to a browsable URL under `pathPrefix`. */
 export function hrefForFilters(f: IndexFilters, pathPrefix = ''): string {
-  const params = searchParamsFromFilters(f);
-  return `${pathPrefix}${params.size ? `?${params}` : ''}`;
+  return directoryHref(pathPrefix, searchParamsFromFilters(f));
 }
 
 /**

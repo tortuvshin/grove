@@ -15,9 +15,9 @@ export default defineConfig({
 
   nav: [
     { label: 'Home', href: '/' },
-    { label: 'Browse', href: '/projects' },
-    { label: 'Collections', href: '/collections' },
-    { label: 'About', href: '/about' },
+    { label: 'Browse', href: '/projects/' },
+    { label: 'Collections', href: '/collections/' },
+    { label: 'About', href: '/about/' },
   ],
 
   footer: {
@@ -25,14 +25,14 @@ export default defineConfig({
       {
         heading: 'Discover',
         items: [
-          { label: 'Browse projects', href: '/projects' },
-          { label: 'Contributors', href: '/contributors' },
+          { label: 'Browse projects', href: '/projects/' },
+          { label: 'Contributors', href: '/contributors/' },
         ],
       },
       {
         heading: 'Contribute',
         items: [
-          { label: 'Submit a project', href: '/submit' },
+          { label: 'Submit a project', href: '/submit/' },
           {
             label: 'Report an issue',
             href: 'https://github.com/tortuvshin/grove/issues',
@@ -48,7 +48,7 @@ export default defineConfig({
             href: 'https://github.com/tortuvshin/grove',
             external: true,
           },
-          { label: 'About', href: '/about' },
+          { label: 'About', href: '/about/' },
         ],
       },
     ],

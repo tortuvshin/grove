@@ -126,6 +126,45 @@ Notice what's **not** here: no `main` entry point and no `[build]` block. There 
   Cloudflare Pages projects get domain/CNAME setup through the dashboard's Custom domains tab; Workers need a Route or Custom Domain binding configured separately (dashboard → Worker → Settings → Domains & Routes).
 </Aside>
 
+### Redirects
+
+Two redirects Cloudflare does not make permanent on its own:
+
+- **`http://` → `https://`.** Turn on *SSL/TLS → Edge Certificates → Always Use HTTPS* for the zone. Without it the `http://` URL serves the page with a `200`, and search engines can index both.
+- **`/apps` → `/apps/`.** Static asset handling (`html_handling: "auto-trailing-slash"`, the default) redirects a slashless page path with a `307 Temporary Redirect`. Grove never links that way, but external links and typed URLs do. On Workers-with-Assets, a few lines of Worker run first make it a `301`:
+
+```js title="worker/index.js"
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const last = url.pathname.split("/").pop() ?? "";
+    if (last === "index.html") {
+      url.pathname = url.pathname.slice(0, -last.length);
+      return Response.redirect(url.toString(), 301);
+    }
+    // A last segment without a dot is a page, not a file.
+    if (last && !last.includes(".")) {
+      url.pathname += "/";
+      return Response.redirect(url.toString(), 301);
+    }
+    return env.ASSETS.fetch(request);
+  },
+};
+```
+
+```jsonc title="wrangler.jsonc"
+{
+  "main": "worker/index.js",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/apps", "/apps/*", "/categories/*", "/stacks/*", "/licenses/*", "/collections", "/collections/*", "/about", "/contributors", "/submit"]
+  }
+}
+```
+
+List the page routes only, so images and other files are still answered by the assets binding without invoking the Worker. The same Worker can send `X-Robots-Tag` for parameter URLs — see [SEO → Parameter URLs](/outputs/seo/#parameter-urls).
+
 <Aside type="caution" title="Headers">
   Set custom headers (cache-control, security) in `public/_headers` — Cloudflare Pages and Workers-with-Assets both honor this file if it's present in the uploaded directory. Grove doesn't generate one; add it to `public/` yourself if you need it.
 </Aside>

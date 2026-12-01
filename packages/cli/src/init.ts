@@ -481,8 +481,8 @@ export default defineConfig({
 
   nav: [
     { label: "Home", href: "/" },
-    { label: "Browse", href: "/projects" },
-    { label: "About", href: "/about" },
+    { label: "Browse", href: "/projects/" },
+    { label: "About", href: "/about/" },
   ],
 
   browse: {

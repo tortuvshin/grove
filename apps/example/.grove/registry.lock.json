@@ -1,7 +1,7 @@
 {
   "scaffold": "@grove/default",
   "scaffoldVersion": "1.6.0",
-  "installedAt": "2026-10-22",
+  "installedAt": "2026-12-01",
   "fileCount": 81,
   "files": [
     {
@@ -19,8 +19,8 @@
     {
       "target": "src/components/grove/category-grid.astro",
       "source": "default/components/grove/category-grid.astro",
-      "hash": "sha256-c0179a461f7278e52c8e98c402385bfa97373e4d582f67033688e17aea6a9eb0",
-      "bytes": 4361
+      "hash": "sha256-89eabe2fd78823e2a3441067eb1ae904cc6660da9b5296e0be9d7fbc4885fc2b",
+      "bytes": 4335
     },
     {
       "target": "src/components/grove/collection-card.astro",
@@ -73,14 +73,14 @@
     {
       "target": "src/components/grove/directory-browse-view.astro",
       "source": "default/components/grove/directory-browse-view.astro",
-      "hash": "sha256-6d957c814358c6ddda7bd043891983f3d6c6fa291fb1b7540b4bf70e80511fd5",
-      "bytes": 11138
+      "hash": "sha256-c35a72233c4d3a32c95690225f33daf26f92fefa1b98e920aa46228dc5a251f0",
+      "bytes": 11184
     },
     {
       "target": "src/components/grove/directory-browse.astro",
       "source": "default/components/grove/directory-browse.astro",
-      "hash": "sha256-38cc3796391591420dfdac8d4272a14fb920421711cc81d9e1d4b2e00afa217c",
-      "bytes": 4194
+      "hash": "sha256-bb33a66e2c7ccb03ab29abbc3dbc3cd2690cb4335d62e586c1d3838274a1cc0e",
+      "bytes": 4196
     },
     {
       "target": "src/components/grove/directory-index-client.astro",
@@ -127,8 +127,8 @@
     {
       "target": "src/components/grove/final-cta.astro",
       "source": "default/components/grove/final-cta.astro",
-      "hash": "sha256-c8a174089a6066bd20f95d0686eee3d5b34ae75306baeecdd41e359f0cb6b7a4",
-      "bytes": 1719
+      "hash": "sha256-f0eaf40f6fbd725cae54dcfec72bfdd524f08517bbd2e6cff3562f3250d8f607",
+      "bytes": 1721
     },
     {
       "target": "src/components/grove/hero-proof.astro",
@@ -217,8 +217,8 @@
     {
       "target": "src/components/grove/record-sidebar.astro",
       "source": "default/components/grove/record-sidebar.astro",
-      "hash": "sha256-d7bfea8823768889c3c36cf13d313f739b65466e0e860401c12997de409d8fa1",
-      "bytes": 19186
+      "hash": "sha256-eaa9d1587fdf8965bfa480726554280e6e161d53714bc4c319eb25313de9bff8",
+      "bytes": 19204
     },
     {
       "target": "src/components/grove/refine-panel.astro",
@@ -241,8 +241,8 @@
     {
       "target": "src/components/grove/stack-grid.astro",
       "source": "default/components/grove/stack-grid.astro",
-      "hash": "sha256-51df7125f262dcca2418fdda87fa24198f833c170421fbbfefd946e6e989d6fc",
-      "bytes": 5315
+      "hash": "sha256-3ad3738ea814af04c756227221d96183edd20dbf95eecadd9ce1218f94875e91",
+      "bytes": 5288
     },
     {
       "target": "src/components/grove/submission-client.astro",
@@ -319,8 +319,8 @@
     {
       "target": "src/layouts/base-layout.astro",
       "source": "default/layouts/base-layout.astro",
-      "hash": "sha256-fb04e37a16ee8c9b3709b74ec99fba2bb030adc24029085976429faa159d80fb",
-      "bytes": 15044
+      "hash": "sha256-1eaece0e0cee28fca2a0ec7b815b1845f0d358f5ffe74c9fb869d2bd29cbc4de",
+      "bytes": 15047
     },
     {
       "target": "src/layouts/container.astro",
@@ -337,8 +337,8 @@
     {
       "target": "src/layouts/header.astro",
       "source": "default/layouts/header.astro",
-      "hash": "sha256-6a4b9136fb043b7e5bfbfb0c262e9d58533e282fcdc9fb9d6a20580685d21373",
-      "bytes": 16544
+      "hash": "sha256-b829235b64271d3188254c5e1da2aa122ae8a2a8fe3c0a76e100c44b3458619f",
+      "bytes": 16548
     },
     {
       "target": "src/layouts/section-header.astro",
@@ -373,14 +373,14 @@
     {
       "target": "src/lib/live-filters.ts",
       "source": "default/lib/live-filters.ts",
-      "hash": "sha256-42d2454540179e763396c9c0badfcc2cce736fb6bdabb8760141eba3191cb543",
-      "bytes": 9485
+      "hash": "sha256-efc1baa56096a40411b31bb78475510720ad177da955472e44841f0f67923e63",
+      "bytes": 9680
     },
     {
       "target": "src/pages/[slug]/[recordSlug].astro",
       "source": "default/pages/[slug]/[recordSlug].astro",
-      "hash": "sha256-58602dae0f42593f9c31a80aa5f85b68d3d0103921f018a9a3c8308711ee5a04",
-      "bytes": 3548
+      "hash": "sha256-9d6dd3eaefaf08c9012a4d91dc40866bb634b25aa78c69b2411c299f4a28d8c8",
+      "bytes": 3550
     },
     {
       "target": "src/pages/[slug]/index.astro",
@@ -409,14 +409,14 @@
     {
       "target": "src/pages/404.astro",
       "source": "default/pages/404.astro",
-      "hash": "sha256-af9221481de712a4a2668a060fda75d26c2f1d7311ae61c9409c786060f04563",
-      "bytes": 2505
+      "hash": "sha256-72f1942efefeb6eba355c69e6d26aca73125cd71d68939f042019d3e990dae00",
+      "bytes": 2506
     },
     {
       "target": "src/pages/about.astro",
       "source": "default/pages/about.astro",
-      "hash": "sha256-eff686eae050f52e11a12362004618e224a24467e26acbad2157bc4759a1691e",
-      "bytes": 7583
+      "hash": "sha256-9ec3c6b546469072d162d74d5fd120db9e20e5023e549866cd06d7da25ab4824",
+      "bytes": 7585
     },
     {
       "target": "src/pages/categories/[name].astro",
@@ -457,8 +457,8 @@
     {
       "target": "src/pages/index.astro",
       "source": "default/pages/index.astro",
-      "hash": "sha256-f4057a647b51f5560e03815b812fa9f0d4d27bf757363969884ae32940c0c62e",
-      "bytes": 6062
+      "hash": "sha256-33717cc012b133dd30f4bae42355999cf4466be2f2ae4c284276749d50bbe624",
+      "bytes": 6070
     },
     {
       "target": "src/pages/licenses/[name].astro",
@@ -481,8 +481,8 @@
     {
       "target": "src/pages/submit.astro",
       "source": "default/pages/submit.astro",
-      "hash": "sha256-014321cc0542fa99b7fc73fe039b7933707f20deae271394c4258f18a7d5ac0f",
-      "bytes": 20607
+      "hash": "sha256-204f614d58519ece3806df1e3dc69df2161ca756bb9af3694a4ffe6fb466e288",
+      "bytes": 20608
     },
     {
       "target": "src/styles/system.css",

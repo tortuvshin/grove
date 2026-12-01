@@ -67,11 +67,11 @@ const collectionTeaser = getCollectionTeaserModel(allCollections, teaserEntries,
       totalStars: stats.stars,
     }}
     itemsLabel={itemPlural}
-    searchHref={`/${slug}`}
+    searchHref={`/${slug}/`}
     searchPlaceholder={`Search ${itemPlural}, stacks, or categories...`}
     quickFilters={[
-      { label: `Trending ${itemPlural}`, href: `/${slug}?label=hot` },
-      { label: "Recently added", href: `/${slug}?sort=recently-added` },
+      { label: `Trending ${itemPlural}`, href: `/${slug}/?label=hot` },
+      { label: "Recently added", href: `/${slug}/?sort=recently-added` },
       { label: "How this site works", href: "#pipeline" },
     ]}
     ctas={[
@@ -95,7 +95,7 @@ const collectionTeaser = getCollectionTeaserModel(allCollections, teaserEntries,
     eyebrow="Hot"
     items={hotList}
     hrefFor={(r) => `/${slug}/${r.slug}/`}
-    viewAllHref={`/${slug}?label=hot`}
+    viewAllHref={`/${slug}/?label=hot`}
     viewAllLabel={`View all trending ${itemPlural}`}
   />
 
@@ -106,7 +106,7 @@ const collectionTeaser = getCollectionTeaserModel(allCollections, teaserEntries,
     eyebrow="New"
     items={newList}
     hrefFor={(r) => `/${slug}/${r.slug}/`}
-    viewAllHref={`/${slug}?sort=recently-added`}
+    viewAllHref={`/${slug}/?sort=recently-added`}
     viewAllLabel={`View all recently added`}
   />
 
@@ -117,7 +117,7 @@ const collectionTeaser = getCollectionTeaserModel(allCollections, teaserEntries,
     eyebrow="Mature"
     items={matureList}
     hrefFor={(r) => `/${slug}/${r.slug}/`}
-    viewAllHref={`/${slug}?label=mature`}
+    viewAllHref={`/${slug}/?label=mature`}
     viewAllLabel={`View all established`}
   />
 
@@ -143,7 +143,7 @@ const collectionTeaser = getCollectionTeaserModel(allCollections, teaserEntries,
   <ContributorsGrid
     contributors={contributors}
     total={contributors.length || undefined}
-    viewAllHref={`/contributors`}
+    viewAllHref={`/contributors/`}
     viewAllLabel="Meet the community"
     showContributionCount={siteConfig.contributors?.showContributionCount ?? true}
   />
@@ -162,6 +162,6 @@ const collectionTeaser = getCollectionTeaserModel(allCollections, teaserEntries,
   <FinalCta
     itemLabel={itemSingular}
     itemsLabel={itemPlural}
-    browseHref={`/${slug}`}
+    browseHref={`/${slug}/`}
   />
 </BaseLayout>

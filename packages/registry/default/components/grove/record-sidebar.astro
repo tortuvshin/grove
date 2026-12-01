@@ -22,7 +22,7 @@ import { taxonomyLabel } from '@grove-dev/astro/server';
  * scrolls the body. Cards are individually rendered so the
  * sticky container's height is bounded by the actual content.
  */
-import { licenseDisplay, withRef } from '@grove-dev/core';
+import { hrefForFilters, licenseDisplay, withRef } from '@grove-dev/core';
 import FeaturedBadge from '../site/featured-badge.astro';
 import Badge from '../ui/badge.astro';
 import Icon from './icon.astro';
@@ -348,7 +348,7 @@ const siteOrigin = new URL((siteConfig as { siteUrl?: string }).siteUrl ?? 'http
           <ul class="m-0 flex list-none flex-wrap gap-1.5 p-0">
             {tags.map((t) => (
               <li>
-                <a href={`/${detail.slug}?tag=${encodeURIComponent(t)}`} rel="nofollow" class="rounded-full border border-ink-200 px-2 py-0.5 text-2xs font-medium text-ink-700 no-underline dark:border-ink-800 dark:text-ink-300">
+                <a href={hrefForFilters({ tags: [t] }, `/${detail.slug}`)} rel="nofollow" class="rounded-full border border-ink-200 px-2 py-0.5 text-2xs font-medium text-ink-700 no-underline dark:border-ink-800 dark:text-ink-300">
                   {taxonomyLabel("topics", t)}
                 </a>
               </li>

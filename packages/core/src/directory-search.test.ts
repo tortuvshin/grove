@@ -5,9 +5,11 @@ import {
   activeFilterChips,
   applySort,
   buildFacets,
+  directoryHref,
   filterRecords,
   filtersFromSearchParams,
   hrefForClearedFilters,
+  hrefForFilters,
   hrefForPage,
   pagePathHref,
 } from './directory-search.js';
@@ -152,9 +154,11 @@ describe('directory discovery state', () => {
       'q=agent&category=agents&label=new&status=quiet&page=3&sort=alphabetical',
     );
     expect(hrefForLens('hot', current, '/projects')).toBe(
-      '/projects?q=agent&category=agents&label=hot',
+      '/projects/?q=agent&category=agents&label=hot',
     );
-    expect(hrefForLens('all', current, '/projects')).toBe('/projects?q=agent&category=agents');
+    expect(hrefForLens('all', current, '/projects')).toBe('/projects/?q=agent&category=agents');
+    expect(hrefForLens('all', new URLSearchParams(), '/projects/')).toBe('/projects/');
+    expect(hrefForLens('all', new URLSearchParams(), '')).toBe('/');
     expect(
       isLensActive('hot', new URL('https://example.com/projects?label=hot').searchParams),
     ).toBe(true);
@@ -421,18 +425,28 @@ describe('browsable URLs', () => {
     expect(pagePathHref('/projects', 1)).toBe('/projects/');
     expect(pagePathHref('/projects', 3)).toBe('/projects/page/3/');
     expect(hrefForPage({ stacks: ['python'] }, 3, '/projects')).toBe(
-      '/projects?stack=python&page=3',
+      '/projects/?stack=python&page=3',
     );
     // Defaults never reach the URL.
-    expect(hrefForPage({ stacks: ['python'] }, 1, '/projects')).toBe('/projects?stack=python');
+    expect(hrefForPage({ stacks: ['python'] }, 1, '/projects')).toBe('/projects/?stack=python');
+  });
+
+  it('links the directory by its slash path, never the redirecting slashless one', () => {
+    expect(hrefForFilters({ tags: ['rust'] }, '/apps')).toBe('/apps/?tag=rust');
+    expect(hrefForFilters({ tags: ['rust'] }, '/apps/')).toBe('/apps/?tag=rust');
+    expect(hrefForFilters({}, '/apps')).toBe('/apps/');
+    // An empty prefix stays relative to the current page.
+    expect(hrefForFilters({ tags: ['rust'] }, '')).toBe('?tag=rust');
+    expect(directoryHref('/apps', 'sort=recently-added')).toBe('/apps/?sort=recently-added');
+    expect(directoryHref('/apps')).toBe('/apps/');
   });
 
   it('clears every filter but the chosen sort', () => {
     expect(
       hrefForClearedFilters({ q: 'agents', stacks: ['python'], sort: 'most-starred' }, '/projects'),
-    ).toBe('/projects?sort=most-starred');
+    ).toBe('/projects/?sort=most-starred');
     expect(hrefForClearedFilters({ q: 'agents', stacks: ['python'] }, '/projects')).toBe(
-      '/projects',
+      '/projects/',
     );
   });
 });
@@ -461,9 +475,9 @@ describe('active filter chips', () => {
       { taxonomy, pathPrefix: '/apps' },
     );
     const stack = chips.find((chip) => chip.key === 'stacks');
-    expect(stack?.href).toBe('/apps?category=agents');
+    expect(stack?.href).toBe('/apps/?category=agents');
     const category = chips.find((chip) => chip.key === 'categories');
-    expect(category?.href).toBe('/apps?stack=react-native');
+    expect(category?.href).toBe('/apps/?stack=react-native');
   });
 
   it('sends a removal back to page 1', () => {
@@ -471,6 +485,6 @@ describe('active filter chips', () => {
       { stacks: ['react-native'], page: 4 },
       { pathPrefix: '/apps' },
     );
-    expect(chip.href).toBe('/apps');
+    expect(chip.href).toBe('/apps/');
   });
 });

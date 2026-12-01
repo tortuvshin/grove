@@ -176,12 +176,14 @@ describe('SEO + page-structure parity', () => {
       });
 
       it('emits the Submit-project CTA from BaseLayout', () => {
-        // `submitHref="/submit"` is wired into the header CTA.
+        // `submitHref="/submit/"` is wired into the header CTA.
         // `BaseLayout` renders the button only when `submitHref`
         // is provided (it is on every detail / list / collection
-        // page in the example).
+        // page in the example). Always the slash path: `/submit` is
+        // only a redirect to it.
         const html = readFileSync(resolve(dist, c.page), 'utf8');
-        expect(html).toMatch(/href="\/submit"/);
+        expect(html).toMatch(/href="\/submit\/"/);
+        expect(html).not.toMatch(/href="\/submit"/);
       });
     });
   }

@@ -135,7 +135,7 @@ const {
   submitLabel,
   submitHref,
 } = Astro.props;
-const directoryPath = searchPath ?? `/${site.blueprintConfig?.routeSlug ?? 'items'}`;
+const directoryPath = searchPath ?? `/${site.blueprintConfig?.routeSlug ?? 'items'}/`;
 const effectiveGaId = gaId ?? site.analytics?.googleAnalyticsId;
 
 // ── Theme wiring ─────────────────────────────────────────────────
@@ -312,7 +312,7 @@ const favicon =
       <Header
         site={site}
         submitLabel={submitLabel ?? (site.blueprintConfig ? `Submit ${site.blueprintConfig.labelSingular ?? "item"}` : undefined)}
-        submitHref={submitHref ?? (site.blueprintConfig ? "/submit" : undefined)}
+        submitHref={submitHref ?? (site.blueprintConfig ? "/submit/" : undefined)}
       />
     </slot>
 
@@ -336,7 +336,7 @@ const favicon =
             ...(site.stats?.totalApps
               ? [{ label: "Browse all", href: directoryPath }]
               : []),
-            { label: "Community", href: "/contributors" },
+            { label: "Community", href: "/contributors/" },
             ...(site.stats?.originalRepo
               ? [{ label: "View on GitHub", href: site.stats.originalRepo, external: true }]
               : []),

@@ -34,7 +34,7 @@ const detail = getRecordDetailModel(
   siteConfig,
   Astro.params.slug ?? dirSlug,
 );
-if (!detail) return Astro.redirect(`/${dirSlug}`);
+if (!detail) return Astro.redirect(`/${dirSlug}/`);
 const { record, itemSingular, seo } = detail;
 
 // Where this page links out to: subject hubs, sibling records, and the
@@ -59,7 +59,7 @@ const context = getRecordContextModel(record, {
   jsonLd={seo.jsonLd}
   noindex={seo.noindex}
   robots={seo.robots}
-  submitHref="/submit"
+  submitHref="/submit/"
   submitLabel={`Submit ${itemSingular}`}
 >
   <article class="py-8 sm:py-10">

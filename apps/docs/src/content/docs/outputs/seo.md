@@ -114,10 +114,19 @@ Written to `public/sitemap.xml` by `buildSitemap` in
 `packages/core/src/sitemap.ts`. A single file — no `sitemap-index.xml`, no
 shards.
 
-`lastmod` is the build's `generatedAt` timestamp for most entries. Two
-exceptions use real dates when they exist: a record entry prefers
-`lastCommitAt`, then `addedAt`; a collection entry prefers
-`lastReviewedAt`.
+`lastmod` is written only where the files hold a real date, because search
+engines trust it only on sites where it is consistently accurate:
+
+| Entry | `lastmod` |
+|---|---|
+| Record | the later of `curation.reviewedAt` and `addedAt` |
+| Home, directory, browse pages 2..n | the newest record date in the directory |
+| Collection | `editorial.lastReviewedAt` |
+| Taxonomy, static pages, `/collections/` | none |
+
+Never the build time, and never the upstream repository's last commit —
+neither is a change to the page. `changefreq` and `priority` are not
+written: Google ignores both.
 
 Filter URLs are excluded. `isIndexableFilterPath` in
 `packages/core/src/robots.ts` returns `false` for anything matching
@@ -207,6 +216,22 @@ Replace `/apps` with your directory route. Static `_headers` files cannot
 match on the query string, so they do not help here. Do not add
 `Disallow: /*?` to `robots.txt` instead: a crawler that may not fetch the
 URL never sees its `noindex`.
+
+### Trailing slashes
+
+Pages build as `/apps/index.html`, so `/apps/` is the page and `/apps` is
+only a redirect to it. Every internal link Grove renders — filter, sort,
+tag and facet links included — uses the slash path (`/apps/?tag=rust`,
+built by `hrefForFilters` / `directoryHref` from `@grove-dev/core`), and
+`grove seo` fails a build with an internal link or form that lands on a
+redirect: a slashless page path, a meta-refresh redirect page, or a
+`_redirects` source. Links in your own `nav`, footer and pages should follow
+the same rule.
+
+External links and typed URLs still arrive slashless. Make the host answer
+them with a **permanent** redirect: Cloudflare's asset handling answers with
+a `307`, which leaves the slashless URL in search results next to the real
+one. See [Cloudflare → Redirects](/deployment/cloudflare/#redirects).
 
 ## `robots.txt`
 
