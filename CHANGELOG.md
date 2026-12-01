@@ -22,6 +22,19 @@ For the developer workflow that produces these entries, see
 
 ---
 
+## [1.4.0](https://github.com/tortuvshin/grove/compare/v1.3.1...v1.4.0) (2026-12-01)
+
+
+### Features
+
+* **core:** grove seo flags internal links that land on a redirect ([68336ef](https://github.com/tortuvshin/grove/commit/68336ef63349dd171642a8f5ce9d0dc87561b795))
+
+
+### Bug Fixes
+
+* **core:** sitemap lastmod only from real record and collection dates ([64b24fa](https://github.com/tortuvshin/grove/commit/64b24fa41dd876c2596bd2013f645534ee43a145))
+* **registry:** link directory views by their trailing-slash path ([008b945](https://github.com/tortuvshin/grove/commit/008b945e042c4ea31f62878c4a270e2e209de224))
+
 ## [1.3.1](https://github.com/tortuvshin/grove/compare/v1.3.0...v1.3.1) (2026-11-06)
 
 
