@@ -22,6 +22,13 @@ For the developer workflow that produces these entries, see
 
 ---
 
+## [1.5.0](https://github.com/tortuvshin/grove/compare/v1.4.0...v1.5.0) (2026-12-01)
+
+
+### Features
+
+* **cli:** grove sync github --max-age syncs the stalest records first ([52a6a2d](https://github.com/tortuvshin/grove/commit/52a6a2d02649c3ee89f13d12228db57e68125271))
+
 ## [1.4.0](https://github.com/tortuvshin/grove/compare/v1.3.1...v1.4.0) (2026-12-01)
 
 
