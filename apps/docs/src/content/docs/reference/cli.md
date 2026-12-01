@@ -614,7 +614,11 @@ Implementation in `packages/cli/src/seo-cli.ts`; the checks in
 - a page without the parameter-URL robots script;
 - record JSON-LD outside the SoftwareApplication allowlist, or a
   `downloadUrl` that is not a verified channel;
-- a name from `seo.retiredBrands` in a title, `og:site_name` or page text.
+- a name from `seo.retiredBrands` in a title, `og:site_name` or page text;
+- an internal link or form that lands on a redirect: a slashless page
+  path (`/apps`, `/apps?tag=x` for the built `/apps/`), a meta-refresh
+  redirect page, or a `_redirects` source. One error per target, with the
+  link count and a few pages that link to it.
 
 **Warnings:** titles over 65 characters, descriptions over 160, a
 description clipped with an ellipsis, and an `<h1>` that is a

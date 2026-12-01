@@ -135,6 +135,37 @@ describe('checkBuiltSite', () => {
     expect(errors).toEqual(['/: retired brand "Old Name" in page text']);
   });
 
+  it('flags internal links that land on a redirect', async () => {
+    const body = [
+      '<a href="/apps?tag=rust">rust</a>',
+      '<a href="/apps?tag=go">go</a>',
+      `<a href="${SITE}/about">About</a>`,
+      '<form action="/apps" method="get"></form>',
+      '<a href="/contributors/">Community</a>',
+      // Fine: slash paths, files, external and fragment links, scripts.
+      '<a href="/apps/?tag=rust">rust</a>',
+      '<a href="/llms.txt">llms</a>',
+      '<a href="https://github.com/x/y">repo</a>',
+      '<a href="#top">top</a>',
+      '<script>const u = "<a href=\\"/apps\\">";</script>',
+    ].join('\n');
+    const root = await site(
+      {
+        '/': page({ path: '/', title: 'Home', body }),
+        '/apps/': page({ path: '/apps/', title: 'Apps' }),
+        '/about/': page({ path: '/about/', title: 'About' }),
+      },
+      ['/', '/apps/', '/about/'],
+    );
+    await writeFile(join(root, 'dist', '_redirects'), '/contributors/ /community/ 301\n');
+    const { errors } = await checkBuiltSite({ root });
+    expect(errors).toEqual([
+      'link to /apps redirects to /apps/ — add the trailing slash (3 link(s), e.g. from /)',
+      'link to /about redirects to /about/ — add the trailing slash (1 link(s), e.g. from /)',
+      'link to /contributors/ hits a _redirects rule — link the destination (1 link(s), e.g. from /)',
+    ]);
+  });
+
   it('reports a missing build instead of throwing', async () => {
     const root = await mkdtemp(join(tmpdir(), 'grove-seo-check-empty-'));
     roots.push(root);

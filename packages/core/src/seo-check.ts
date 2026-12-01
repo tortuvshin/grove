@@ -22,6 +22,11 @@
  *     `downloadUrl` that is not a verified distribution channel
  *   - a retired brand name (`seo.retiredBrands`) in a title,
  *     `og:site_name` or visible page text
+ *   - an internal link or form that lands on a redirect: a slashless
+ *     `/apps` or `/apps?tag=x` for the built `/apps/`, a redirect stub,
+ *     or a `_redirects` source. Each one costs a crawler a hop, and a
+ *     host that answers with a temporary redirect leaves the variant URL
+ *     in search results.
  *
  * Over-long titles and descriptions are warnings: search engines truncate
  * them, nothing breaks. So are a description clipped with an ellipsis
@@ -265,6 +270,9 @@ export async function checkBuiltSite(
   const titles = new Map<string, string[]>();
   const descriptions = new Map<string, string[]>();
   const built = new Set<string>();
+  const stubs = new Set<string>();
+  /** Internal link target path → pages that link to it (first few kept). */
+  const links = new Map<string, { count: number; from: string[] }>();
 
   for (const file of walk(dist)) {
     const html = readFileSync(file, 'utf8');
@@ -276,8 +284,17 @@ export async function checkBuiltSite(
         : `/${rel.endsWith('/index.html') ? rel.slice(0, -'index.html'.length) : rel}`;
 
     // Redirect stubs carry a meta refresh and nothing to index.
-    if (/http-equiv="refresh"/i.test(head)) continue;
+    if (/http-equiv="refresh"/i.test(head)) {
+      stubs.add(path);
+      continue;
+    }
     built.add(path);
+    for (const target of internalLinkPaths(html, siteUrl)) {
+      const entry = links.get(target) ?? { count: 0, from: [] };
+      entry.count += 1;
+      if (entry.from.length < 3 && !entry.from.includes(path)) entry.from.push(path);
+      links.set(target, entry);
+    }
 
     const title = decode(head.match(/<title>([^<]*)<\/title>/i)?.[1] ?? '');
     const description = decode(
@@ -404,5 +421,51 @@ export async function checkBuiltSite(
     }
   }
 
+  // ── Links that land on a redirect ───────────────────────────────
+  const redirectSources = readRedirectSources(dist);
+  for (const [target, { count, from }] of links) {
+    const where = `${count} link(s), e.g. from ${from.join(', ')}`;
+    if (redirectSources.has(target)) {
+      errors.push(`link to ${target} hits a _redirects rule — link the destination (${where})`);
+    } else if (stubs.has(target) || stubs.has(`${target}/`)) {
+      errors.push(`link to ${target} hits a redirect page — link the destination (${where})`);
+    } else if (!target.endsWith('/') && built.has(`${target}/`)) {
+      errors.push(`link to ${target} redirects to ${target}/ — add the trailing slash (${where})`);
+    }
+  }
+
   return result();
+}
+
+/**
+ * Paths of the internal `<a href>` and `<form action>` targets in a page,
+ * without query or fragment. Script and style bodies are skipped: their
+ * strings are not links a crawler follows.
+ */
+function internalLinkPaths(html: string, siteUrl: string): string[] {
+  const markup = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, '');
+  const origin = siteUrl.replace(/\/$/, '');
+  const paths: string[] = [];
+  for (const m of markup.matchAll(/<(?:a|form)\b[^>]*?\s(?:href|action)="([^"]*)"/gi)) {
+    let url = decode(m[1] ?? '');
+    if (url.startsWith(origin)) url = url.slice(origin.length) || '/';
+    if (!url.startsWith('/') || url.startsWith('//')) continue;
+    const path = url.split(/[?#]/)[0] ?? '';
+    if (path) paths.push(path);
+  }
+  return paths;
+}
+
+/** Source paths of the host's `_redirects` file, when the build has one. */
+function readRedirectSources(dist: string): Set<string> {
+  const file = join(dist, '_redirects');
+  if (!existsSync(file)) return new Set();
+  return new Set(
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith('#'))
+      .map((line) => line.split(/\s+/)[0] ?? '')
+      .filter((source) => source.startsWith('/') && !source.includes('*') && !source.includes(':')),
+  );
 }
