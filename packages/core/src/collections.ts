@@ -123,6 +123,11 @@ export const collectionDefinitionSchema = z.looseObject({
     .optional(),
   /** Questions answered on the page; also emitted as `FAQPage` JSON-LD. */
   faq: z.array(z.object({ q: z.string().min(1), a: z.string().min(1) })).optional(),
+  /**
+   * Slugs of the collections to link as related, in order. Replaces the
+   * computed list (shared facets, subjects and member categories).
+   */
+  related: z.array(z.string().min(1)).optional(),
   seo: z
     .object({
       index: z.boolean().default(true),

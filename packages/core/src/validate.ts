@@ -548,6 +548,8 @@ export async function validateProject(
   const inStream = new Set(collectionEntries.map((entry) => entry.slug));
   /** Subject id → the collection file that is its hub. */
   const hubs = new Map<string, string>();
+  /** `related:` overrides, checked once every collection slug is known. */
+  const relatedRefs: Array<{ where: string; slug: string; related: string[] }> = [];
   for (const file of collectionFiles) {
     const where = `collections/${file}`;
     let collection: ReturnType<typeof parseCollectionFile>;
@@ -605,6 +607,9 @@ export async function validateProject(
       } else {
         hubs.set(collection.subject, file);
       }
+    }
+    if (collection.related?.length) {
+      relatedRefs.push({ where, slug: collection.slug, related: collection.related });
     }
     for (const id of collection.query.categories ?? []) {
       warnUnknownTaxonomy(where, 'query.categories', id, taxonomy.categories, 'categories.yml');
@@ -671,6 +676,18 @@ export async function validateProject(
         warnings.push({
           code: 'collection_policy_noindex',
           message: `${where}: collectionIndexPolicy "${policy}" keeps this collection out of the index because it has no editorial.introduction (or Markdown content body) — add one, or set seo.index: false if that is intended`,
+          severity: 'warning',
+        });
+      }
+    }
+  }
+
+  for (const { where, slug, related } of relatedRefs) {
+    for (const target of related) {
+      if (target === slug || !collectionSlugs.has(target)) {
+        warnings.push({
+          code: 'collection_unknown_related',
+          message: `${where}: related lists "${target}", which is ${target === slug ? 'this collection itself' : 'not a collection'}`,
           severity: 'warning',
         });
       }

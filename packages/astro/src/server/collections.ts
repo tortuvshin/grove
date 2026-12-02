@@ -114,7 +114,13 @@ export function getCollectionPageModel(
   },
 ): CollectionPageModel {
   const result = runCollection(collection, entries);
-  const related = findRelated(collection, allCollections, 4).map((c) => ({
+  // Related comparison pages: shared facets, subjects or member
+  // categories; only collections whose page is indexed.
+  const related = findRelated(collection, allCollections, 4, {
+    entries,
+    members: (c) => resolved(c, entries).entries,
+    isEligible: (c) => collectionPageIndexable(c, entries, site?.seo?.collectionIndexPolicy),
+  }).map((c) => ({
     slug: c.slug,
     title: c.title,
     url: `/collections/${c.slug}/`,
@@ -456,20 +462,28 @@ export function pickSimilarRecords(
  * collection resolved. Cache the resolved slug sets per entry stream so a
  * 100-record, 20-collection site runs 20 collections, not 2,000.
  */
-const membershipCache = new WeakMap<CollectionEntry[], Map<string, Set<string>>>();
+const membershipCache = new WeakMap<
+  CollectionEntry[],
+  Map<Collection, { entries: CollectionEntry[]; slugs: Set<string> }>
+>();
+
+function resolved(collection: Collection, entries: CollectionEntry[]) {
+  let byCollection = membershipCache.get(entries);
+  if (!byCollection) {
+    byCollection = new Map();
+    membershipCache.set(entries, byCollection);
+  }
+  let hit = byCollection.get(collection);
+  if (!hit) {
+    const members = runCollection(collection, entries).entries;
+    hit = { entries: members, slugs: new Set(members.map((entry) => entry.slug)) };
+    byCollection.set(collection, hit);
+  }
+  return hit;
+}
 
 function membersOf(collection: Collection, entries: CollectionEntry[]): Set<string> {
-  let bySlug = membershipCache.get(entries);
-  if (!bySlug) {
-    bySlug = new Map();
-    membershipCache.set(entries, bySlug);
-  }
-  let members = bySlug.get(collection.slug);
-  if (!members) {
-    members = new Set(runCollection(collection, entries).entries.map((entry) => entry.slug));
-    bySlug.set(collection.slug, members);
-  }
-  return members;
+  return resolved(collection, entries).slugs;
 }
 
 /**

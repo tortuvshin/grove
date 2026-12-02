@@ -113,6 +113,10 @@ editorial:
   <Card title="faq">
     Optional `[{ q, a }]`. Rendered as a question list on the page and emitted as `FAQPage` JSON-LD.
   </Card>
+
+  <Card title="related">
+    Optional `[slug, …]`: the collections to show under "Related collections", in this order. Replaces the computed list. `grove check` warns `collection_unknown_related` for a slug that is not a collection.
+  </Card>
 </CardGrid>
 
 ## Hand-picked entries
@@ -192,6 +196,7 @@ The fastest way to create a collection is to land on a filtered directory URL �
 ## How collections appear in the build
 
 - `/collections/<slug>/` — the collection's page: a header band (kind, title, introduction, entry faces, count, review date), the entries as picks or a ranked grid, a sticky "On this page" rail, the Markdown body, "How we picked" (`selectionNote`), the FAQ and related collections as cards.
+- Related collections (up to four) are computed by `findRelated`: a collection is related when it shares a query facet (stack, platform, category) or a subject, or when at least half of the member categories of the smaller of the two collections also appear in the other. Comparison hubs (a `subject` or `query.relatedTo`) come before plain lists, then the most shared facets, categories and member tags; the slug settles ties, so the order does not depend on file order. Only collections whose page is indexed are linked. Set `related:` to choose them by hand.
 - `/collections/` — the index: a legend of the two kinds, the most recently reviewed editor's-picks collection featured with its first picks, then every other collection as a card.
 - The collection contributes to `data/generated/site-config.json` so the build pipeline knows which collections to pre-render.
 

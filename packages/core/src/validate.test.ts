@@ -701,6 +701,21 @@ describe('validateProject — collections', () => {
       expect(result.warnings.map((w) => w.code)).toEqual(['collection_hidden_entry']);
     });
   });
+
+  it('warns when `related` names a collection that does not exist', async () => {
+    await withTmpCwd('grove-validate-collection-related-', async (cwd) => {
+      await scaffold(cwd, {
+        'a.yml': 'slug: a\ntitle: A\ndescription: d\nrelated: [b, nope, a]\n',
+        'b.yml': 'slug: b\ntitle: B\ndescription: d\n',
+      });
+      const result = await validateProject(makeConfig());
+      const related = result.warnings.filter((w) => w.code === 'collection_unknown_related');
+      expect(related.map((w) => w.message)).toEqual([
+        'collections/a.yml: related lists "nope", which is not a collection',
+        'collections/a.yml: related lists "a", which is this collection itself',
+      ]);
+    });
+  });
 });
 
 describe('validateProject — subjects and relations', () => {
