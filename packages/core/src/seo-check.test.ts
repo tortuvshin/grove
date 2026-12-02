@@ -158,11 +158,59 @@ describe('checkBuiltSite', () => {
       ['/', '/apps/', '/about/'],
     );
     await writeFile(join(root, 'dist', '_redirects'), '/contributors/ /community/ 301\n');
+    await writeFile(join(root, 'dist', 'llms.txt'), '# llms\n');
     const { errors } = await checkBuiltSite({ root });
     expect(errors).toEqual([
       'link to /apps redirects to /apps/ — add the trailing slash (3 link(s), e.g. from /)',
       'link to /about redirects to /about/ — add the trailing slash (1 link(s), e.g. from /)',
       'link to /contributors/ hits a _redirects rule — link the destination (1 link(s), e.g. from /)',
+    ]);
+  });
+
+  it('flags links from indexable pages that lead nowhere, and links to hidden records', async () => {
+    const links = [
+      '<a href="/apps/gone/">gone</a>',
+      '<a href="/apps/hidden-one/">hidden</a>',
+      '<a href="/old/thing/">old</a>',
+      '<a href="/rss.xml">feed</a>',
+      '<a href="/categories/quiet/">quiet</a>',
+    ].join('\n');
+    const root = await site(
+      {
+        '/': page({ path: '/', title: 'Home', body: links }),
+        '/about/': page({ path: '/about/', title: 'About', body: links }),
+        '/apps/hidden-one/': page({
+          path: '/apps/hidden-one/',
+          title: 'Hidden one',
+          robots: 'noindex,follow',
+        }),
+        '/categories/quiet/': page({
+          path: '/categories/quiet/',
+          title: 'Quiet',
+          robots: 'noindex,follow',
+        }),
+        // A noindex page's own dead links are not reported.
+        '/submit/': page({
+          path: '/submit/',
+          title: 'Submit',
+          robots: 'noindex,nofollow',
+          body: '<a href="/nowhere/">x</a>',
+        }),
+      },
+      ['/', '/about/'],
+    );
+    await writeFile(
+      join(root, 'data', 'generated', 'records.full.json'),
+      JSON.stringify({ records: [{ slug: 'hidden-one', health: { visibility: 'hide' } }] }),
+    );
+    await writeFile(join(root, 'dist', '_redirects'), '/old/* /new/:splat 301\n');
+    await writeFile(join(root, 'dist', 'rss.xml'), '<rss/>');
+    const { errors, warnings } = await checkBuiltSite({ root });
+    expect(errors).toEqual([
+      'link to /apps/gone/ from indexable page(s) /, /about/ leads nowhere — no page, file or redirect is built there',
+    ]);
+    expect(warnings).toEqual([
+      'link to hidden record /apps/hidden-one/ (noindex,follow) from indexable page(s) /, /about/ — drop the link or list the record again',
     ]);
   });
 

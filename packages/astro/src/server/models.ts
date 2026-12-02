@@ -43,6 +43,7 @@ import {
   readContentFile,
   readingMetrics,
   recordIndexable,
+  recordVisibility,
   softwareApplicationSchema,
   statusDisplay,
   taxonomyTermIndexable,
@@ -837,10 +838,16 @@ export function getRecordDetailModel(
   ];
   // `seo.recordIndexPolicy`: a record without the editorial work the
   // policy asks for still renders, but as `noindex,follow` — the same
-  // rule keeps it out of the sitemap (`prepareDirectory`).
+  // rule keeps it out of the sitemap (`prepareDirectory`). A hidden or
+  // removed record's page is still built for old links; it renders
+  // `noindex,follow` too.
   const contentHtml = isProject ? getContentHtml(recordSlug) : null;
   const indexable = recordIndexable(
-    { hasBody: Boolean(contentHtml), reviewed: record.curation?.reviewed === true },
+    {
+      hasBody: Boolean(contentHtml),
+      reviewed: record.curation?.reviewed === true,
+      visibility: recordVisibility(record),
+    },
     site.seo?.recordIndexPolicy as RecordIndexPolicy | undefined,
   );
   const seo: PageSeo = {

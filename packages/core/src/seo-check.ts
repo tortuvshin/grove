@@ -27,6 +27,8 @@
  *     or a `_redirects` source. Each one costs a crawler a hop, and a
  *     host that answers with a temporary redirect leaves the variant URL
  *     in search results.
+ *   - a link from an indexable page to a path with no built page, file
+ *     or redirect behind it (error), or to a hidden record (warning)
  *
  * Over-long titles and descriptions are warnings: search engines truncate
  * them, nothing breaks. So are a description clipped with an ellipsis
@@ -76,6 +78,8 @@ interface Expectation {
   type: string;
   why: string;
   expected: Expected;
+  /** A record whose visibility is `hide` or `remove`. */
+  hidden?: boolean;
   verifiedDownloads?: Set<string>;
 }
 
@@ -112,11 +116,13 @@ function decode(value: string): string {
 }
 
 function walk(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return walk(path);
-    return path.endsWith('.html') ? [path] : [];
-  });
+  return readdirSync(dir)
+    .sort()
+    .flatMap((name) => {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) return walk(path);
+      return path.endsWith('.html') ? [path] : [];
+    });
 }
 
 function jsonLdNodes(head: string): Record<string, unknown>[] {
@@ -206,6 +212,7 @@ export async function checkBuiltSite(
           ? 'meets policy'
           : `${recordPolicy}: ${body ? 'body' : 'no body'}, ${reviewed ? 'reviewed' : 'not reviewed'}`,
       expected: hidden ? 'noindex' : index ? 'index' : 'policy-noindex',
+      ...(hidden ? { hidden } : {}),
       verifiedDownloads: new Set(
         (record.distribution?.channels ?? [])
           .filter((c) => c.verified === true && c.url)
@@ -271,8 +278,22 @@ export async function checkBuiltSite(
   const descriptions = new Map<string, string[]>();
   const built = new Set<string>();
   const stubs = new Set<string>();
+  /** Built page path → its robots meta value (`''` when it has none). */
+  const robotsByPath = new Map<string, string>();
   /** Internal link target path → pages that link to it (first few kept). */
   const links = new Map<string, { count: number; from: string[] }>();
+  /** The same, counting only links from indexable pages. */
+  const indexableLinks = new Map<string, { count: number; from: string[] }>();
+  const addLink = (
+    map: Map<string, { count: number; from: string[] }>,
+    target: string,
+    from: string,
+  ) => {
+    const entry = map.get(target) ?? { count: 0, from: [] };
+    entry.count += 1;
+    if (entry.from.length < 3 && !entry.from.includes(from)) entry.from.push(from);
+    map.set(target, entry);
+  };
 
   for (const file of walk(dist)) {
     const html = readFileSync(file, 'utf8');
@@ -289,12 +310,8 @@ export async function checkBuiltSite(
       continue;
     }
     built.add(path);
-    for (const target of internalLinkPaths(html, siteUrl)) {
-      const entry = links.get(target) ?? { count: 0, from: [] };
-      entry.count += 1;
-      if (entry.from.length < 3 && !entry.from.includes(path)) entry.from.push(path);
-      links.set(target, entry);
-    }
+    const targets = internalLinkPaths(html, siteUrl);
+    for (const target of targets) addLink(links, target, path);
 
     const title = decode(head.match(/<title>([^<]*)<\/title>/i)?.[1] ?? '');
     const description = decode(
@@ -309,6 +326,8 @@ export async function checkBuiltSite(
     );
     const noindex = /noindex/i.test(robots);
     const expectation = expectations.get(path);
+    robotsByPath.set(path, robots);
+    if (!noindex) for (const target of targets) addLink(indexableLinks, target, path);
 
     // Every page rendered through the Seo layout has a canonical.
     if (canonicals.length > 0 && !/data-grove-param-robots/.test(html)) {
@@ -422,7 +441,7 @@ export async function checkBuiltSite(
   }
 
   // ── Links that land on a redirect ───────────────────────────────
-  const redirectSources = readRedirectSources(dist);
+  const { sources: redirectSources, patterns: redirectPatterns } = readRedirectRules(dist);
   for (const [target, { count, from }] of links) {
     const where = `${count} link(s), e.g. from ${from.join(', ')}`;
     if (redirectSources.has(target)) {
@@ -434,7 +453,54 @@ export async function checkBuiltSite(
     }
   }
 
+  // ── Links from indexable pages that lead nowhere useful ─────────
+  // A link to a path with no page, file or redirect behind it is a 404
+  // for every reader and crawler that follows it. A link to a hidden
+  // record points at a page the directory itself has withdrawn. Links to
+  // `noindex,follow` pages (policy-excluded taxonomy terms, collections)
+  // are fine: those pages exist and pass their links on.
+  const hiddenRecords = new Set(
+    [...expectations].filter(([, expectation]) => expectation.hidden).map(([path]) => path),
+  );
+  const resolves = (target: string) =>
+    built.has(target) ||
+    built.has(`${target}/`) ||
+    stubs.has(target) ||
+    stubs.has(`${target}/`) ||
+    redirectSources.has(target) ||
+    redirectPatterns.some((pattern) => pattern.test(target)) ||
+    existsInDist(dist, target);
+  for (const [target, { from }] of indexableLinks) {
+    const sources = [...from].sort().join(', ');
+    const record = hiddenRecords.has(target) ? target : `${target}/`;
+    if (hiddenRecords.has(record)) {
+      const robots = robotsByPath.get(record);
+      warnings.push(
+        `link to hidden record ${record}${robots ? ` (${robots})` : ''} from indexable page(s) ${sources} — drop the link or list the record again`,
+      );
+    } else if (!resolves(target)) {
+      errors.push(
+        `link to ${target} from indexable page(s) ${sources} leads nowhere — no page, file or redirect is built there`,
+      );
+    }
+  }
+
   return result();
+}
+
+/** A built file at `target` (an asset, a feed, a page in a non-slash format). */
+function existsInDist(dist: string, target: string): boolean {
+  let path: string;
+  try {
+    path = decodeURIComponent(target);
+  } catch {
+    return false;
+  }
+  const file = join(dist, path);
+  if (!file.startsWith(dist)) return false;
+  return [file, `${file}.html`, join(file, 'index.html')].some(
+    (candidate) => existsSync(candidate) && statSync(candidate).isFile(),
+  );
 }
 
 /**
@@ -456,16 +522,33 @@ function internalLinkPaths(html: string, siteUrl: string): string[] {
   return paths;
 }
 
-/** Source paths of the host's `_redirects` file, when the build has one. */
-function readRedirectSources(dist: string): Set<string> {
+/**
+ * Source paths of the host's `_redirects` file, when the build has one:
+ * exact sources, and the splat (`*`) / placeholder (`:name`) sources as
+ * patterns.
+ */
+function readRedirectRules(dist: string): { sources: Set<string>; patterns: RegExp[] } {
   const file = join(dist, '_redirects');
-  if (!existsSync(file)) return new Set();
-  return new Set(
-    readFileSync(file, 'utf8')
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line && !line.startsWith('#'))
-      .map((line) => line.split(/\s+/)[0] ?? '')
-      .filter((source) => source.startsWith('/') && !source.includes('*') && !source.includes(':')),
-  );
+  if (!existsSync(file)) return { sources: new Set(), patterns: [] };
+  const all = readFileSync(file, 'utf8')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#'))
+    .map((line) => line.split(/\s+/)[0] ?? '')
+    .filter((source) => source.startsWith('/'));
+  const dynamic = (source: string) => source.includes('*') || source.includes(':');
+  return {
+    sources: new Set(all.filter((source) => !dynamic(source))),
+    patterns: all.filter(dynamic).map(
+      (source) =>
+        new RegExp(
+          `^${source
+            .split('/')
+            .map((part) =>
+              part === '*' ? '.*' : part.startsWith(':') ? '[^/]+' : escapeRegExp(part),
+            )
+            .join('/')}$`,
+        ),
+    ),
+  };
 }

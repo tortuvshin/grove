@@ -619,11 +619,20 @@ Implementation in `packages/cli/src/seo-cli.ts`; the checks in
 - an internal link or form that lands on a redirect: a slashless page
   path (`/apps`, `/apps?tag=x` for the built `/apps/`), a meta-refresh
   redirect page, or a `_redirects` source. One error per target, with the
-  link count and a few pages that link to it.
+  link count and a few pages that link to it;
+- a link from an indexable page to a path that leads nowhere: no built
+  page, no file in `dist/` and no `_redirects` rule (exact, splat or
+  placeholder) covers it. One error per target, with up to three source
+  pages.
 
 **Warnings:** titles over 65 characters, descriptions over 160, a
-description clipped with an ellipsis, and an `<h1>` that is a
-repository slug (`my-cool_app` — the record has no `name`).
+description clipped with an ellipsis, an `<h1>` that is a
+repository slug (`my-cool_app` — the record has no `name`), and a link
+from an indexable page to a record whose visibility is `hide` or
+`remove` (one line per record, up to three source pages). A hidden
+record's page is still built for old links and renders
+`noindex,follow`. Links to other `noindex,follow` pages — taxonomy terms
+or collections the index policy excludes — are not reported.
 
 **Reads:** `dist/`, `data/generated/site-config.json`,
 `data/generated/records.full.json`, `data/collections/`.

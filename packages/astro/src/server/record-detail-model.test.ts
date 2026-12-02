@@ -84,12 +84,17 @@ function projectRecordWithBody(reviewed: boolean) {
   };
 }
 
+function hiddenProjectRecord() {
+  return { ...projectRecord(), slug: 'hidden', health: { visibility: 'hide' } };
+}
+
 const records = [
   projectRecord(),
   projectRecordWithoutDates(),
   projectRecordWithSeoOverride(),
   projectRecordWithBody(true),
   projectRecordWithBody(false),
+  hiddenProjectRecord(),
 ];
 
 vi.mock('@grove/generated/records.full.json', () => ({ default: { records } }));
@@ -180,6 +185,11 @@ describe('getRecordDetailModel index policy', () => {
     expect(robotsFor('demo', s)).toBe('noindex,follow');
     expect(robotsFor('body-unreviewed', s)).toBe('index');
     expect(robotsFor('body-reviewed', s)).toBe('index');
+  });
+
+  it('renders a hidden record noindex,follow under every policy', () => {
+    expect(robotsFor('hidden', site as Site)).toBe('noindex,follow');
+    expect(robotsFor('hidden', withPolicy('editorial'))).toBe('noindex,follow');
   });
 
   it("'editorial-and-reviewed' also needs curation.reviewed", () => {
