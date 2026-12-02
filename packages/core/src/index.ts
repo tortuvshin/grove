@@ -131,6 +131,8 @@ export {
   collectionDefinitionSchema,
   filterEntries,
   isComparisonHub,
+  isHandPicked,
+  queryHasCriteria,
   rankEntries,
 } from './collections.js';
 // ── Collection IO (YAML loading from data/collections) ───────────────
@@ -339,7 +341,15 @@ export {
   readRecordSources,
 } from './normalize-records.js';
 export type { OgBuildInput, OgBuildResult, OgTemplate } from './og-image.js';
-export { buildOgImages, renderOgPng } from './og-image.js';
+export {
+  buildOgImages,
+  OG_STARS_MIN,
+  OG_SUBLINE_MAX,
+  ogLocale,
+  ogRecordSubline,
+  ogStarsLabel,
+  renderOgPng,
+} from './og-image.js';
 export type { OrganizationLogoIssue } from './organization-logo.js';
 export { ORGANIZATION_LOGO_MIN_PX, organizationLogoIssues } from './organization-logo.js';
 export type { OutboundOptions } from './outbound.js';

@@ -179,6 +179,10 @@ describe('getRecordDetailModel page dates', () => {
     expect(crumbs).toMatchObject({ '@type': 'BreadcrumbList', '@id': `${url}#breadcrumb` });
   });
 
+  it('describes the share card as "<Name>: <short description>"', () => {
+    expect(getRecordDetailModel('demo', site as Site)!.seo.imageAlt).toBe('demo: demo description');
+  });
+
   it('shows "Updated" only when the change is newer than the review and the addition', () => {
     const updated = getRecordDetailModel('updated', site as Site)!;
     expect(updated.updatedAt).toBe('2026-11-20');

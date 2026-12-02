@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 
 import { type GenerateResult, generate } from './build-data.js';
 import { toCollectionEntries } from './collection-entries.js';
-import { isComparisonHub } from './collections.js';
+import { isComparisonHub, isHandPicked } from './collections.js';
 import { loadCollections } from './collections-io.js';
 import { runCollection } from './collector.js';
 import { type GroveConfig, loadConfig } from './config.js';
@@ -17,7 +17,7 @@ import {
   taxonomyTermIndexable,
 } from './index-policy.js';
 import { buildLlmsFiles, type LlmsRecordInput, type LlmsResult, staticPageTitle } from './llms.js';
-import { buildOgImages, type OgBuildResult } from './og-image.js';
+import { buildOgImages, type OgBuildResult, ogRecordSubline } from './og-image.js';
 import { buildSiteArtifacts, type SiteArtifactsResult } from './site-artifacts.js';
 import { buildSitemap, type SitemapInput, type SitemapResult } from './sitemap.js';
 
@@ -37,6 +37,7 @@ type GeneratedRecord = {
   summary?: string;
   category?: string;
   stack?: string;
+  platforms?: string[];
   visibility?: string;
   repoUrl?: string;
   homepageUrl?: string;
@@ -165,6 +166,7 @@ export async function prepareDirectory(cwd = process.cwd()): Promise<PrepareDire
       categories?: Array<{ id: string; name?: string; count?: number; description?: string }>;
       stacks?: Array<{ id: string; name?: string; count?: number; description?: string }>;
       licenses?: Array<{ id: string; name?: string; count?: number }>;
+      platforms?: Array<{ id: string; name?: string }>;
     };
   };
 
@@ -309,25 +311,37 @@ export async function prepareDirectory(cwd = process.cwd()): Promise<PrepareDire
   const categoryNames = new Map(
     (sitePayload.taxonomy?.categories ?? []).map((t) => [t.id.toLowerCase(), t.name ?? t.id]),
   );
+  const platformNames = new Map(
+    (sitePayload.taxonomy?.platforms ?? []).map((t) => [t.id.toLowerCase(), t.name ?? t.id]),
+  );
   const ogImages = await buildOgImages(root, config, {
     records: visible.map((r) => {
-      const descriptor = r.summary ?? r.description;
+      const descriptor = ogRecordSubline({ description: r.description, summary: r.summary });
       const stars = r.github?.stars ?? r.github?.repository?.stargazers_count;
       const category = r.category
         ? (categoryNames.get(r.category.toLowerCase()) ?? r.category)
         : undefined;
+      const license = licenseOf(r);
+      const platforms = (r.platforms ?? [])
+        .slice(0, 3)
+        .map((id) => platformNames.get(id.toLowerCase()) ?? id);
       return {
         slug: r.slug,
         name: r.name ?? r.title ?? r.slug,
         ...(descriptor ? { descriptor } : {}),
         ...(stars !== undefined ? { stars } : {}),
         ...(category ? { category } : {}),
+        ...(license && !['NOASSERTION', 'OTHER'].includes(license.toUpperCase())
+          ? { license }
+          : {}),
+        ...(platforms.length ? { platforms } : {}),
       };
     }),
     collections: collections.map((c) => ({
       slug: c.slug,
       title: c.seo?.title ?? c.title,
       count: collectionCounts.get(c.slug) ?? 0,
+      ...(isHandPicked(c) ? { curated: true } : {}),
     })),
     taxonomies: taxonomyJobs,
     ...(sitePayload.stats ? { stats: sitePayload.stats } : {}),

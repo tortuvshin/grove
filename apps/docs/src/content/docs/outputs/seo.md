@@ -27,9 +27,9 @@ silently ignored by every social platform. Set
 | `og:title`, `og:description` | title, and description truncated to 200 characters |
 | `og:image` | absolute URL of the page's card |
 | `og:image:width` / `:height` | always `1200` / `630` |
-| `og:image:alt` | your alt text, else `"<site name> social preview"` |
+| `og:image:alt` | your alt text, else `"<site name> social preview"`; record pages pass `"<Name>: <short description>"` |
 | `og:site_name` | `site.name` |
-| `og:locale` | `site.locale` (default `en`) |
+| `og:locale` | `site.locale` as `language_TERRITORY` (`ogLocale`): `en` → `en_US`, `pt-BR` → `pt_BR`, `de` → `de_DE` |
 | `twitter:card` | always `summary_large_image` |
 | `twitter:site` | `site.twitter`, emitted only when set |
 | `twitter:title`, `twitter:description`, `twitter:image` | mirror the OG values |
@@ -324,9 +324,26 @@ Rendering is non-fatal. A failure logs
 `[grove] OG image generation failed (…); pages will fall back to
 /og-image.svg` and the build continues.
 
+What each card shows:
+
+| Card | Headline | Sub-line | Footer |
+|---|---|---|---|
+| Record | name | the record's short `description`, else the first sentence of its `summary`, cut on a word boundary (`ogRecordSubline`) | licence and up to three platforms; stars on the right, only from 1,000 and compacted (`81K`, `ogStarsLabel`) |
+| Collection | title | `{count} {noun}` — `{count} curated {noun}` only for a hand-picked list (`entries` and no `query`) | host |
+| Category, stack, licence | term | `{count} open-source {noun}` | host |
+| Home, default | site name | tagline | host; home adds the record count (and the repository's stars from 1,000) |
+
+The accent glow and the square mark are drawn only when
+`theme.primaryColor` is set; without a brand colour the card stays plain
+rather than showing grey placeholder shapes.
+
 `data/generated/og-manifest.json` maps each card path to a content hash so
 unchanged cards are skipped on the next build — it is not a lookup table,
-since the path is derivable from the slug.
+since the path is derivable from the slug. The hash covers what the card
+draws, so a star count moving from 81,234 to 81,301 (both `81K`) rewrites
+nothing. A card the previous manifest listed and this build no longer
+produces — a removed or hidden record, a renamed collection — is deleted
+from `public/og/`. Files the manifest never recorded are left alone.
 
 ## A note on FAQ markup
 

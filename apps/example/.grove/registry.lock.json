@@ -349,8 +349,8 @@
     {
       "target": "src/layouts/seo.astro",
       "source": "default/layouts/seo.astro",
-      "hash": "sha256-54797dee8920fccb78d24570866e89eafeae212a795c16ee9547917f21722619",
-      "bytes": 8125
+      "hash": "sha256-9b4d2918cdb2f822802f5e5793d927ba37c400a150b3e2c5226e76118279bb14",
+      "bytes": 8145
     },
     {
       "target": "src/lib/classnames.ts",

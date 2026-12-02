@@ -1,5 +1,5 @@
-import type { Collection, CollectionEntry, CollectionQuery } from './collections.js';
-import { filterEntries, rankEntries } from './collections.js';
+import type { Collection, CollectionEntry } from './collections.js';
+import { filterEntries, queryHasCriteria as hasCriteria, rankEntries } from './collections.js';
 
 export interface CollectionResult {
   collection: Collection;
@@ -7,12 +7,6 @@ export interface CollectionResult {
   totalCount: number;
   isEmpty: boolean;
   isStale: boolean;
-}
-
-function hasCriteria(query: CollectionQuery): boolean {
-  return Object.values(query).some((value) =>
-    Array.isArray(value) ? value.length > 0 : value !== undefined && value !== '',
-  );
 }
 
 /**

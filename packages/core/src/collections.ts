@@ -145,6 +145,24 @@ export function isComparisonHub(collection: {
 }): boolean {
   return Boolean(collection.subject || collection.query?.relatedTo);
 }
+
+/** True when a query narrows the stream at all (an empty query matches everything). */
+export function queryHasCriteria(query: Record<string, unknown> | undefined): boolean {
+  return Object.values(query ?? {}).some((value) =>
+    Array.isArray(value) ? value.length > 0 : value !== undefined && value !== '',
+  );
+}
+
+/**
+ * A hand-picked list: its members are only the curator's `entries`, with
+ * no `query` adding matches. Only such a list is "curated" in copy.
+ */
+export function isHandPicked(collection: {
+  entries?: unknown[] | undefined;
+  query?: Record<string, unknown> | undefined;
+}): boolean {
+  return (collection.entries?.length ?? 0) > 0 && !queryHasCriteria(collection.query);
+}
 export type CollectionKind = Collection['kind'];
 export type RankingPreset = z.infer<typeof rankingPresetSchema>;
 export type CollectionQuery = Collection['query'];

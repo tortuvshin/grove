@@ -39,6 +39,7 @@ import {
   latestDate,
   NOINDEX_FOLLOW,
   nameInitials,
+  ogRecordSubline,
   PAGE_SIZE,
   pageDates,
   pagePathHref,
@@ -925,11 +926,16 @@ export function getRecordDetailModel(
     recordIndexInput(record, Boolean(contentHtml)),
     site.seo?.recordIndexPolicy as RecordIndexPolicy | undefined,
   );
+  const cardSubline = ogRecordSubline({
+    description: record.description,
+    summary: record.summary,
+  });
   const seo: PageSeo = {
     title,
     description,
     image: ogPath('record', recordSlug),
-    imageAlt: `${name} — ${site.name}`,
+    // "<Name>: <short description>" — the card's own headline and sub-line.
+    imageAlt: cardSubline ? `${name}: ${cardSubline}` : `${name} — ${site.name}`,
     jsonLd,
     ...(indexable ? {} : { noindex: true, robots: NOINDEX_FOLLOW }),
   };
