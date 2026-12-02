@@ -43,7 +43,7 @@ import {
   readContentFile,
   readingMetrics,
   recordIndexable,
-  recordVisibility,
+  recordIndexInput,
   softwareApplicationSchema,
   statusDisplay,
   taxonomyTermIndexable,
@@ -842,12 +842,10 @@ export function getRecordDetailModel(
   // removed record's page is still built for old links; it renders
   // `noindex,follow` too.
   const contentHtml = isProject ? getContentHtml(recordSlug) : null;
+  // `recordIndexInput` reads visibility and the record's own
+  // `seo.index: false` the same way the sitemap and `grove seo` do.
   const indexable = recordIndexable(
-    {
-      hasBody: Boolean(contentHtml),
-      reviewed: record.curation?.reviewed === true,
-      visibility: recordVisibility(record),
-    },
+    recordIndexInput(record, Boolean(contentHtml)),
     site.seo?.recordIndexPolicy as RecordIndexPolicy | undefined,
   );
   const seo: PageSeo = {

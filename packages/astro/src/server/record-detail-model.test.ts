@@ -95,6 +95,7 @@ const records = [
   projectRecordWithBody(true),
   projectRecordWithBody(false),
   hiddenProjectRecord(),
+  { ...projectRecord(), slug: 'opted-out', seo: { index: false } },
 ];
 
 vi.mock('@grove/generated/records.full.json', () => ({ default: { records } }));
@@ -190,6 +191,10 @@ describe('getRecordDetailModel index policy', () => {
   it('renders a hidden record noindex,follow under every policy', () => {
     expect(robotsFor('hidden', site as Site)).toBe('noindex,follow');
     expect(robotsFor('hidden', withPolicy('editorial'))).toBe('noindex,follow');
+  });
+
+  it('renders a record with seo.index: false noindex,follow', () => {
+    expect(robotsFor('opted-out', site as Site)).toBe('noindex,follow');
   });
 
   it("'editorial-and-reviewed' also needs curation.reviewed", () => {

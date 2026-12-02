@@ -18,6 +18,13 @@ export interface LlmsRecordInput {
   license?: string;
   lastCommitAt?: string | null;
   addedAt?: string | null;
+  /** `false` for a record kept out of the index (`seo.index: false`). */
+  index?: boolean;
+}
+
+/** A record the llms files list: visible and not kept out of the index. */
+function listed(record: LlmsRecordInput): boolean {
+  return record.visibility !== 'hide' && record.visibility !== 'remove' && record.index !== false;
 }
 
 export interface LlmsInput {
@@ -89,7 +96,7 @@ function buildDetailSection(record: LlmsRecordInput, siteUrl: string, indexSlug:
 export function buildLlmsTxt(input: LlmsInput, config: GroveConfig): string {
   const siteUrl = (input.siteUrl ?? config.site.url ?? '').replace(/\/$/, '');
   const indexSlug = directoryRoute(config);
-  const visible = input.records.filter((r) => r.visibility !== 'hide' && r.visibility !== 'remove');
+  const visible = input.records.filter(listed);
   return `# ${config.site.name}
 
 ${config.site.description ?? config.site.tagline}
@@ -138,9 +145,7 @@ export function buildLlmsFullTxt(
     const legacyInput = input as LlmsInput;
     const siteUrl = (legacyInput.siteUrl ?? config?.site.url ?? '').replace(/\/$/, '');
     const indexSlug = config ? directoryRoute(config) : 'items';
-    const visible = legacyInput.records.filter(
-      (r) => r.visibility !== 'hide' && r.visibility !== 'remove',
-    );
+    const visible = legacyInput.records.filter(listed);
     const plural = config ? pluralLabel(config) : 'Records';
     const index = visible.map(buildIndexLine).join('\n');
     const sections = visible
@@ -213,7 +218,6 @@ export async function buildLlmsFiles(
   return {
     txtPath,
     fullPath,
-    indexed: input.records.filter((r) => r.visibility !== 'hide' && r.visibility !== 'remove')
-      .length,
+    indexed: input.records.filter(listed).length,
   };
 }

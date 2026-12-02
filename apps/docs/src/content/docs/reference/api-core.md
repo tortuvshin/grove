@@ -145,6 +145,7 @@ if (result.errors.length) process.exitCode = 1;
 ```ts
 import {
   recordIndexable,
+  recordIndexInput,
   collectionIndexable,
   taxonomyTermIndexable,
   hasEditorialBody,
@@ -153,13 +154,15 @@ import {
   LISTING_INDEX_POLICIES,
 } from "@grove-dev/core";
 
-recordIndexable({ hasBody, reviewed, visibility }, config.seo.recordIndexPolicy);
+recordIndexable({ hasBody, reviewed, visibility, seoIndex }, config.seo.recordIndexPolicy);
+// The same input, read from a record (visibility, curation.reviewed, seo.index):
+recordIndexable(recordIndexInput(record, hasBody), config.seo.recordIndexPolicy);
 collectionIndexable({ introduction, hasBody, seoIndex, entryCount }, config.seo.collectionIndexPolicy);
 taxonomyTermIndexable({ description, count }, config.seo.taxonomyIndexPolicy);
 hasEditorialBody(record.content); // non-empty Markdown body besides an opening `# Title`
 ```
 
-The rules behind `seo.*IndexPolicy` (`packages/core/src/index-policy.ts`), shared by the page models and the sitemap. Types: `RecordIndexPolicy`, `ListingIndexPolicy`, `IndexPolicyConfig`, `RecordIndexInput`, `CollectionIndexInput`, `TaxonomyTermIndexInput`. `NOINDEX_FOLLOW` is the robots value an excluded page carries. See [SEO & social → Index policy](/outputs/seo/#index-policy).
+The rules behind `seo.*IndexPolicy` (`packages/core/src/index-policy.ts`), shared by the page models and the sitemap. Types: `RecordIndexPolicy`, `ListingIndexPolicy`, `IndexPolicyConfig`, `RecordIndexInput`, `RecordIndexSource`, `CollectionIndexInput`, `TaxonomyTermIndexInput`. `NOINDEX_FOLLOW` is the robots value an excluded page carries. See [SEO & social → Index policy](/outputs/seo/#index-policy).
 
 ## llms.txt
 

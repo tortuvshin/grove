@@ -11,6 +11,7 @@ import {
   collectionIndexable,
   hasEditorialBody,
   recordIndexable,
+  recordIndexInput,
   taxonomyTermIndexable,
 } from './index-policy.js';
 import { buildLlmsFiles, type LlmsRecordInput, type LlmsResult } from './llms.js';
@@ -54,6 +55,7 @@ type GeneratedRecord = {
   };
   health?: { visibility?: string };
   curation?: { reviewed?: boolean; reviewedAt?: string };
+  seo?: { index?: boolean };
 };
 
 function contentCandidates(root: string, content: string): string[] {
@@ -68,17 +70,12 @@ function toSitemapItem(
   const visibility = record.health?.visibility ?? record.visibility;
   const reviewedAt = record.curation?.reviewedAt;
   // Same rule the detail page model applies (`getRecordDetailModel`).
-  const index =
-    policy === 'all' ||
-    recordIndexable(
-      {
-        hasBody: record.content
-          ? hasEditorialBody(record.content, contentCandidates(root, record.content))
-          : false,
-        reviewed: record.curation?.reviewed === true,
-      },
-      policy,
-    );
+  // The body is only read when the policy asks about it.
+  const hasBody =
+    policy !== 'all' && record.content
+      ? hasEditorialBody(record.content, contentCandidates(root, record.content))
+      : false;
+  const index = recordIndexable(recordIndexInput(record, hasBody), policy);
   return {
     slug: record.slug,
     ...(index ? {} : { index: false }),
@@ -126,6 +123,10 @@ function toLlmsRecord(root: string, record: GeneratedRecord): LlmsRecordInput {
     ...(license !== undefined ? { license } : {}),
     ...(lastCommitAt !== undefined ? { lastCommitAt } : {}),
     ...(record.addedAt !== undefined ? { addedAt: record.addedAt } : {}),
+    // A record kept out of the index (`seo.index: false`) is left out of
+    // the llms files too. The site's record policy is not applied here:
+    // llms files list the whole visible directory.
+    ...(recordIndexable(recordIndexInput(record, false), 'all') ? {} : { index: false }),
     ...((): { detail?: string } => {
       const detail = readDetailBody(root, record);
       return detail ? { detail } : {};

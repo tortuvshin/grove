@@ -286,6 +286,7 @@ export type {
   ListingIndexPolicy,
   RecordIndexInput,
   RecordIndexPolicy,
+  RecordIndexSource,
   TaxonomyTermIndexInput,
 } from './index-policy.js';
 export {
@@ -293,6 +294,7 @@ export {
   hasEditorialBody,
   NOINDEX_FOLLOW,
   recordIndexable,
+  recordIndexInput,
   taxonomyTermIndexable,
 } from './index-policy.js';
 // ── IO helpers ────────────────────────────────────────────────────────

@@ -240,6 +240,30 @@ For project records the signal that actually drives the index is
 `health.visibility`, not this field. This top-level `visibility` exists on
 the base schema for the kinds that have no `health` block.
 
+A hidden or removed record's detail page is still built, so old links do
+not 404, but it renders `noindex,follow` and is left out of the sitemap,
+the llms files and every listing.
+
+### `seo`
+
+**Type:** object · **Optional**
+
+| Field | Type | Effect |
+|---|---|---|
+| `title` | `string` | Replaces the computed part of the detail page's `<title>`; the site name is still appended when it fits. |
+| `description` | `string` | Replaces the meta description. |
+| `index` | `boolean` | `false` keeps this one record out of the index everywhere: the page renders `noindex,follow`, and the record leaves the sitemap and the llms files. It still lists in the directory and in collections. `true` or unset leaves the decision to `seo.recordIndexPolicy` — it never overrides the policy. |
+
+```yaml
+seo:
+  index: false   # e.g. a record kept for reference whose page should not be indexed
+```
+
+Every output that decides whether a record page is indexable — the page
+model, the sitemap, the llms files and `grove seo` — reads the same
+`recordIndexable(recordIndexInput(record, hasBody), policy)` from
+`@grove-dev/core`.
+
 ### `relations`
 
 Optional, defaults to `[]`. How the record relates to a *subject* — something people search for that is not itself a record, defined in `data/taxonomy/subjects.yml`.

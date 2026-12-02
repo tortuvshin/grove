@@ -43,6 +43,7 @@ import {
   type ListingIndexPolicy,
   type RecordIndexPolicy,
   recordIndexable,
+  recordIndexInput,
   taxonomyTermIndexable,
 } from './index-policy.js';
 import { SOFTWARE_APPLICATION_FIELDS } from './page-document.js';
@@ -100,6 +101,7 @@ interface GeneratedRecordLite {
   visibility?: string;
   health?: { visibility?: string };
   curation?: { reviewed?: boolean };
+  seo?: { index?: boolean };
   distribution?: { channels?: Array<{ url?: string; verified?: boolean }> };
 }
 
@@ -200,17 +202,16 @@ export async function checkBuiltSite(
       ? hasEditorialBody(record.content, [resolve(root, record.content)])
       : false;
     const reviewed = record.curation?.reviewed === true;
-    const index = recordIndexable(
-      { hasBody: body, reviewed, ...(visibility ? { visibility } : {}) },
-      recordPolicy,
-    );
+    const index = recordIndexable(recordIndexInput(record, body), recordPolicy);
     expectations.set(`/${routeSlug}/${record.slug}/`, {
       type: 'record',
       why: hidden
         ? `hidden (${visibility})`
         : index
           ? 'meets policy'
-          : `${recordPolicy}: ${body ? 'body' : 'no body'}, ${reviewed ? 'reviewed' : 'not reviewed'}`,
+          : record.seo?.index === false
+            ? 'seo.index: false'
+            : `${recordPolicy}: ${body ? 'body' : 'no body'}, ${reviewed ? 'reviewed' : 'not reviewed'}`,
       expected: hidden ? 'noindex' : index ? 'index' : 'policy-noindex',
       ...(hidden ? { hidden } : {}),
       verifiedDownloads: new Set(

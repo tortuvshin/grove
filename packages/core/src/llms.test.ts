@@ -42,6 +42,17 @@ describe('LLM outputs', () => {
     expect(text).toContain('- url: https://openappscout.com/apps/immich/\n');
     expect(text).not.toContain('/projects');
   });
+
+  it('leaves out a record kept out of the index', () => {
+    const withExcluded = {
+      ...input,
+      records: [...input.records, { slug: 'quiet', name: 'Quiet', index: false }],
+    };
+    expect(buildLlmsTxt(withExcluded, config)).toContain('Records indexed: 1');
+    const full = buildLlmsFullTxt(withExcluded, config);
+    expect(full).toContain('from 1 records');
+    expect(full).not.toContain('/apps/quiet/');
+  });
 });
 
 describe('buildLlmsFullTxt catalog export', () => {

@@ -6,6 +6,7 @@ import {
   collectionIndexable,
   hasEditorialBody,
   recordIndexable,
+  recordIndexInput,
   taxonomyTermIndexable,
 } from './index-policy.js';
 import { groveConfigSchema } from './schema.js';
@@ -36,6 +37,29 @@ describe('recordIndexable', () => {
   it('never indexes a hidden or removed record', () => {
     expect(recordIndexable({ ...reviewed, visibility: 'hide' })).toBe(false);
     expect(recordIndexable({ ...reviewed, visibility: 'remove' }, 'editorial')).toBe(false);
+  });
+
+  it('never indexes a record with seo.index: false, and true does not override the policy', () => {
+    expect(recordIndexable({ ...reviewed, seoIndex: false })).toBe(false);
+    expect(recordIndexable({ ...bare, seoIndex: true }, 'editorial')).toBe(false);
+    expect(recordIndexable({ ...reviewed, seoIndex: true }, 'editorial')).toBe(true);
+  });
+});
+
+describe('recordIndexInput', () => {
+  it('reads health visibility first, then the record field, reviews and seo.index', () => {
+    expect(
+      recordIndexInput(
+        {
+          visibility: 'keep',
+          health: { visibility: 'hide' },
+          curation: { reviewed: true },
+          seo: { index: false },
+        },
+        true,
+      ),
+    ).toEqual({ hasBody: true, reviewed: true, visibility: 'hide', seoIndex: false });
+    expect(recordIndexInput({}, false)).toEqual({ hasBody: false, reviewed: false });
   });
 });
 

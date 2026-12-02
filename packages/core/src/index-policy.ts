@@ -40,17 +40,47 @@ export interface RecordIndexInput {
   /** `curation.reviewed`. */
   reviewed?: boolean;
   /** Effective visibility; `hide` / `remove` are never indexable. */
-  visibility?: string;
+  visibility?: string | undefined;
+  /** The record's own `seo.index` — `false` always wins. */
+  seoIndex?: boolean | undefined;
 }
 
+/**
+ * Whether a record's detail page is offered to search engines. Every
+ * output that asks — the page's robots meta, the sitemap, the llms
+ * files and `grove seo` — goes through this one function.
+ */
 export function recordIndexable(
   input: RecordIndexInput,
   policy: RecordIndexPolicy = 'all',
 ): boolean {
   if (input.visibility === 'hide' || input.visibility === 'remove') return false;
+  if (input.seoIndex === false) return false;
   if (policy === 'all') return true;
   if (!input.hasBody) return false;
   return policy === 'editorial' || input.reviewed === true;
+}
+
+/** The fields of a record (or its generated JSON) the index decision reads. */
+export interface RecordIndexSource {
+  visibility?: string | undefined;
+  health?: { visibility?: string | undefined } | undefined;
+  curation?: { reviewed?: boolean | undefined } | undefined;
+  seo?: { index?: boolean | undefined } | undefined;
+}
+
+/**
+ * Build the `recordIndexable` input from a record. `hasBody` comes from
+ * the caller, which knows where the record's Markdown lives.
+ */
+export function recordIndexInput(record: RecordIndexSource, hasBody: boolean): RecordIndexInput {
+  const visibility = record.health?.visibility ?? record.visibility;
+  return {
+    hasBody,
+    reviewed: record.curation?.reviewed === true,
+    ...(visibility !== undefined ? { visibility } : {}),
+    ...(record.seo?.index !== undefined ? { seoIndex: record.seo.index } : {}),
+  };
 }
 
 export interface CollectionIndexInput {

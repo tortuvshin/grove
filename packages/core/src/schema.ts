@@ -368,11 +368,18 @@ const resourceBaseSchema = z.object({
    * verbatim over the computed title/descriptor so a curator can hand-
    * write a sharper title than the generic "Open-source {category}
    * {noun}" fallback for a specific record.
+   *
+   * `index: false` keeps this one record out of the index everywhere:
+   * the page renders `noindex,follow` and the record leaves the sitemap
+   * and the llms files. It still lists in the directory and in
+   * collections. `true` (or unset) leaves the decision to
+   * `seo.recordIndexPolicy`; it never overrides the policy.
    */
   seo: z
     .object({
       title: z.string().optional(),
       description: z.string().optional(),
+      index: z.boolean().optional(),
     })
     .optional(),
   /**

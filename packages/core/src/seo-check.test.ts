@@ -214,6 +214,32 @@ describe('checkBuiltSite', () => {
     ]);
   });
 
+  it('expects noindex,follow on a record with seo.index: false', async () => {
+    const root = await site(
+      {
+        '/': page({ path: '/', title: 'Home', body: '<a href="/apps/quiet/">q</a>' }),
+        '/apps/quiet/': page({ path: '/apps/quiet/', title: 'Quiet' }),
+        '/apps/kept/': page({ path: '/apps/kept/', title: 'Kept', robots: 'noindex,follow' }),
+      },
+      ['/', '/apps/quiet/'],
+    );
+    await writeFile(
+      join(root, 'data', 'generated', 'records.full.json'),
+      JSON.stringify({
+        records: [
+          { slug: 'quiet', seo: { index: false } },
+          { slug: 'kept', seo: { index: false } },
+        ],
+      }),
+    );
+    const result = await checkBuiltSite({ root });
+    expect(result.errors).toEqual([
+      '/apps/quiet/: indexable, but expected noindex (seo.index: false)',
+    ]);
+    expect(result.warnings).toEqual([]);
+    expect(result.policyNoindex).toBe(1);
+  });
+
   it('reports a missing build instead of throwing', async () => {
     const root = await mkdtemp(join(tmpdir(), 'grove-seo-check-empty-'));
     roots.push(root);
