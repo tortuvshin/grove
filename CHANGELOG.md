@@ -22,6 +22,29 @@ For the developer workflow that produces these entries, see
 
 ---
 
+## [1.7.0](https://github.com/tortuvshin/grove/compare/v1.6.0...v1.7.0) (2026-12-02)
+
+
+### Features
+
+* **astro:** related comparison pages on every collection ([9a5cd2a](https://github.com/tortuvshin/grove/commit/9a5cd2aa4f8ba9dc6df7c71cb12c55ba779d6e1a))
+* **astro:** similar apps by category and stack on every app page ([24756b6](https://github.com/tortuvshin/grove/commit/24756b623403335b84d34f9d8c6f60a609e6e865))
+* **core:** clearer share cards that change only when the page does ([fd701ab](https://github.com/tortuvshin/grove/commit/fd701ab54b75d04d69260fdb6f4763411a8cf1ff))
+* **core:** llms.txt lists collections, categories and about pages ([9bb8456](https://github.com/tortuvshin/grove/commit/9bb845672ba7dabaf66126e6bd4ec0ff2bc67eb8))
+* **core:** record pages describe the page and its source code ([6b0c01f](https://github.com/tortuvshin/grove/commit/6b0c01fba926c76a2e558228fbddf7d3a18e1ac8))
+* **core:** separate WebSite and Organization nodes ([e07e81d](https://github.com/tortuvshin/grove/commit/e07e81db5c7707154581384ec3eba9d60e9c9e8b))
+
+
+### Bug Fixes
+
+* **core:** listing markup matches the cards on the page ([b9049c5](https://github.com/tortuvshin/grove/commit/b9049c568e472b0e18bb1e925077da366a72a38d))
+
+
+### Documentation
+
+* **core:** reference the new structured-data, share-card and collection helpers ([4e4a623](https://github.com/tortuvshin/grove/commit/4e4a623ba1fcf8da2d5e0a0f8becf1dadcf27cd1))
+* **relations:** label pattern that renders in MDX ([3456a13](https://github.com/tortuvshin/grove/commit/3456a1338293d2f62490cea7fd3c711fed82b9e5))
+
 ## [1.6.0](https://github.com/tortuvshin/grove/compare/v1.5.0...v1.6.0) (2026-12-02)
 
 
