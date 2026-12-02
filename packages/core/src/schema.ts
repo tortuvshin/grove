@@ -815,6 +815,17 @@ const seoConfigSchema = z
      * tends to miss in record data and generated copy.
      */
     retiredBrands: z.array(z.string().min(1)).default([]),
+    /**
+     * `robots.txt`. `disallow` lists site-relative paths crawlers may not
+     * fetch (e.g. `['/admin/']`). Empty by default: a noindex page such
+     * as `/submit/` must stay crawlable, or crawlers never see its
+     * noindex and can still list the bare URL.
+     */
+    robots: z
+      .object({
+        disallow: z.array(z.string().min(1)).default([]),
+      })
+      .prefault({}),
   })
   .prefault({});
 

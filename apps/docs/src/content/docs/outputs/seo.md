@@ -242,13 +242,23 @@ Written to `public/robots.txt`. The generated file is short:
 # grove-generated: edit this file to take ownership
 User-agent: *
 Allow: /
-Disallow: /submit/
-
 Sitemap: https://example.com/sitemap.xml
 ```
 
-`/submit/` is the only disallowed path — everything else on a Grove site is
-meant to be indexed. The `Sitemap:` line always points at
+Nothing is disallowed by default. The pages a Grove site keeps out of the
+index — `/submit/`, the 404 page, policy-excluded pages — say so with a
+robots `noindex` meta, and a crawler can only read that meta on a page it
+is allowed to fetch. A `Disallow` on such a page hides the `noindex`, and
+the bare URL can still be listed from links. To keep crawlers off paths
+of your own, list them in `seo.robots.disallow`:
+
+```ts
+seo: {
+  robots: { disallow: ["/admin/", "/drafts/"] },
+},
+```
+
+Each entry becomes a `Disallow:` line. The `Sitemap:` line always points at
 `<site.url>/sitemap.xml`, which is where the sitemap writer actually puts
 the file.
 

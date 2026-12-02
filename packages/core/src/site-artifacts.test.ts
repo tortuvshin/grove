@@ -52,4 +52,23 @@ describe('site artifacts', () => {
     expect(second.ogImageWritten).toBe(true);
     expect(await readFile(join(cwd, 'public', 'og-image.svg'), 'utf8')).toContain('3 apps');
   });
+
+  it('disallows nothing by default, so crawlers can read the noindex on /submit/', async () => {
+    cwd = await mkdtemp(join(tmpdir(), 'grove-artifacts-'));
+    await buildSiteArtifacts(cwd, config);
+    const robots = await readFile(join(cwd, 'public', 'robots.txt'), 'utf8');
+    expect(robots).not.toContain('Disallow');
+    expect(robots).toContain('Sitemap: https://directory.example/sitemap.xml');
+  });
+
+  it('writes the configured seo.robots.disallow paths', async () => {
+    cwd = await mkdtemp(join(tmpdir(), 'grove-artifacts-'));
+    const custom = defineConfig({
+      site: { name: 'X', tagline: 'Y', url: 'https://directory.example' },
+      seo: { robots: { disallow: ['/admin/', '/drafts/'] } },
+    });
+    await buildSiteArtifacts(cwd, custom);
+    const robots = await readFile(join(cwd, 'public', 'robots.txt'), 'utf8');
+    expect(robots).toContain('Disallow: /admin/\nDisallow: /drafts/');
+  });
 });

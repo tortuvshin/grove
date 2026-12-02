@@ -147,9 +147,9 @@ export async function buildSiteArtifacts(
     ROBOTS_MARKER,
     `${ROBOTS_MARKER}\n${buildRobotsTxt({
       siteUrl: config.site.url ?? '',
-      // /submit/ is the only noindex page worth keeping crawlers out
-      // of — everything else on a Grove site is meant to be indexed.
-      disallow: ['/submit/'],
+      // Nothing is disallowed by default. The noindex pages (/submit/,
+      // the 404) must stay crawlable so crawlers can read their noindex.
+      disallow: config.seo?.robots?.disallow ?? [],
     })}`,
   );
   const ogImageWritten = await writeOwnedArtifact(

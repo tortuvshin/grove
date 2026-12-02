@@ -126,6 +126,7 @@ describe('seo config', () => {
       taxonomyIndexPolicy: 'all',
       staticPaths: ['about/', 'contributors/'],
       retiredBrands: [],
+      robots: { disallow: [] },
     });
   });
 
