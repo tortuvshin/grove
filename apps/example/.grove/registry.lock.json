@@ -319,8 +319,8 @@
     {
       "target": "src/layouts/base-layout.astro",
       "source": "default/layouts/base-layout.astro",
-      "hash": "sha256-1eaece0e0cee28fca2a0ec7b815b1845f0d358f5ffe74c9fb869d2bd29cbc4de",
-      "bytes": 15047
+      "hash": "sha256-7b494af4d83214b0671e918366a86c383f1668942317fa64e4e94c52cddcfad8",
+      "bytes": 15230
     },
     {
       "target": "src/layouts/container.astro",
@@ -349,8 +349,8 @@
     {
       "target": "src/layouts/seo.astro",
       "source": "default/layouts/seo.astro",
-      "hash": "sha256-0cedb4686e94968c0794670e996e5cf055c14160c500d821a3c76045ff19725e",
-      "bytes": 7566
+      "hash": "sha256-c3de942681ba8f40896cdb0457052137e729de0d32af2c2b961c191f7c732187",
+      "bytes": 8104
     },
     {
       "target": "src/lib/classnames.ts",

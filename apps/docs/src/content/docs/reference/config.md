@@ -200,6 +200,8 @@ is supported today. Determines the record kind (`project` /
 | `description` | `string` | `undefined` | Longer description. Used for `<meta name="description">` and `llms.txt`. |
 | `url` | `string` (URL) | `undefined` | The canonical site URL. Used in `sitemap.xml` and OG tags. |
 | `repoUrl` | `string` (URL) | `undefined` | The space's GitHub repo URL. Used in the "view source" link and PR templates. |
+| `logo` | `string` | `undefined` | Header logo, a path under `public/`. Also the structured-data Organization logo when `organization.logo` is unset — unless it is an SVG, which is never emitted there. |
+| `organization` | `{ logo?, sameAs?, alternateName? }` | `undefined` | The Organization node every page's JSON-LD carries. `logo` is a raster image (PNG or JPEG, at least 112×112 px) under `public/` or an absolute URL; `sameAs` lists the site's profiles elsewhere; `alternateName` is another name it goes by. `grove check` warns about an SVG or a too-small logo. See [SEO → JSON-LD](/outputs/seo/#json-ld). |
 | `locale` | `string` (BCP-47) | `"en"` | Site language. Drives `<html lang>`, `og:locale`, and JSON-LD `inLanguage`. |
 | `twitter` | `string` | `undefined` | Twitter/X handle (e.g. `@myproject`). Emitted as `twitter:site` on every page. |
 | `press` | `Array<{ outlet, title, url, date, label?, logo? }>` | `[]` | Places that featured the site, newest first. `date` is `YYYY-MM`; `logo` is a path under `public/`. The home hero links the first one (and shows it in the proof row under the call to action); `/about` lists them all. Only list a mention you can link to. |

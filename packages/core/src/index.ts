@@ -332,6 +332,8 @@ export {
 } from './normalize-records.js';
 export type { OgBuildInput, OgBuildResult, OgTemplate } from './og-image.js';
 export { buildOgImages, renderOgPng } from './og-image.js';
+export type { OrganizationLogoIssue } from './organization-logo.js';
+export { ORGANIZATION_LOGO_MIN_PX, organizationLogoIssues } from './organization-logo.js';
 export type { OutboundOptions } from './outbound.js';
 export { DEFAULT_REF_SKIP_HOSTS, resolveOutboundRef, withRef } from './outbound.js';
 // ── Page dates (published / last modified) ───────────────────────────
@@ -368,11 +370,14 @@ export {
   contentSchema,
   definePageDocument,
   faqSchema,
+  isSvgLogo,
+  organizationId,
   recordSchema,
   SOFTWARE_APPLICATION_FIELDS,
   siteSchema,
   softwareApplicationSchema,
   validateJsonLd,
+  websiteId,
 } from './page-document.js';
 export type { ParsedEntry, ParsedSection } from './parseReadme.js';
 export { parseEntry, parseSections } from './parseReadme.js';

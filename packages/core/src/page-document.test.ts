@@ -6,11 +6,14 @@ import {
   contentSchema,
   definePageDocument,
   faqSchema,
+  isSvgLogo,
+  organizationId,
   recordSchema,
   SOFTWARE_APPLICATION_FIELDS,
   siteSchema,
   softwareApplicationSchema,
   validateJsonLd,
+  websiteId,
 } from './page-document.js';
 
 describe('definePageDocument', () => {
@@ -78,14 +81,48 @@ describe('definePageDocument', () => {
 });
 
 describe('JSON-LD schemas', () => {
-  it('siteSchema produces WebSite + Organization', () => {
+  it('siteSchema produces separate WebSite and Organization nodes', () => {
     const nodes = siteSchema({
       url: 'https://example.com/',
       name: 'Example',
       orgName: 'Example Org',
       orgUrl: 'https://example.com/',
+      orgAlternateName: 'Ex',
+      orgLogo: 'https://example.com/logo.png',
+      sameAs: ['https://github.com/example', 'https://github.com/example'],
     });
-    expect(nodes[0]?.['@type']).toEqual(['WebSite', 'Organization']);
+    expect(nodes.map((n) => n['@type'])).toEqual(['WebSite', 'Organization']);
+    expect(nodes[0]).toMatchObject({
+      '@id': 'https://example.com/#website',
+      url: 'https://example.com/',
+      publisher: { '@id': 'https://example.com/#org' },
+    });
+    expect(nodes[1]).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      '@id': 'https://example.com/#org',
+      name: 'Example Org',
+      alternateName: 'Ex',
+      url: 'https://example.com/',
+      logo: { '@type': 'ImageObject', url: 'https://example.com/logo.png' },
+      sameAs: ['https://github.com/example'],
+    });
+    expect(validateJsonLd(nodes)).toEqual([]);
+  });
+
+  it('siteSchema never emits an SVG as the Organization logo', () => {
+    const [, org] = siteSchema({
+      url: 'https://example.com',
+      name: 'Example',
+      orgName: 'Example',
+      orgUrl: 'https://example.com',
+      orgLogo: 'https://example.com/logo.svg',
+    });
+    expect(org).not.toHaveProperty('logo');
+    expect(isSvgLogo('/logo.SVG?v=2')).toBe(true);
+    expect(isSvgLogo('/logo.png')).toBe(false);
+    expect(websiteId('https://example.com/')).toBe('https://example.com/#website');
+    expect(organizationId('https://example.com')).toBe('https://example.com/#org');
   });
 
   it('collectionSchema requires ≥2 breadcrumbs', () => {
@@ -154,8 +191,8 @@ describe('JSON-LD schemas', () => {
     expect(list.itemListElement[1]).not.toHaveProperty('description');
   });
 
-  it('siteSchema emits inLanguage and publisher sameAs when given', () => {
-    const [node] = siteSchema({
+  it('siteSchema emits inLanguage on the WebSite and sameAs on the Organization', () => {
+    const [site, org] = siteSchema({
       url: 'https://example.com',
       name: 'Example',
       orgName: 'Example',
@@ -163,10 +200,8 @@ describe('JSON-LD schemas', () => {
       inLanguage: 'en',
       sameAs: ['https://github.com/example/repo'],
     });
-    expect(node?.inLanguage).toBe('en');
-    expect((node?.publisher as { sameAs?: string[] } | undefined)?.sameAs).toEqual([
-      'https://github.com/example/repo',
-    ]);
+    expect(site?.inLanguage).toBe('en');
+    expect(org?.sameAs).toEqual(['https://github.com/example/repo']);
   });
 
   it('breadcrumbSchema builds positioned ListItems', () => {

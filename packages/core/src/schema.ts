@@ -863,6 +863,20 @@ export const groveConfigSchema = z.object({
      */
     logo: z.string().optional(),
     /**
+     * The organization behind the site, as structured data describes it
+     * on every page. `logo` is a raster image (PNG or JPEG, at least
+     * 112×112 px) under `public/` or an absolute URL; it falls back to
+     * `site.logo` when that is not an SVG. `sameAs` lists the site's
+     * profiles elsewhere (repository, social accounts).
+     */
+    organization: z
+      .object({
+        logo: z.string().min(1).optional(),
+        sameAs: z.array(z.string().url()).optional(),
+        alternateName: z.string().min(1).optional(),
+      })
+      .optional(),
+    /**
      * Favicon, as a path under `public/` (e.g. `/favicon.svg`).
      * Falls back to a generated square tinted with `theme.primaryColor`.
      */

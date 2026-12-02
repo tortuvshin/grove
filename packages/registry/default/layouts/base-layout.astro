@@ -64,6 +64,12 @@ interface Site {
   url?: string;
   /** Header logo path under `public/` (e.g. `/logo.svg`). */
   logo?: string;
+  /** `site.organization` — the Organization node's logo, sameAs and alternateName. */
+  organization?: {
+    logo?: string;
+    sameAs?: string[];
+    alternateName?: string;
+  };
   /** Favicon path under `public/` (e.g. `/favicon.svg`). */
   favicon?: string;
   /** BCP-47 language tag (e.g. "en"). Drives `<html lang>` and og:locale. */

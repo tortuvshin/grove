@@ -9,6 +9,7 @@ import { githubSyncFreshnessOptions } from './github-cache.js';
 import { collectionIndexable, hasEditorialBody } from './index-policy.js';
 import { readYamlFile } from './io.js';
 import { loadNormalizedRecords } from './normalize-records.js';
+import { organizationLogoIssues } from './organization-logo.js';
 import {
   decisionsFileSchema,
   type GroveConfig,
@@ -193,6 +194,10 @@ export async function validateProject(
         "readme.entryLinkTarget is 'detail' but site.url is not set, so README entries cannot link to record pages",
       severity: 'error',
     });
+  }
+
+  for (const issue of organizationLogoIssues(config.site.organization?.logo, process.cwd())) {
+    warnings.push({ ...issue, severity: 'warning' });
   }
 
   // Records come from the shared normalizer: the same records, with the

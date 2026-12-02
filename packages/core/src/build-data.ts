@@ -304,6 +304,7 @@ export async function generate(cwd = process.cwd(), config?: GroveConfig): Promi
     siteUrl: cfg.site.url ?? 'https://example.com',
     repoUrl: cfg.site.repoUrl ?? '',
     logo: cfg.site.logo,
+    ...(cfg.site.organization ? { organization: cfg.site.organization } : {}),
     favicon: cfg.site.favicon,
     locale: cfg.site.locale,
     twitter: cfg.site.twitter,

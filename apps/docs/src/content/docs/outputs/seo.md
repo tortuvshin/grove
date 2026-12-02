@@ -53,11 +53,33 @@ category. The site name is appended when the whole title stays within
 Two graphs are emitted. The site graph is on every page; the page graph
 depends on what that page is.
 
-**Site graph** — a single node typed `["WebSite", "Organization"]` with
-`@id` `<site>#site`, carrying `name`, `description`, `inLanguage`, a
-`publisher` Organization (using `site.logo` and `site.repoUrl` as
-`sameAs` when set). There is no `SearchAction`: Google retired the
-sitelinks search box in November 2024, so the markup has no effect.
+**Site graph** — two nodes built by `siteSchema`:
+
+| Node | `@id` | Carries |
+|---|---|---|
+| `WebSite` | `<origin>/#website` | `url` (`<origin>/`), `name`, `description`, `inLanguage`, `publisher` → `<origin>/#org` |
+| `Organization` | `<origin>/#org` | `name`, `url`, `alternateName`, `logo` as an `ImageObject`, `sameAs` (`site.repoUrl` plus `site.organization.sameAs`) |
+
+Page nodes refer to these by `@id` (`isPartOf`, `publisher`) rather than
+repeating them. The logo is `site.organization.logo`, else `site.logo` —
+but never an SVG: Google reads only raster organization logos of at least
+112×112 px, so an SVG logo is left out. Set a PNG or JPEG:
+
+```ts
+site: {
+  logo: "/logo.svg",              // header mark — can stay an SVG
+  organization: {
+    logo: "/logo-512.png",        // raster, at least 112×112 px
+    sameAs: ["https://github.com/your-org", "https://x.com/your-org"],
+    alternateName: "Your Site",
+  },
+},
+```
+
+`grove check` warns when `site.organization.logo` is an SVG, a missing
+file, or a PNG/JPEG under 112 px on a side (read from the file header;
+remote URLs are not checked). There is no `SearchAction`: Google retired
+the sitelinks search box in November 2024, so the markup has no effect.
 
 **Page graph** — built by `buildJsonLd`, which is overloaded on input shape:
 
@@ -305,4 +327,4 @@ Only mark up questions the page visibly answers.
 - [Outputs overview](/outputs/overview/) — every artifact Grove writes.
 - [Site metadata](/outputs/site-meta/) — what is emitted versus yours to add.
 - [grove.config.ts](/reference/config/) — `site.url`, `site.locale`,
-  `site.twitter`, `site.logo`, `site.repoUrl`.
+  `site.twitter`, `site.logo`, `site.organization`, `site.repoUrl`.

@@ -114,31 +114,69 @@ export interface SiteInput {
   description?: string;
   orgName: string;
   orgUrl: string;
+  /** Absolute URL of the Organization logo. An SVG is dropped: Google
+   *  reads only raster logos (at least 112×112 px). */
   orgLogo?: string;
+  /** Another name the Organization goes by. */
+  orgAlternateName?: string;
   /** BCP-47 language tag emitted as `inLanguage` (e.g. "en"). */
   inLanguage?: string;
   /** Absolute sameAs URLs (repo, social profiles) for the Organization. */
   sameAs?: string[];
 }
 
+/** The site's origin without a trailing slash (`https://example.com`). */
+function originOf(url: string): string {
+  return url.replace(/\/+$/, '');
+}
+
+/** `@id` of the site's WebSite node: `<origin>/#website`. */
+export function websiteId(siteUrl: string): string {
+  return `${originOf(siteUrl)}/#website`;
+}
+
+/** `@id` of the site's Organization node: `<origin>/#org`. */
+export function organizationId(siteUrl: string): string {
+  return `${originOf(siteUrl)}/#org`;
+}
+
+/** True for a logo path or URL that names an SVG file. */
+export function isSvgLogo(logo: string): boolean {
+  const path = logo.split(/[?#]/)[0] ?? logo;
+  return /\.svgz?$/i.test(path) || /^data:image\/svg/i.test(logo);
+}
+
+/**
+ * The site identity graph every page carries: a `WebSite` node
+ * (`<origin>/#website`) published by an `Organization` node
+ * (`<origin>/#org`). Page nodes point at both by `@id`
+ * (`isPartOf`, `publisher`) instead of repeating them.
+ */
 export function siteSchema(input: SiteInput): JsonLdNode[] {
+  const origin = originOf(input.url);
+  const orgOrigin = originOf(input.orgUrl);
+  const logo = input.orgLogo && !isSvgLogo(input.orgLogo) ? input.orgLogo : undefined;
+  const sameAs = [...new Set(input.sameAs ?? [])];
   return [
     {
       '@context': 'https://schema.org',
-      '@type': ['WebSite', 'Organization'],
-      '@id': `${input.url}#site`,
-      url: input.url,
+      '@type': 'WebSite',
+      '@id': websiteId(origin),
+      url: `${origin}/`,
       name: input.name,
       ...(input.description ? { description: input.description } : {}),
       ...(input.inLanguage ? { inLanguage: input.inLanguage } : {}),
-      publisher: {
-        '@type': 'Organization',
-        '@id': `${input.orgUrl}#org`,
-        name: input.orgName,
-        url: input.orgUrl,
-        ...(input.orgLogo ? { logo: input.orgLogo } : {}),
-        ...(input.sameAs?.length ? { sameAs: input.sameAs } : {}),
-      },
+      publisher: { '@id': organizationId(origin) },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      '@id': organizationId(origin),
+      name: input.orgName,
+      ...(input.orgAlternateName ? { alternateName: input.orgAlternateName } : {}),
+      url: `${orgOrigin}/`,
+      ...(logo ? { logo: { '@type': 'ImageObject', url: logo } } : {}),
+      ...(sameAs.length ? { sameAs } : {}),
     },
   ];
 }
