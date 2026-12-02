@@ -83,7 +83,7 @@ editorial:
   </Card>
 
   <Card title="query">
-    Facet filters: `stacks`, `platforms`, `categories`, `licenses`, `kinds`, `excludeStatuses`, `minStars`, `minForks`, `q` (`packages/core/src/collections.ts`).
+    Facet filters: `stacks`, `platforms`, `allPlatforms`, `categories`, `excludeTags`, `licenses`, `kinds`, `excludeStatuses`, `minStars`, `minForks`, `q` (`packages/core/src/collections.ts`). `platforms` keeps records that list any of the values; `allPlatforms` keeps records that list every one of them (`allPlatforms: [ios, android]` is "runs on both"). `excludeTags` drops records carrying any of the listed tags, compared case-insensitively.
   </Card>
 
   <Card title="ranking.preset">
@@ -141,7 +141,7 @@ faq:
 How `runCollection` resolves it (`packages/core/src/collector.ts`):
 
 - **Membership is picks ∪ query matches.** An empty `query` matches every record, so it only takes part when it states at least one criterion — or when there are no `entries` at all. The example above lists exactly two records. Add `query: { stacks: [python] }` and every Python record joins after the picks.
-- **A pick skips the query**, `excludeStatuses` included — it is the curator's call. It cannot bring back a record hidden or removed by `visibility`; those never reach a collection.
+- **A pick skips the query**, `excludeStatuses` and `excludeTags` included — it is the curator's call. It cannot bring back a record hidden or removed by `visibility`; those never reach a collection.
 - **Order:** `pinned` picks first, in file order; everything else by `ranking`. Under `preset: curated` that means picks in file order, then query matches.
 - **`note` replaces the record's description** for that entry, on the page and in the `ItemList` JSON-LD. When any entry has a note the page is an **Editor's picks** page: numbered cards with the note, the entry's tags, stars / last push / licence, and Website (with your [`ref`](/customize/attribution/)) and Source links. Without notes it is a **Live view**: a two-column grid of ranked cards.
 
@@ -219,7 +219,7 @@ A content page is for prose. A collection is for "I want a page that lists and s
 ## How matching works
 
 <Aside type="note" title="Match semantics">
-  `filterEntries` ANDs every query field you set: a record must satisfy `stacks`, `platforms`, `categories`, `licenses`, `kinds`, `excludeStatuses`, `minStars`, `minForks`, and `q` all at once. Within a single array field (`platforms`, `categories`, `licenses`) a record matches if it has *any* of the listed values (`packages/core/src/collections.ts`).
+  `filterEntries` ANDs every query field you set: a record must satisfy `stacks`, `platforms`, `allPlatforms`, `categories`, `excludeTags`, `licenses`, `kinds`, `excludeStatuses`, `minStars`, `minForks`, and `q` all at once. Within a single array field (`platforms`, `categories`, `licenses`) a record matches if it has *any* of the listed values; `allPlatforms` needs *every* listed platform, and `excludeTags` rejects a record with *any* listed tag (`packages/core/src/collections.ts`).
 </Aside>
 
 If a record was added after the collection was created and now matches the query, it appears automatically at the next build — no re-authoring needed.

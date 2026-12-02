@@ -4,8 +4,9 @@
  *
  * A `Collection` declares:
  *   - a slug (URL-safe id) and human title/description
- *   - a `query` that filters an entry stream (stacks, platforms, categories,
- *     licenses, kinds, excludeStatuses, free-text q)
+ *   - a `query` that filters an entry stream (stacks, platforms,
+ *     allPlatforms, categories, excludeTags, licenses, kinds,
+ *     excludeStatuses, free-text q)
  *   - a `ranking` that decides order (quality, active, recency, stars, curated)
  *   - optional hand-picked `entries` (with per-record notes and pinning)
  *   - optional `editorial` intro/selection notes, a Markdown `content`
@@ -26,8 +27,16 @@ const rankingPresetSchema = z.enum(['quality', 'active', 'curated', 'recency', '
 
 const collectionQuerySchema = z.object({
   stacks: z.array(z.string()).optional(),
+  /** The entry lists at least one of these platforms. */
   platforms: z.array(z.string()).optional(),
+  /** The entry lists every one of these platforms. */
+  allPlatforms: z.array(z.string()).optional(),
   categories: z.array(z.string()).optional(),
+  /**
+   * Entries carrying any of these tags are left out (case-insensitive).
+   * Hand-picked `entries` are kept whatever their tags.
+   */
+  excludeTags: z.array(z.string()).optional(),
   licenses: z.array(z.string()).optional(),
   kinds: z.array(z.string()).optional(),
   excludeStatuses: z.array(z.string()).optional(),
@@ -179,6 +188,14 @@ export function filterEntries(
     if (query.platforms?.length) {
       const eps = entry.platform ?? [];
       if (!query.platforms.some((p) => eps.includes(p))) return false;
+    }
+    if (query.allPlatforms?.length) {
+      const eps = entry.platform ?? [];
+      if (!query.allPlatforms.every((p) => eps.includes(p))) return false;
+    }
+    if (query.excludeTags?.length) {
+      const excluded = new Set(query.excludeTags.map((t) => t.toLowerCase()));
+      if ((entry.tags ?? []).some((t) => excluded.has(t.toLowerCase()))) return false;
     }
     if (query.categories?.length) {
       const cats = entry.categories ?? [];

@@ -112,6 +112,17 @@ describe('runCollection — hand-picked entries', () => {
     expect(result.entries.map((e) => e.slug)).toEqual(['c', 'a', 'b']);
   });
 
+  it('keeps a pick that the query would drop by its tags', () => {
+    const tagged = stream.map((e) =>
+      e.slug === 'a' || e.slug === 'b' ? { ...e, tags: ['Paid'] } : e,
+    );
+    const result = runCollection(
+      { ...base, entries: [{ slug: 'a' }], query: { stacks: ['rust'], excludeTags: ['paid'] } },
+      tagged,
+    );
+    expect(result.entries.map((e) => e.slug)).toEqual(['a']);
+  });
+
   it('keeps pinned picks on top, in file order, above the ranking', () => {
     const result = runCollection(
       {

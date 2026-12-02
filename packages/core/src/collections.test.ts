@@ -51,6 +51,21 @@ describe('filterEntries', () => {
   it('filters by platform', () => {
     expect(filterEntries(entries, { platforms: ['ios'] }).map((e) => e.slug)).toEqual(['b', 'c']);
   });
+  it('requires every platform with allPlatforms', () => {
+    const both = filterEntries(entries, { allPlatforms: ['android', 'ios'] });
+    expect(both.map((e) => e.slug)).toEqual(['c']);
+    expect(
+      filterEntries(entries, { platforms: ['ios'], allPlatforms: ['android'] }).map((e) => e.slug),
+    ).toEqual(['c']);
+  });
+  it('drops entries with an excluded tag, case-insensitively', () => {
+    const tagged = entries.map((e) => (e.slug === 'a' ? { ...e, tags: ['Closed-Core'] } : e));
+    expect(filterEntries(tagged, { excludeTags: ['closed-core'] }).map((e) => e.slug)).toEqual([
+      'b',
+      'c',
+    ]);
+    expect(filterEntries(tagged, { excludeTags: ['other'] })).toHaveLength(3);
+  });
   it('excludes archived', () => {
     expect(filterEntries(entries, { excludeStatuses: ['archived'] }).map((e) => e.slug)).toEqual([
       'a',
