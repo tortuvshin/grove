@@ -154,9 +154,11 @@ export function getCollectionPageModel(
   }
   // The curator's `seo.title` / `seo.description` overrides win
   // verbatim; the fallback pattern advertises the list size. A
-  // collection marked `seo.index: false` renders with noindex.
+  // collection marked `seo.index: false` renders `noindex,follow`: it is
+  // left out of the index, but the records it links to still are not.
   // `seo.collectionIndexPolicy: 'editorial'` also noindexes (with
   // `follow`) a non-empty collection that has no intro or body.
+  const optedOut = collection.seo?.index === false;
   const excludedByPolicy =
     collection.seo?.index !== false &&
     !result.isEmpty &&
@@ -179,8 +181,8 @@ export function getCollectionPageModel(
     jsonLd: jsonLd as unknown as Record<string, unknown>[],
     // An empty collection has nothing to rank for; it also stays out of
     // the sitemap (see `prepareDirectory`).
-    noindex: collection.seo?.index === false || result.isEmpty || excludedByPolicy,
-    ...(excludedByPolicy ? { robots: NOINDEX_FOLLOW } : {}),
+    noindex: optedOut || result.isEmpty || excludedByPolicy,
+    ...(optedOut || excludedByPolicy ? { robots: NOINDEX_FOLLOW } : {}),
   };
   return {
     collection: {

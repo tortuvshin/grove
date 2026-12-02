@@ -256,6 +256,22 @@ describe('getCollectionPageModel index policy', () => {
     expect(model.seo.noindex).toBe(false);
   });
 
+  it('renders seo.index: false as noindex,follow', () => {
+    const optedOut: Collection = { ...collection, seo: { index: false } };
+    for (const site of [undefined, editorialSite]) {
+      const model = getCollectionPageModel(optedOut, entries, [optedOut], site);
+      expect(model.seo.noindex).toBe(true);
+      expect(model.seo.robots).toBe('noindex,follow');
+    }
+  });
+
+  it('does not let seo.index: true override the policy', () => {
+    const forced: Collection = { ...collection, seo: { index: true } };
+    const model = getCollectionPageModel(forced, entries, [forced], editorialSite);
+    expect(model.seo.noindex).toBe(true);
+    expect(model.seo.robots).toBe('noindex,follow');
+  });
+
   it('leaves an empty collection on its own noindex rule', () => {
     const model = getCollectionPageModel(emptyCollection, entries, [collection], editorialSite);
     expect(model.seo.noindex).toBe(true);
