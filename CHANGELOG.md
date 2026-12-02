@@ -22,6 +22,32 @@ For the developer workflow that produces these entries, see
 
 ---
 
+## [1.6.0](https://github.com/tortuvshin/grove/compare/v1.5.0...v1.6.0) (2026-12-02)
+
+
+### Features
+
+* **core:** collection queries can exclude tags and require every platform ([844c05e](https://github.com/tortuvshin/grove/commit/844c05eb9c2ccba0c2feded384be2b708a4deb8a))
+* **core:** flag links to hidden records ([2a07661](https://github.com/tortuvshin/grove/commit/2a0766155a73021cc77ed867fcef3bc97d38ce05))
+* **core:** keep a single record out of the index ([4f66290](https://github.com/tortuvshin/grove/commit/4f66290ad558e1759964db4c0aea3ecbb4f283e3))
+* **core:** last-updated dates for record pages and grove touch ([e0d360d](https://github.com/tortuvshin/grove/commit/e0d360d09439ec8926da1b01429c6f6dce301a84))
+* **core:** warn when a collection is kept out of the index by policy ([7a9e284](https://github.com/tortuvshin/grove/commit/7a9e2840fc5066e847a00aedf65f0ece9c74c58a))
+
+
+### Bug Fixes
+
+* **astro:** directory page description without a filter claim ([b37427b](https://github.com/tortuvshin/grove/commit/b37427b5948cf381881c53aef73fabf01a367bc2))
+* **astro:** directory page descriptions say what the list offers ([034b6c9](https://github.com/tortuvshin/grove/commit/034b6c9142e452df2fc80fb6d67b5a540bb45647))
+* **astro:** noindex collections keep following links ([4fcd7e2](https://github.com/tortuvshin/grove/commit/4fcd7e20a806c5406700a5b01e42d2ed8c7df212))
+* **astro:** truthful copy on directory pages ([2ccb967](https://github.com/tortuvshin/grove/commit/2ccb967031aa42dc2cdb5fcbd0f3779f0dca9645))
+* **core:** GitHub sync keeps the repository's creation date and owner ([d7a87d7](https://github.com/tortuvshin/grove/commit/d7a87d730eb6c3437e1859b767c439c6ceefc8ae))
+* **core:** let crawlers see the noindex on the submit page ([fa30380](https://github.com/tortuvshin/grove/commit/fa3038032b04c1b8e7cf079630384904f6075ea0))
+
+
+### Documentation
+
+* **deploy:** cache headers, 404 page and redirects on Workers with assets ([f34903a](https://github.com/tortuvshin/grove/commit/f34903a7c98015c52d9a4bdd1348ac4265792467))
+
 ## [1.5.0](https://github.com/tortuvshin/grove/compare/v1.4.0...v1.5.0) (2026-12-01)
 
 
