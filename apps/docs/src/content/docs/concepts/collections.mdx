@@ -91,7 +91,7 @@ editorial:
   </Card>
 
   <Card title="seo.title / seo.description / seo.index">
-    Overrides the page's OG title and JSON-LD description; `seo.index: false` adds `<meta name="robots" content="noindex">` (`packages/astro/src/server/collections.ts:205`).
+    Overrides the page's OG title and JSON-LD description; `seo.index: false` renders `<meta name="robots" content="noindex,follow">` and keeps the page out of the sitemap; the records it links to are still crawled. `seo.index: true` is the default and does not override `seo.collectionIndexPolicy` — under the `editorial` policy a collection still needs an `editorial.introduction` or a `content` body, and `grove check` warns (`collection_policy_noindex`) when one is missing (`packages/astro/src/server/collections.ts`).
   </Card>
 
   <Card title="editorial.introduction / editorial.selectionNote / editorial.lastReviewedAt">

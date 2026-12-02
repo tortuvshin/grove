@@ -6,6 +6,7 @@ import { CollectionFileError, parseCollectionFile } from './collections-io.js';
 import { runCollection } from './collector.js';
 import { readContentFile } from './content-body.js';
 import { githubSyncFreshnessOptions } from './github-cache.js';
+import { collectionIndexable, hasEditorialBody } from './index-policy.js';
 import { readYamlFile } from './io.js';
 import { loadNormalizedRecords } from './normalize-records.js';
 import {
@@ -640,12 +641,34 @@ export async function validateProject(
         severity: 'error',
       });
     }
-    if (runCollection(collection, collectionEntries).isEmpty) {
+    const run = runCollection(collection, collectionEntries);
+    if (run.isEmpty) {
       warnings.push({
         code: 'collection_empty',
         message: `${where}: no record matches this collection's query`,
         severity: 'warning',
       });
+    } else if (collection.seo.index !== false) {
+      // `seo.index` is true by default and never overrides the site's
+      // policy, so a collection can look indexable in its file and still
+      // render noindex. Say which field the policy is waiting for.
+      const policy = config.seo?.collectionIndexPolicy ?? 'all';
+      const indexable = collectionIndexable(
+        {
+          introduction: collection.editorial?.introduction,
+          hasBody: hasEditorialBody(collection.content),
+          seoIndex: collection.seo.index,
+          entryCount: run.entries.length,
+        },
+        policy,
+      );
+      if (!indexable) {
+        warnings.push({
+          code: 'collection_policy_noindex',
+          message: `${where}: collectionIndexPolicy "${policy}" keeps this collection out of the index because it has no editorial.introduction (or Markdown content body) — add one, or set seo.index: false if that is intended`,
+          severity: 'warning',
+        });
+      }
     }
   }
 

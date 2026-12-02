@@ -66,6 +66,7 @@ grove check --strict   # also fail when there are warnings
 | `subject_editorial_only` | warning | Every relation to a subject is `editorial` or has no evidence — no record says it in its own words or topics. |
 | `collection_entry_unrelated` | warning | A hub (a collection with `subject`) picks a record that has no relation to that subject, so the record page shows no link back to the hub. |
 | `collection_empty` | warning | No record matches the collection's query, so the page would render an empty list. |
+| `collection_policy_noindex` | warning | The collection does not set `seo.index: false`, but `seo.collectionIndexPolicy` still renders it `noindex` because a field is missing (under `editorial`: `editorial.introduction` or a Markdown `content` body). Add the field, or set `seo.index: false` if that is intended. |
 
 Source: `packages/core/src/validate.ts`; `schema_error`, `zod_error`, `duplicate_slug_format`, `markdown_content_pointer`, `record_format_deprecated` and `github_cache_mismatch` come from the record normalizer in `packages/core/src/normalize-records.ts`.
 

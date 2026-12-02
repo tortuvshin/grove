@@ -606,6 +606,32 @@ describe('validateProject — collections', () => {
     });
   });
 
+  it('warns when the editorial policy keeps a collection out of the index', async () => {
+    await withTmpCwd('grove-validate-collection-policy-', async (cwd) => {
+      const query = 'query: { categories: [tools] }';
+      await scaffold(cwd, {
+        'bare.yml': `slug: bare\ntitle: Bare\ndescription: d\n${query}\n`,
+        'forced.yml': `slug: forced\ntitle: Forced\ndescription: d\n${query}\nseo: { index: true }\n`,
+        'intro.yml': `slug: intro\ntitle: Intro\ndescription: d\n${query}\neditorial: { introduction: Why these. }\n`,
+        'off.yml': `slug: off\ntitle: Off\ndescription: d\n${query}\nseo: { index: false }\n`,
+      });
+      const editorial = makeConfig({
+        seo: { collectionIndexPolicy: 'editorial' },
+      } as Partial<GroveConfig>);
+      const result = await validateProject(editorial);
+      const flagged = result.warnings.filter((w) => w.code === 'collection_policy_noindex');
+      expect(flagged.map((w) => w.message.split(':')[0])).toEqual([
+        'collections/bare.yml',
+        'collections/forced.yml',
+      ]);
+      expect(flagged[0]?.message).toContain('editorial.introduction');
+      expect(flagged[0]?.message).toContain('or set seo.index: false if that is intended');
+
+      const all = await validateProject(makeConfig());
+      expect(all.warnings.map((w) => w.code)).not.toContain('collection_policy_noindex');
+    });
+  });
+
   it('reports every schema problem in a collection file as an error', async () => {
     await withTmpCwd('grove-validate-collection-bad-', async (cwd) => {
       await scaffold(cwd, {

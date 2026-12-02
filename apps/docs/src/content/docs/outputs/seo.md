@@ -151,7 +151,7 @@ seo: {
 | Page | `editorial` means | Also |
 |---|---|---|
 | Record detail | a non-empty Markdown body (`content:` or `content/records/<slug>.md`) | `editorial-and-reviewed` also needs `curation.reviewed: true` |
-| Collection | `editorial.introduction`, or a Markdown `content` body | `seo.index: false` and empty collections stay noindex either way |
+| Collection | `editorial.introduction`, or a Markdown `content` body | `seo.index: false` (rendered `noindex,follow`) and empty collections stay noindex either way; `seo.index: true` does not override the policy, and `grove check` warns `collection_policy_noindex` naming the missing field |
 | Category, stack, licence | the term's `description` in `data/taxonomy/*.yml` | the term's `heading` and `seoTitle` override the H1 and `<title>` |
 
 A page the policy excludes still renders and still links onwards: the
