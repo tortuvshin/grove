@@ -85,42 +85,52 @@ the sitelinks search box in November 2024, so the markup has no effect.
 
 | Builder | Emits |
 |---|---|
-| `recordSchema` | `["SoftwareApplication", "SoftwareSourceCode"]` for `kind: "application"` (via `softwareApplicationSchema`), `["CreativeWork", "WebPage"]` for `kind: "article"` — plus `codeRepository` and `license` when present |
+| `itemPageSchema` | An `ItemPage` (`<url>#page`) — `isPartOf` the WebSite, `mainEntity` the record, `breadcrumb`, `publisher`, and the page's dates. Called directly, like the two below. |
+| `softwareSourceCodeSchema` | A `SoftwareSourceCode` node (`<url>#record`) for a project record — see [Record detail pages](#record-detail-pages) |
+| `recordSchema` | *Deprecated for `kind: "application"`*, which still emits the old `["SoftwareApplication", "SoftwareSourceCode"]` node (`softwareApplicationSchema`, also deprecated); `["CreativeWork", "WebPage"]` for `kind: "article"` |
 | `collectionSchema` | `["CollectionPage", "WebPage"]`, an `ItemList` of the members, and breadcrumbs |
 | `contentSchema` | `["Article", "WebPage"]` with `author` and optional `datePublished`, plus breadcrumbs |
 | `faqSchema` | A single `FAQPage` node with one `Question` / `acceptedAnswer` per item. Not part of the `buildJsonLd` overload — call it directly. A collection with a `faq` block gets it automatically. |
 
-Every one of those returns a `BreadcrumbList` alongside the main node, so
-breadcrumb structured data is emitted by default, not opt-in. `faqSchema` is the
-exception: it returns only the `FAQPage` node, to append to a page's existing graph.
+`recordSchema`, `collectionSchema` and `contentSchema` return a
+`BreadcrumbList` alongside the main node, so breadcrumb structured data is
+emitted by default, not opt-in. `itemPageSchema`, `softwareSourceCodeSchema`
+and `faqSchema` return a single node, to combine into a page's graph.
 `breadcrumbSchema` is also exported on its own for pages that need nothing
 else.
 
 ### Record detail pages
 
-A project record's page emits one `["SoftwareApplication", "SoftwareSourceCode"]`
-node built by `softwareApplicationSchema`. It carries only fields with a
-verified source, listed in `SOFTWARE_APPLICATION_FIELDS`:
+A project record's page emits three nodes: the page, the code it is
+about, and where it sits.
+
+| Node | `@id` | Carries |
+|---|---|---|
+| `ItemPage` | `<url>#page` | `name`, `description`, `isPartOf` → `/#website`, `mainEntity` → `#record`, `breadcrumb` → `#breadcrumb`, `publisher` → `/#org`, and the page's own dates: `datePublished` and `dateModified` from `pageDates(record)` — `addedAt`, and the latest of `updatedAt`, `curation.reviewedAt` and `addedAt`. The sitemap `lastmod` is the same `dateModified`. |
+| `SoftwareSourceCode` | `<url>#record` | the fields below |
+| `BreadcrumbList` | `<url>#breadcrumb` | Home → directory → record |
+
+The `SoftwareSourceCode` node carries only fields with a verified
+source, listed in `SOFTWARE_SOURCE_CODE_FIELDS`:
 
 | Field | Source |
 |---|---|
 | `name`, `description`, `url`, `@id` | the record and its canonical URL |
 | `codeRepository`, `sameAs` | `repoUrl`; `links.website` is added to `sameAs` |
 | `license` | the SPDX id GitHub detected, as its spdx.org URL; left out for `NOASSERTION` / `OTHER` |
-| `operatingSystem` | the record's `platforms`, as taxonomy labels |
-| `applicationCategory` | the category label |
-| `downloadUrl` | distribution channels marked `verified: true` — never unverified ones |
-| `programmingLanguage`, `dateCreated` | the GitHub repository (`dateCreated` is the repository's creation date) |
-| `datePublished`, `dateModified` | the page's own dates from `pageDates(record)`: `addedAt`, and the latest of `updatedAt`, `curation.reviewedAt` and `addedAt`. Never the repository's last push — a commit to the project is not a change to the page. The sitemap `lastmod` is the same `dateModified`. |
+| `programmingLanguage` | the repository's primary language from GitHub |
+| `dateCreated` | the repository's creation date, when the sync recorded it |
+| `dateModified` | the repository's last push — when the code last changed |
 | `author` | the repository owner, typed `Person` or `Organization` from what GitHub reports; left out when the type is unknown |
 | `keywords` | the record's tags |
 
-Never emitted: `offers`, `aggregateRating`, `review`,
-`isAccessibleForFree`. A directory has no verified price or rating, and
-an open-source app can still be paid in a store. Google's software
-rich result asks for `offers` plus a rating, so these pages do not get
-one — and Search Console may list them as missing those fields. That is
-the intended trade: no invented data.
+Not emitted: `offers`, `aggregateRating`, `review`, `downloadUrl`,
+`operatingSystem`, `applicationCategory`. Those belong to a
+`SoftwareApplication`, and Google gives that type a rich result only with
+a price or a rating — which a directory cannot vouch for. Record pages
+therefore describe the source code instead of an application.
+`softwareApplicationSchema` and `SOFTWARE_APPLICATION_FIELDS` are still
+exported for existing callers, marked deprecated.
 
 :::note[`validateJsonLd` is a dev-time warning, not a gate]
 The layout runs `validateJsonLd` only under `import.meta.env.DEV` and prints

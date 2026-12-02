@@ -348,7 +348,7 @@ Every named schema is exported. The complete list:
 | `resourceSchema`, `recordsFileSchema` | `packages/core/src/schema.ts` |
 | `auditSchema`, `readmeConfigSchema` | `packages/core/src/schema.ts` |
 | `normalizeGithubIntegration` | `packages/core/src/schema.ts` |
-| `siteSchema`, `collectionSchema`, `recordSchema`, `contentSchema`, `softwareApplicationSchema`, `SOFTWARE_APPLICATION_FIELDS` | `packages/core/src/page-document.ts` |
+| `siteSchema`, `websiteId`, `organizationId`, `itemPageSchema`, `softwareSourceCodeSchema`, `SOFTWARE_SOURCE_CODE_FIELDS`, `collectionSchema`, `contentSchema`, `recordSchema`, `softwareApplicationSchema`, `SOFTWARE_APPLICATION_FIELDS` (the last three deprecated for applications) | `packages/core/src/page-document.ts` |
 
 `defineConfig`, `loadConfig`, and validation helpers (`validateProject`, `loadRecords`, `loadRecordsOrThrow`) are in `packages/core/src/{config,validate}.ts`.
 

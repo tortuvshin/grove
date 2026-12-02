@@ -345,6 +345,7 @@ export type {
   Crumb,
   DocumentPageType,
   FaqInput,
+  ItemPageInput,
   JsonLdNode,
   JsonLdValidationIssue,
   LinkedDocument,
@@ -356,6 +357,7 @@ export type {
   RecordInput,
   SiteInput,
   SoftwareApplicationInput,
+  SoftwareSourceCodeInput,
   TwitterMetadata,
 } from './page-document.js';
 // ── PageDocument: unified page-level contract + JSON-LD registry ────
@@ -371,11 +373,14 @@ export {
   definePageDocument,
   faqSchema,
   isSvgLogo,
+  itemPageSchema,
   organizationId,
   recordSchema,
   SOFTWARE_APPLICATION_FIELDS,
+  SOFTWARE_SOURCE_CODE_FIELDS,
   siteSchema,
   softwareApplicationSchema,
+  softwareSourceCodeSchema,
   validateJsonLd,
   websiteId,
 } from './page-document.js';

@@ -157,11 +157,13 @@ export function absoluteUrl(siteUrl: string, path: string): string {
 export function breadcrumbs(
   siteUrl: string,
   crumbs: Array<{ path: string; name: string }>,
+  options: { id?: string } = {},
 ): JsonLdNode {
   return breadcrumbSchema(
     crumbs.map((c) => ({
       url: absoluteUrl(siteUrl, c.path.endsWith('/') || c.path === '' ? c.path : `${c.path}/`),
       name: c.name,
     })),
+    options,
   );
 }

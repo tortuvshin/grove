@@ -7,11 +7,14 @@ import {
   definePageDocument,
   faqSchema,
   isSvgLogo,
+  itemPageSchema,
   organizationId,
   recordSchema,
   SOFTWARE_APPLICATION_FIELDS,
+  SOFTWARE_SOURCE_CODE_FIELDS,
   siteSchema,
   softwareApplicationSchema,
+  softwareSourceCodeSchema,
   validateJsonLd,
   websiteId,
 } from './page-document.js';
@@ -317,6 +320,82 @@ describe('JSON-LD schemas', () => {
       author: { '@type': 'Organization', name: 'org' },
       downloadUrl: ['https://a.example/1', 'https://a.example/2'],
     });
+  });
+
+  it('softwareSourceCodeSchema emits only allowlisted, verified fields', () => {
+    const node = softwareSourceCodeSchema({
+      url: 'https://example.com/apps/a/',
+      name: 'A',
+      description: 'An app.',
+      repoUrl: 'https://github.com/a/b',
+      homepageUrl: 'https://a.example',
+      license: 'MIT',
+      programmingLanguage: 'Rust',
+      dateCreated: '2020-01-01T00:00:00Z',
+      dateModified: '2026-11-30T00:00:00Z',
+      owner: { login: 'acme', type: 'Organization' },
+      keywords: ['notes'],
+    });
+    expect(node).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareSourceCode',
+      '@id': 'https://example.com/apps/a/#record',
+      name: 'A',
+      description: 'An app.',
+      url: 'https://example.com/apps/a/',
+      codeRepository: 'https://github.com/a/b',
+      sameAs: ['https://github.com/a/b', 'https://a.example'],
+      license: 'https://spdx.org/licenses/MIT.html',
+      programmingLanguage: 'Rust',
+      dateCreated: '2020-01-01T00:00:00Z',
+      dateModified: '2026-11-30T00:00:00Z',
+      author: { '@type': 'Organization', name: 'acme', url: 'https://github.com/acme' },
+      keywords: 'notes',
+    });
+    for (const key of Object.keys(node)) expect(SOFTWARE_SOURCE_CODE_FIELDS).toContain(key);
+    for (const dropped of ['offers', 'downloadUrl', 'operatingSystem', 'applicationCategory']) {
+      expect(SOFTWARE_SOURCE_CODE_FIELDS).not.toContain(dropped);
+    }
+    const bare = softwareSourceCodeSchema({
+      url: 'https://e.x/a/',
+      name: 'A',
+      description: 'x',
+      license: 'NOASSERTION',
+      owner: { login: 'who' },
+    });
+    expect(Object.keys(bare).sort()).toEqual(
+      ['@context', '@id', '@type', 'description', 'name', 'url'].sort(),
+    );
+  });
+
+  it('itemPageSchema links the page to the site, its subject and its breadcrumb', () => {
+    const node = itemPageSchema({
+      url: 'https://example.com/apps/a/',
+      name: 'A | Example',
+      description: 'An app.',
+      siteUrl: 'https://example.com',
+      datePublished: '2025-01-01',
+      dateModified: '2026-02-01',
+    });
+    expect(node).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'ItemPage',
+      '@id': 'https://example.com/apps/a/#page',
+      url: 'https://example.com/apps/a/',
+      name: 'A | Example',
+      description: 'An app.',
+      isPartOf: { '@id': 'https://example.com/#website' },
+      mainEntity: { '@id': 'https://example.com/apps/a/#record' },
+      breadcrumb: { '@id': 'https://example.com/apps/a/#breadcrumb' },
+      publisher: { '@id': 'https://example.com/#org' },
+      datePublished: '2025-01-01',
+      dateModified: '2026-02-01',
+    });
+    expect(
+      breadcrumbSchema([{ url: 'https://example.com/', name: 'Home' }], {
+        id: 'https://example.com/apps/a/#breadcrumb',
+      })['@id'],
+    ).toBe('https://example.com/apps/a/#breadcrumb');
   });
 
   it('contentSchema produces Article + BreadcrumbList', () => {

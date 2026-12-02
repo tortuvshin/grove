@@ -141,17 +141,42 @@ describe('getRecordDetailModel date fields', () => {
 
 describe('getRecordDetailModel page dates', () => {
   type Site = Parameters<typeof getRecordDetailModel>[1];
-  const appNode = (slug: string) =>
-    (getRecordDetailModel(slug, site as Site)!.seo.jsonLd as Array<Record<string, unknown>>)[0]!;
+  const nodes = (slug: string) =>
+    getRecordDetailModel(slug, site as Site)!.seo.jsonLd as Array<Record<string, unknown>>;
+  const pageNode = (slug: string) => nodes(slug)[0]!;
 
   it('dates the page from the record, never from the repository push', () => {
     const detail = getRecordDetailModel('updated', site as Site)!;
     expect(detail.pageDates).toEqual({ published: '2025-01-05', modified: '2026-11-20' });
-    expect(appNode('updated').datePublished).toBe('2025-01-05');
-    expect(appNode('updated').dateModified).toBe('2026-11-20');
+    expect(pageNode('updated').datePublished).toBe('2025-01-05');
+    expect(pageNode('updated').dateModified).toBe('2026-11-20');
     // No addedAt or updatedAt: the review date, not pushed_at (2026-01-15).
-    expect(appNode('demo').dateModified).toBe('2025-06-10T00:00:00Z');
-    expect(appNode('no-dates').dateModified).toBeUndefined();
+    expect(pageNode('demo').dateModified).toBe('2025-06-10T00:00:00Z');
+    expect(pageNode('no-dates').dateModified).toBeUndefined();
+  });
+
+  it('describes the page as an ItemPage about the source code', () => {
+    const [page, code, crumbs] = nodes('demo');
+    const url = 'https://example.com/projects/demo/';
+    expect(page).toMatchObject({
+      '@type': 'ItemPage',
+      '@id': `${url}#page`,
+      isPartOf: { '@id': 'https://example.com/#website' },
+      mainEntity: { '@id': `${url}#record` },
+      breadcrumb: { '@id': `${url}#breadcrumb` },
+      publisher: { '@id': 'https://example.com/#org' },
+    });
+    expect(code).toMatchObject({
+      '@type': 'SoftwareSourceCode',
+      '@id': `${url}#record`,
+      dateCreated: '2019-03-02T00:00:00Z',
+      // The code's dates: the repository's last push.
+      dateModified: '2026-01-15T00:00:00Z',
+    });
+    for (const dropped of ['downloadUrl', 'offers', 'operatingSystem', 'applicationCategory']) {
+      expect(code).not.toHaveProperty(dropped);
+    }
+    expect(crumbs).toMatchObject({ '@type': 'BreadcrumbList', '@id': `${url}#breadcrumb` });
   });
 
   it('shows "Updated" only when the change is newer than the review and the addition', () => {

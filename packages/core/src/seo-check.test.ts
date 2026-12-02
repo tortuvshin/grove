@@ -18,10 +18,14 @@ function page(opts: {
   robots?: string;
   canonical?: string;
   body?: string;
+  jsonLd?: unknown[];
 }): string {
   const canonical = opts.canonical ?? `${SITE}${opts.path}`;
   return [
     '<html><head>',
+    ...(opts.jsonLd
+      ? [`<script type="application/ld+json">${JSON.stringify(opts.jsonLd)}</script>`]
+      : []),
     `<title>${opts.title}</title>`,
     `<meta name="description" content="${opts.description ?? `About ${opts.title}`}">`,
     `<meta name="robots" content="${opts.robots ?? 'index,follow'}">`,
@@ -238,6 +242,44 @@ describe('checkBuiltSite', () => {
     ]);
     expect(result.warnings).toEqual([]);
     expect(result.policyNoindex).toBe(1);
+  });
+
+  it('expects an ItemPage and an allowlisted SoftwareSourceCode node on record pages', async () => {
+    const code = {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareSourceCode',
+      '@id': `${SITE}/apps/good/#record`,
+      name: 'Good',
+      description: 'x',
+    };
+    const itemPage = { '@context': 'https://schema.org', '@type': 'ItemPage' };
+    const root = await site(
+      {
+        '/apps/good/': page({ path: '/apps/good/', title: 'Good', jsonLd: [itemPage, code] }),
+        '/apps/old/': page({
+          path: '/apps/old/',
+          title: 'Old',
+          jsonLd: [
+            {
+              ...code,
+              '@type': ['SoftwareApplication', 'SoftwareSourceCode'],
+              downloadUrl: 'https://x.example/dl',
+            },
+          ],
+        }),
+      },
+      ['/apps/good/', '/apps/old/'],
+    );
+    await writeFile(
+      join(root, 'data', 'generated', 'records.full.json'),
+      JSON.stringify({ records: [{ slug: 'good' }, { slug: 'old' }] }),
+    );
+    const { errors } = await checkBuiltSite({ root });
+    expect(errors).toEqual([
+      '/apps/old/: no ItemPage JSON-LD',
+      '/apps/old/: record JSON-LD is typed SoftwareApplication — it needs an offer or rating the directory cannot vouch for',
+      '/apps/old/: unverified JSON-LD field(s): downloadUrl',
+    ]);
   });
 
   it('reports a missing build instead of throwing', async () => {

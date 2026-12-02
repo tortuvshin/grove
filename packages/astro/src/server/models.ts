@@ -35,6 +35,7 @@ import {
   hasAnyFilter,
   hrefForClearedFilters,
   hrefForFilters,
+  itemPageSchema,
   latestDate,
   NOINDEX_FOLLOW,
   nameInitials,
@@ -46,7 +47,7 @@ import {
   readingMetrics,
   recordIndexable,
   recordIndexInput,
-  softwareApplicationSchema,
+  softwareSourceCodeSchema,
   statusDisplay,
   taxonomyTermIndexable,
   totalPages,
@@ -767,30 +768,23 @@ export function getRecordDetailModel(
 
   let recordLd: Record<string, unknown>;
   if (isProject && proj) {
-    // Only verified fields (`SOFTWARE_APPLICATION_FIELDS`): nothing here
-    // is inferred. `dateCreated` is the repository's creation date — the
-    // work's own birthday, not the review date. Download links come only
-    // from channels a curator marked `verified: true`.
+    // Only verified fields (`SOFTWARE_SOURCE_CODE_FIELDS`): nothing here
+    // is inferred. `dateCreated` is the repository's creation date and
+    // `dateModified` its last push — the code's dates. The page's own
+    // dates go on the ItemPage node below.
     const owner = (github as { owner?: { login?: string; type?: string; html_url?: string } })
       ?.owner;
     const dateCreated = github?.created_at ? String(github.created_at) : undefined;
-    recordLd = softwareApplicationSchema({
+    recordLd = softwareSourceCodeSchema({
       url: pageUrl,
       name,
       description,
       ...(repoUrl ? { repoUrl } : {}),
       ...(homepageUrl ? { homepageUrl } : {}),
       license: licenseSpdx,
-      platforms: platforms.map((id) => taxonomyLabel('platforms', id)),
-      ...(categoryLabel ? { category: categoryLabel } : {}),
-      downloadUrls: (proj.distribution?.channels ?? [])
-        .filter((channel) => channel.verified === true)
-        .map((channel) => channel.url),
       programmingLanguage: language,
       dateCreated,
-      // The page's dates, not the repository's last push.
-      datePublished: dates.published ?? null,
-      dateModified: dates.modified ?? null,
+      dateModified: pushedAt ? String(pushedAt) : null,
       ...(owner?.login && ownerRepo?.owner === owner.login
         ? {
             owner: {
@@ -852,13 +846,27 @@ export function getRecordDetailModel(
   });
   const title = seoTitle(record.seo?.title?.trim() || `${name} — ${descriptor}`, site.name);
   const pluralTitle = titleCaseFirst(site.blueprintConfig?.labelPlural ?? itemLabelPlural());
+  // The page (ItemPage: part of the site, about `#record`, dated by its
+  // own edits), the thing it is about, and where it sits.
   const jsonLd = [
+    itemPageSchema({
+      url: pageUrl,
+      name: title,
+      description,
+      siteUrl,
+      datePublished: dates.published ?? null,
+      dateModified: dates.modified ?? null,
+    }),
     recordLd,
-    breadcrumbs(siteUrl, [
-      { path: '', name: 'Home' },
-      { path: `${routeSlug}/`, name: pluralTitle },
-      { path: `${routeSlug}/${recordSlug}/`, name },
-    ]),
+    breadcrumbs(
+      siteUrl,
+      [
+        { path: '', name: 'Home' },
+        { path: `${routeSlug}/`, name: pluralTitle },
+        { path: `${routeSlug}/${recordSlug}/`, name },
+      ],
+      { id: `${pageUrl}#breadcrumb` },
+    ),
   ];
   // `seo.recordIndexPolicy`: a record without the editorial work the
   // policy asks for still renders, but as `noindex,follow` — the same

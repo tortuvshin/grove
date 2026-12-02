@@ -13,8 +13,8 @@
  *   - Twitter Card (twitter:*) for X / Twitter
  *   - JSON-LD WebSite and Organization identity nodes on every page
  *     (built by @grove-dev/core's `siteSchema`)
- *   - Per-page JSON-LD nodes when `jsonLd` is provided (SoftwareApplication
- *     on record pages, CollectionPage/ItemList/BreadcrumbList on
+ *   - Per-page JSON-LD nodes when `jsonLd` is provided (ItemPage and
+ *     SoftwareSourceCode on record pages, CollectionPage/ItemList/BreadcrumbList on
  *     collection and taxonomy pages, ...)
  *
  * Noindex is opt-in via the `noindex` prop. By default everything is
@@ -183,7 +183,7 @@ const perPageLdJson = perPageNodes ? JSON.stringify(perPageNodes) : null;
 <!-- JSON-LD: site-wide identity graph -->
 <script is:inline type="application/ld+json" set:html={siteLdJson} />
 
-<!-- JSON-LD: per-page (SoftwareApplication, CollectionPage, BreadcrumbList, ...) -->
+<!-- JSON-LD: per-page (ItemPage, SoftwareSourceCode, CollectionPage, BreadcrumbList, ...) -->
 {perPageLdJson && (
   <script
     is:inline

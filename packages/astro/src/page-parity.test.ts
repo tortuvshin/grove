@@ -142,7 +142,8 @@ describe('SEO + page-structure parity', () => {
         /<meta\s+property="og:type"\s+content="article"/,
         /<link\s+rel="canonical"\s+href="https:\/\/example\.com\/projects\/crewai\/"/,
         /<meta\s+property="og:image"\s+content="https:\/\/example\.com\/og\/records\/crewai\.png"/,
-        /"@type":\["SoftwareApplication","SoftwareSourceCode"\]/,
+        /"@type":"ItemPage"/,
+        /"@type":"SoftwareSourceCode"/,
         /"@type":"BreadcrumbList"/,
       ],
     },
@@ -160,7 +161,7 @@ describe('SEO + page-structure parity', () => {
 
       it("emits the directory's JSON-LD payload", () => {
         expect(head).toMatch(
-          /<script\s+type="application\/ld\+json"[^>]*>\s*\{[\s\S]*?\}[\s\S]*?<\/script>/,
+          /<script\s+type="application\/ld\+json"[^>]*>\s*\[?\{[\s\S]*?\}[\s\S]*?<\/script>/,
         );
       });
 

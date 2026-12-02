@@ -613,8 +613,9 @@ Implementation in `packages/cli/src/seo-cli.ts`; the checks in
   disagrees with `seo.*IndexPolicy` (policy-excluded pages must say
   `noindex,follow`);
 - a page without the parameter-URL robots script;
-- record JSON-LD outside the SoftwareApplication allowlist, or a
-  `downloadUrl` that is not a verified channel;
+- an indexable record page without its `ItemPage` and `SoftwareSourceCode`
+  nodes, a record node typed `SoftwareApplication`, or record JSON-LD
+  outside the `SOFTWARE_SOURCE_CODE_FIELDS` allowlist;
 - a name from `seo.retiredBrands` in a title, `og:site_name` or page text;
 - an internal link or form that lands on a redirect: a slashless page
   path (`/apps`, `/apps?tag=x` for the built `/apps/`), a meta-refresh

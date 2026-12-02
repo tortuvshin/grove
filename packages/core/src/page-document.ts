@@ -186,10 +186,11 @@ export function siteSchema(input: SiteInput): JsonLdNode[] {
  * collection/record/content schemas, exported so adapters can attach
  * breadcrumbs to pages that need nothing else (about, contributors).
  */
-export function breadcrumbSchema(crumbs: Crumb[]): JsonLdNode {
+export function breadcrumbSchema(crumbs: Crumb[], options: { id?: string } = {}): JsonLdNode {
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
+    ...(options.id ? { '@id': options.id } : {}),
     itemListElement: crumbs.map((c, i) => ({
       '@type': 'ListItem',
       position: i + 1,
@@ -278,6 +279,11 @@ export interface RecordInput {
   crumbs: Crumb[];
 }
 
+/**
+ * @deprecated for `kind: 'application'`, which still emits the old
+ * `SoftwareApplication` node. Build record pages from `itemPageSchema`,
+ * `softwareSourceCodeSchema` and `breadcrumbSchema` instead.
+ */
 export function recordSchema(input: RecordInput): JsonLdNode[] {
   const main: JsonLdNode =
     input.kind === 'application'
@@ -307,6 +313,9 @@ export function recordSchema(input: RecordInput): JsonLdNode[] {
  * deliberately absent: a directory has no verified price or rating, and
  * open source is not the same as free in a store. Exported so a site's
  * SEO gate can hold its pages to the same list.
+ *
+ * @deprecated Record pages emit `itemPageSchema` + `softwareSourceCodeSchema`;
+ * use `SOFTWARE_SOURCE_CODE_FIELDS`.
  */
 export const SOFTWARE_APPLICATION_FIELDS = [
   '@context',
@@ -332,6 +341,7 @@ export const SOFTWARE_APPLICATION_FIELDS = [
 /** SPDX ids GitHub reports when it cannot identify a license. */
 const UNKNOWN_LICENSES = new Set(['NOASSERTION', 'OTHER']);
 
+/** @deprecated Use `SoftwareSourceCodeInput`. */
 export interface SoftwareApplicationInput {
   /** Canonical page URL; the node's `@id` is `<url>#record`. */
   url: string;
@@ -374,6 +384,10 @@ function licenseUrl(spdx: string | null | undefined): string | undefined {
  * `["SoftwareApplication", "SoftwareSourceCode"]` node for an app
  * record, limited to `SOFTWARE_APPLICATION_FIELDS`. Missing inputs are
  * left out rather than filled with a default.
+ *
+ * @deprecated A `SoftwareApplication` node earns no rich result without
+ * an offer or a rating, which a directory cannot vouch for. Record pages
+ * now emit `itemPageSchema` + `softwareSourceCodeSchema`.
  */
 export function softwareApplicationSchema(input: SoftwareApplicationInput): JsonLdNode {
   const sameAs = [input.repoUrl, input.homepageUrl].filter((url): url is string => Boolean(url));
@@ -416,6 +430,134 @@ export function softwareApplicationSchema(input: SoftwareApplicationInput): Json
     ...(input.keywords?.length ? { keywords: input.keywords.join(', ') } : {}),
   };
   return node;
+}
+
+function authorOf(
+  owner: { login: string; type?: string | null; url?: string } | undefined,
+): Record<string, unknown> | undefined {
+  const type =
+    owner?.type === 'User' ? 'Person' : owner?.type === 'Organization' ? 'Organization' : undefined;
+  if (!owner || !type) return undefined;
+  return {
+    '@type': type,
+    name: owner.login,
+    url: owner.url ?? `https://github.com/${owner.login}`,
+  };
+}
+
+/**
+ * Every property `softwareSourceCodeSchema` can emit. Each comes from
+ * the record or the GitHub API. Exported so a site's SEO gate can hold
+ * its pages to the same list.
+ */
+export const SOFTWARE_SOURCE_CODE_FIELDS = [
+  '@context',
+  '@type',
+  '@id',
+  'name',
+  'description',
+  'url',
+  'codeRepository',
+  'sameAs',
+  'license',
+  'programmingLanguage',
+  'dateCreated',
+  'dateModified',
+  'author',
+  'keywords',
+] as const;
+
+export interface SoftwareSourceCodeInput {
+  /** Canonical page URL; the node's `@id` is `<url>#record`. */
+  url: string;
+  name: string;
+  description: string;
+  /** Source repository — `codeRepository`, and first in `sameAs`. */
+  repoUrl?: string;
+  /** The project's own website — added to `sameAs`. */
+  homepageUrl?: string;
+  /** SPDX id as detected by GitHub. `NOASSERTION` / `OTHER` are dropped. */
+  license?: string | null;
+  /** Primary language as reported by GitHub. */
+  programmingLanguage?: string | null;
+  /** Repository creation date from GitHub. */
+  dateCreated?: string | null;
+  /** The repository's last push — when the code last changed. */
+  dateModified?: string | null;
+  /** Repository owner; emitted only with a type GitHub reported
+   *  (`User` → Person, `Organization` → Organization). */
+  owner?: { login: string; type?: string | null; url?: string };
+  keywords?: string[];
+}
+
+/**
+ * `SoftwareSourceCode` node (`<url>#record`) for a project record: the
+ * code the page is about. Limited to `SOFTWARE_SOURCE_CODE_FIELDS`;
+ * missing inputs are left out rather than filled with a default. No
+ * `offers`, ratings, download links or operating systems — those belong
+ * to `SoftwareApplication`, whose rich result needs a price or a rating
+ * a directory cannot vouch for.
+ */
+export function softwareSourceCodeSchema(input: SoftwareSourceCodeInput): JsonLdNode {
+  const sameAs = [...new Set([input.repoUrl, input.homepageUrl].filter(Boolean) as string[])];
+  const license = licenseUrl(input.license);
+  const author = authorOf(input.owner);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareSourceCode',
+    '@id': `${input.url}#record`,
+    name: input.name,
+    description: input.description,
+    url: input.url,
+    ...(input.repoUrl ? { codeRepository: input.repoUrl } : {}),
+    ...(sameAs.length ? { sameAs } : {}),
+    ...(license ? { license } : {}),
+    ...(input.programmingLanguage ? { programmingLanguage: input.programmingLanguage } : {}),
+    ...(input.dateCreated ? { dateCreated: input.dateCreated } : {}),
+    ...(input.dateModified ? { dateModified: input.dateModified } : {}),
+    ...(author ? { author } : {}),
+    ...(input.keywords?.length ? { keywords: input.keywords.join(', ') } : {}),
+  };
+}
+
+export interface ItemPageInput {
+  /** Canonical page URL. The node is `<url>#page`. */
+  url: string;
+  name: string;
+  description: string;
+  /** Site origin — `isPartOf` is `<origin>/#website`, `publisher` `<origin>/#org`. */
+  siteUrl: string;
+  /** `@id` of the thing the page is about. Default `<url>#record`. */
+  mainEntityId?: string;
+  /** `@id` of the page's BreadcrumbList. Default `<url>#breadcrumb`. */
+  breadcrumbId?: string;
+  /** The page's own dates (`pageDates`). */
+  datePublished?: string | null;
+  dateModified?: string | null;
+  inLanguage?: string;
+}
+
+/**
+ * `ItemPage` node for a page about one item: what the page is, which
+ * site it belongs to, what it is about and where it sits. Its dates are
+ * the page's (added, last edited), not the item's.
+ */
+export function itemPageSchema(input: ItemPageInput): JsonLdNode {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemPage',
+    '@id': `${input.url}#page`,
+    url: input.url,
+    name: input.name,
+    description: input.description,
+    ...(input.inLanguage ? { inLanguage: input.inLanguage } : {}),
+    isPartOf: { '@id': websiteId(input.siteUrl) },
+    mainEntity: { '@id': input.mainEntityId ?? `${input.url}#record` },
+    breadcrumb: { '@id': input.breadcrumbId ?? `${input.url}#breadcrumb` },
+    publisher: { '@id': organizationId(input.siteUrl) },
+    ...(input.datePublished ? { datePublished: input.datePublished } : {}),
+    ...(input.dateModified ? { dateModified: input.dateModified } : {}),
+  };
 }
 
 export interface ContentInput {

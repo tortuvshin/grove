@@ -18,8 +18,9 @@
  *     `noindex,follow`
  *   - a page without the parameter-URL robots script
  *     (`data-grove-param-robots`)
- *   - record JSON-LD outside the SoftwareApplication allowlist, or a
- *     `downloadUrl` that is not a verified distribution channel
+ *   - an indexable record page without its ItemPage and SoftwareSourceCode
+ *     nodes, a record node typed SoftwareApplication, or record JSON-LD
+ *     outside the SoftwareSourceCode allowlist
  *   - a retired brand name (`seo.retiredBrands`) in a title,
  *     `og:site_name` or visible page text
  *   - an internal link or form that lands on a redirect: a slashless
@@ -46,7 +47,7 @@ import {
   recordIndexInput,
   taxonomyTermIndexable,
 } from './index-policy.js';
-import { SOFTWARE_APPLICATION_FIELDS } from './page-document.js';
+import { SOFTWARE_SOURCE_CODE_FIELDS } from './page-document.js';
 
 export interface BuiltSiteCheckOptions {
   /** Project root. Default: `process.cwd()`. */
@@ -81,7 +82,6 @@ interface Expectation {
   expected: Expected;
   /** A record whose visibility is `hide` or `remove`. */
   hidden?: boolean;
-  verifiedDownloads?: Set<string>;
 }
 
 interface GeneratedSiteConfig {
@@ -102,7 +102,6 @@ interface GeneratedRecordLite {
   health?: { visibility?: string };
   curation?: { reviewed?: boolean };
   seo?: { index?: boolean };
-  distribution?: { channels?: Array<{ url?: string; verified?: boolean }> };
 }
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -214,11 +213,6 @@ export async function checkBuiltSite(
             : `${recordPolicy}: ${body ? 'body' : 'no body'}, ${reviewed ? 'reviewed' : 'not reviewed'}`,
       expected: hidden ? 'noindex' : index ? 'index' : 'policy-noindex',
       ...(hidden ? { hidden } : {}),
-      verifiedDownloads: new Set(
-        (record.distribution?.channels ?? [])
-          .filter((c) => c.verified === true && c.url)
-          .map((c) => String(c.url)),
-      ),
     });
   }
 
@@ -353,20 +347,22 @@ export async function checkBuiltSite(
     }
 
     if (expectation?.type === 'record' && expectation.expected === 'index') {
-      const app = jsonLdNodes(head).find((n) =>
-        typesOf(n).some((t) => t === 'SoftwareApplication' || t === 'SoftwareSourceCode'),
-      );
-      if (!app) {
-        errors.push(`${path}: no SoftwareApplication JSON-LD`);
+      const nodes = jsonLdNodes(head);
+      const code = nodes.find((n) => typesOf(n).includes('SoftwareSourceCode'));
+      if (!nodes.some((n) => typesOf(n).includes('ItemPage'))) {
+        errors.push(`${path}: no ItemPage JSON-LD`);
+      }
+      if (!code) {
+        errors.push(`${path}: no SoftwareSourceCode JSON-LD`);
       } else {
-        const allowed = new Set<string>(SOFTWARE_APPLICATION_FIELDS);
-        const extra = Object.keys(app).filter((key) => !allowed.has(key));
-        if (extra.length) errors.push(`${path}: unverified JSON-LD field(s): ${extra.join(', ')}`);
-        for (const url of [app.downloadUrl ?? []].flat()) {
-          if (!expectation.verifiedDownloads?.has(String(url))) {
-            errors.push(`${path}: JSON-LD downloadUrl ${String(url)} is not a verified channel`);
-          }
+        if (typesOf(code).includes('SoftwareApplication')) {
+          errors.push(
+            `${path}: record JSON-LD is typed SoftwareApplication — it needs an offer or rating the directory cannot vouch for`,
+          );
         }
+        const allowed = new Set<string>(SOFTWARE_SOURCE_CODE_FIELDS);
+        const extra = Object.keys(code).filter((key) => !allowed.has(key));
+        if (extra.length) errors.push(`${path}: unverified JSON-LD field(s): ${extra.join(', ')}`);
       }
     }
 
