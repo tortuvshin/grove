@@ -133,6 +133,18 @@ export const collectionDefinitionSchema = z.looseObject({
 });
 
 export type Collection = z.infer<typeof collectionDefinitionSchema>;
+
+/**
+ * A comparison hub: a collection that gathers the alternatives to a
+ * subject (`subject`, or a `query.relatedTo` filter). Hubs are listed
+ * before plain lists wherever collections are linked.
+ */
+export function isComparisonHub(collection: {
+  subject?: string | undefined;
+  query?: { relatedTo?: unknown } | undefined;
+}): boolean {
+  return Boolean(collection.subject || collection.query?.relatedTo);
+}
 export type CollectionKind = Collection['kind'];
 export type RankingPreset = z.infer<typeof rankingPresetSchema>;
 export type CollectionQuery = Collection['query'];

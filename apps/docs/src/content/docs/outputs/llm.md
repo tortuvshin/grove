@@ -7,57 +7,74 @@ Grove emits two files for AI assistants: `llms.txt` (concise) and `llms-full.txt
 
 Grove emits these two and no others. There is no `ai.txt`, no JSON Feed variant, no MCP manifest, no structured catalog.
 
+Three rules hold for both files:
+
+- **Every link is absolute.** Site pages carry their trailing slash (`https://example.com/apps/`, never `/apps` or `https://example.com/apps`), so an assistant that follows one lands on the page, not on a redirect.
+- **Only indexable records.** A record whose `visibility` is `hide` or `remove`, or that sets `seo.index: false`, is left out of both files.
+- **The same input gives the same bytes.** Neither file carries a build timestamp, a "regenerate with" note or a star count, so a rebuild with unchanged content changes nothing, and a daily star sync does not rewrite them.
+
 ## `llms.txt` (concise)
 
-Lives at `/llms.txt`. Built by `buildLlmsTxt()` (`packages/core/src/llms.ts:102-122`). It carries no per-record content at all — only the site header and counts — so its size is essentially constant (a few hundred bytes) regardless of how many records the space holds:
+Lives at `/llms.txt`. Built by `buildLlmsTxt()` (`packages/core/src/llms.ts`). It carries no per-record content — the record list lives in `llms-full.txt` — so it grows with your collections and categories, not with your records:
 
 ```markdown
 # {site.name}
 
-{site.description ?? site.tagline}
+> {site.description ?? site.tagline}
 
-Directory: {siteUrl}/{indexSlug}
-Records indexed: {N}
-Categories: {N}
+{site.name} lists {N} {plural} at {siteUrl}/{indexSlug}/. Each one has its own page; {siteUrl}/llms-full.txt holds the details of every listed record. Cite the record pages.
 
-## Usage
+## Collections
 
-Use /llms-full.txt for record-level details. Prefer detail pages for citations.
+- [Notion alternatives]({siteUrl}/collections/notion-alternatives/): {description}
+- [Privacy apps]({siteUrl}/collections/privacy-apps/): {description}
+
+## Categories
+
+- [Tools]({siteUrl}/categories/tools/): {category description}
+
+## About
+
+- [About]({siteUrl}/about/)
+- [Contributors]({siteUrl}/contributors/)
+- [Contributing]({repoUrl}/blob/HEAD/CONTRIBUTING.md)
 ```
 
-There is no `## Records` section and no per-record links in `llms.txt` — those live in `llms-full.txt` instead. Curated collections do not get a section here either; `llms.txt` only ever emits the block above (`packages/core/src/llms.ts:108-119`).
+| Section | What it lists |
+|---|---|
+| `## Collections` | Indexable collections: comparison hubs (a collection with a `subject` or `query.relatedTo`) first, then other lists, each group by title. Empty collections and ones the index policy or `seo.index: false` keeps out are skipped. The text is `seo.description`, else `description`. |
+| `## Categories` | Categories with at least one record that `seo.taxonomyIndexPolicy` indexes, in taxonomy file order, with the term's `description` when it has one. |
+| `## About` | The `seo.staticPaths` pages (`about/`, `contributors/` by default), plus the site repository's `CONTRIBUTING.md` when `site.repoUrl` is set and the file exists in the project root. |
+
+A section with nothing to list is left out.
 
 ## `llms-full.txt` (verbose)
 
-Lives at `/llms-full.txt`. Built by `buildLlmsFullTxt()` (`packages/core/src/llms.ts:155-180`). This is the file that carries records — one index line per visible record, then one detail section per record:
+Lives at `/llms-full.txt`. Built by `buildLlmsFullTxt()` (`packages/core/src/llms.ts`). This is the file that carries records — one index line per listed record, then one detail section per record:
 
 ```markdown
 # {site.name} — full directory
 
-> Generated {generatedAt} from {N} records.
-> Source: {siteUrl}/{indexSlug} · Regenerate with `pnpm build`.
+> {N} {plural} listed at {siteUrl}/{indexSlug}/.
 
 Each section below mirrors one record detail page.
 
 ## Index
 
-- [Record A](#record-a) — Category · Stack · 42★ — short description
-- [Record B](#record-b) — Category · Stack · 7★ — short description
+- [Record A]({siteUrl}/{indexSlug}/record-a/) — Category · Stack — short description
+- [Record B]({siteUrl}/{indexSlug}/record-b/) — Category · Stack — short description
 
 ## {Plural label, e.g. "Projects"}
 
 ### Record A
-
 Record A's description.
-
 - slug: record-a
 - category: Category
 - stack: Stack
-- stars: 42
 - license: MIT
 - repo: https://github.com/example/record-a
 - homepage: https://example.com
-- url: {siteUrl}/{indexSlug}/record-a
+- url: {siteUrl}/{indexSlug}/record-a/
 - lastCommit: 2026-01-01
 - added: 2025-01-01
 
@@ -66,29 +83,25 @@ Record A's description.
 ...
 ```
 
-Each detail section (`buildDetailSection`, `packages/core/src/llms.ts`) lists description, slug, category, stack, stars, and — only when present on the record — license, repo, homepage, url, lastCommit, and added.
+Each detail section (`buildDetailSection`, `packages/core/src/llms.ts`) lists description, slug, category and stack, and — only when present on the record — license, repo, homepage, url, lastCommit, and added.
 
 When a record has a `content:` sidecar, the build appends a `#### Detail` block carrying that Markdown body with its frontmatter stripped. This is the one part of the file that grows with your prose rather than your record count, so a directory with long bodies produces a substantially larger `llms-full.txt`.
 
 ## Generation
 
-Both files are generated by `buildLlmsFiles()` from `@grove-dev/core` (`packages/core/src/llms.ts:buildLlmsFiles`). The Astro integration runs `prepareDirectory()` on every build, which writes these files as part of the build pipeline.
+Both files are generated by `buildLlmsFiles()` from `@grove-dev/core` (`packages/core/src/llms.ts:buildLlmsFiles`). The Astro integration runs `prepareDirectory()` on every build, which writes these files as part of the build pipeline and passes in the collections, categories and about links.
 
 There's no separate command — the framework regenerates them at build time. To force a regeneration without a full build, run `pnpm exec grove check`.
 
-## How records are filtered
-
-Both `buildLlmsTxt` and `buildLlmsFullTxt` filter out any record whose `visibility` is `hide` or `remove` (`packages/core/src/llms.ts:105-107,156-158`); every other value (`keep`, `highlight`, `needs_review`, `historical`) is included identically — the functions don't add a marker or tag for any visibility state.
+`LlmsInput.generatedAt` and `LlmsRecordInput.stars` are still accepted for existing callers but no longer written.
 
 ## How the file size scales
 
-`llms.txt` does not scale with record count — it's the constant-size header block above, regardless of how many records the space holds (`packages/core/src/llms.ts:108-119`).
+`llms.txt` grows with the number of collections and categories, not records.
 
-`llms-full.txt` scales with record count: one index line plus one detail section per visible record (`packages/core/src/llms.ts:160-163`).
+`llms-full.txt` scales with record count: one index line plus one detail section per listed record.
 
 There is no maximum size limit enforced anywhere in the pipeline.
-
-One inconsistency to be aware of: `llms.txt`'s `Records indexed:` count is the **visible** record count, while `llms-full.txt`'s `> Generated … from N records` line uses the **total** count before the visibility filter. On a space with hidden records the two numbers disagree, by design of the code rather than by intent.
 
 ## How consumers read these files
 
@@ -98,7 +111,7 @@ If you build tools that consume this format, the proposal at <https://llmstxt.or
 
 ## Customization
 
-There is no config block for either file. `llms.txt`'s heading and lead line come from `site.name` and `site.description` (falling back to `site.tagline`); the `Directory:` line comes from `site.url` plus the resolved directory route slug.
+There is no config block for either file. `llms.txt`'s heading and summary come from `site.name` and `site.description` (falling back to `site.tagline`); the directory link comes from `site.url` plus the resolved directory route slug; the about links from `seo.staticPaths`.
 
 Both files are written to `public/`, not served from an Astro route — so you cannot override them with a `src/pages/llms.txt.ts`, and adding one would collide with the generated file. If you need a different cut of the data, write it to a differently-named path from your own page or script, reading `data/generated/records.json`.
 

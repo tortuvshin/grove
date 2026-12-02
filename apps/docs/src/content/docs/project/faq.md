@@ -58,7 +58,7 @@ Health (`active` / `stale` / `inactive` and the `tier` above it) is a *separate*
 
 ## What is `llms.txt`?
 
-A site-level index file designed to be ingested by AI assistants. Spec: <https://llmstxt.org>. Grove emits `llms.txt` (a constant-size site header — name, description, directory link, record/category counts, no per-record content) and `llms-full.txt` (an index line plus a detail section per record). See [LLM-oriented outputs](/outputs/llm/).
+A site-level index file designed to be ingested by AI assistants. Spec: <https://llmstxt.org>. Grove emits `llms.txt` (the site's description and directory link, then its collections, categories and about pages — no per-record content) and `llms-full.txt` (an index line plus a detail section per record). See [LLM-oriented outputs](/outputs/llm/).
 
 ## Can I use Grove for non-directory content?
 

@@ -130,6 +130,7 @@ export type {
 export {
   collectionDefinitionSchema,
   filterEntries,
+  isComparisonHub,
   rankEntries,
 } from './collections.js';
 // ── Collection IO (YAML loading from data/collections) ───────────────
@@ -299,7 +300,14 @@ export {
 } from './index-policy.js';
 // ── IO helpers ────────────────────────────────────────────────────────
 export { readYamlFile, writeTextFile, writeYamlFile } from './io.js';
-export type { LlmsInput, LlmsRecordInput, LlmsResult } from './llms.js';
+export type {
+  LlmsCategoryInput,
+  LlmsCollectionInput,
+  LlmsInput,
+  LlmsLink,
+  LlmsRecordInput,
+  LlmsResult,
+} from './llms.js';
 // ── llms.txt ─────────────────────────────────────────────────────────
 export { buildLlmsFiles, buildLlmsFullTxt, buildLlmsTxt } from './llms.js';
 export type {

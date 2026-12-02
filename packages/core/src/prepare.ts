@@ -1,8 +1,10 @@
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 import { type GenerateResult, generate } from './build-data.js';
 import { toCollectionEntries } from './collection-entries.js';
+import { isComparisonHub } from './collections.js';
 import { loadCollections } from './collections-io.js';
 import { runCollection } from './collector.js';
 import { type GroveConfig, loadConfig } from './config.js';
@@ -14,7 +16,7 @@ import {
   recordIndexInput,
   taxonomyTermIndexable,
 } from './index-policy.js';
-import { buildLlmsFiles, type LlmsRecordInput, type LlmsResult } from './llms.js';
+import { buildLlmsFiles, type LlmsRecordInput, type LlmsResult, staticPageTitle } from './llms.js';
 import { buildOgImages, type OgBuildResult } from './og-image.js';
 import { buildSiteArtifacts, type SiteArtifactsResult } from './site-artifacts.js';
 import { buildSitemap, type SitemapInput, type SitemapResult } from './sitemap.js';
@@ -186,6 +188,25 @@ export async function prepareDirectory(cwd = process.cwd()): Promise<PrepareDire
       { count: t.count ?? 0, description: t.description },
       config.seo.taxonomyIndexPolicy,
     );
+  // An empty collection renders noindex (there is nothing to rank for),
+  // and so does one `seo.collectionIndexPolicy` excludes; neither is
+  // listed in the sitemap or llms.txt.
+  const collectionIndex = new Map(
+    collections.map((c) => [
+      c.slug,
+      collectionIndexable(
+        {
+          introduction: c.editorial?.introduction,
+          hasBody: c.content
+            ? hasEditorialBody(c.content, contentCandidates(root, c.content))
+            : false,
+          seoIndex: c.seo?.index,
+          entryCount: collectionCounts.get(c.slug) ?? 0,
+        },
+        config.seo.collectionIndexPolicy,
+      ),
+    ]),
+  );
 
   const sitemap = await buildSitemap(
     {
@@ -196,17 +217,7 @@ export async function prepareDirectory(cwd = process.cwd()): Promise<PrepareDire
         // An empty collection renders noindex (there is nothing to
         // rank for), so it stays out of the sitemap as well; so does one
         // `seo.collectionIndexPolicy` excludes.
-        index: collectionIndexable(
-          {
-            introduction: c.editorial?.introduction,
-            hasBody: c.content
-              ? hasEditorialBody(c.content, contentCandidates(root, c.content))
-              : false,
-            seoIndex: c.seo?.index,
-            entryCount: collectionCounts.get(c.slug) ?? 0,
-          },
-          config.seo.collectionIndexPolicy,
-        ),
+        index: collectionIndex.get(c.slug) ?? false,
         ...(c.editorial?.lastReviewedAt ? { lastReviewedAt: c.editorial.lastReviewedAt } : {}),
       })),
       taxonomies: {
@@ -220,10 +231,34 @@ export async function prepareDirectory(cwd = process.cwd()): Promise<PrepareDire
     config,
   );
 
+  const repoUrl = config.site.repoUrl?.replace(/\/+$/, '');
   const llms = await buildLlmsFiles(
     {
-      generatedAt,
       records: records.map((r) => toLlmsRecord(root, r)),
+      collections: collections.map((c) => ({
+        slug: c.slug,
+        title: c.seo?.title ?? c.title,
+        description: c.seo?.description ?? c.description,
+        hub: isComparisonHub(c),
+        index: collectionIndex.get(c.slug) ?? false,
+      })),
+      categories: (sitePayload.taxonomy?.categories ?? []).map((t) => ({
+        id: t.id,
+        name: t.name ?? t.id,
+        ...(t.description ? { description: t.description } : {}),
+        count: t.count ?? 0,
+        index: termIndexable(t),
+      })),
+      about: [
+        ...config.seo.staticPaths.map((path) => ({
+          title: staticPageTitle(path),
+          url: path,
+        })),
+        // Linked only when the site's repository has a contributing guide.
+        ...(repoUrl && existsSync(join(root, 'CONTRIBUTING.md'))
+          ? [{ title: 'Contributing', url: `${repoUrl}/blob/HEAD/CONTRIBUTING.md` }]
+          : []),
+      ],
     },
     root,
     config,

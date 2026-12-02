@@ -2,7 +2,6 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { type GroveConfig, loadConfig } from './config.js';
 import { directoryRoute } from './routes.js';
-import { slugify } from './slug.js';
 
 export interface LlmsRecordInput {
   slug: string;
@@ -10,6 +9,7 @@ export interface LlmsRecordInput {
   description?: string;
   category?: string;
   stack?: string;
+  /** @deprecated Not written: a star count changes daily and would change the file with it. */
   stars?: number;
   visibility?: string;
   detail?: string;
@@ -27,10 +27,48 @@ function listed(record: LlmsRecordInput): boolean {
   return record.visibility !== 'hide' && record.visibility !== 'remove' && record.index !== false;
 }
 
+/** A collection page `llms.txt` links to. */
+export interface LlmsCollectionInput {
+  slug: string;
+  title: string;
+  description?: string;
+  /** A comparison hub (a collection with a `subject`). Hubs are listed first. */
+  hub?: boolean;
+  /** `false` for a collection kept out of the index (or empty). */
+  index?: boolean;
+}
+
+/** A category page `llms.txt` links to. */
+export interface LlmsCategoryInput {
+  id: string;
+  name: string;
+  description?: string;
+  /** Records in the category; a category with none has no page. */
+  count?: number;
+  /** `false` for a category the taxonomy index policy keeps out. */
+  index?: boolean;
+}
+
+/** A link in the `## About` section. `url` may be site-relative. */
+export interface LlmsLink {
+  title: string;
+  url: string;
+  description?: string;
+}
+
 export interface LlmsInput {
   siteUrl?: string;
-  generatedAt: string;
+  /**
+   * @deprecated Ignored. The files carry no build timestamp, so the same
+   * input always produces the same bytes.
+   */
+  generatedAt?: string;
   records: LlmsRecordInput[];
+  collections?: LlmsCollectionInput[];
+  categories?: LlmsCategoryInput[];
+  /** About, community and contributing links. Default: the site's
+   *  `seo.staticPaths` pages. */
+  about?: LlmsLink[];
 }
 
 export interface LlmsResult {
@@ -50,24 +88,49 @@ function pluralLabel(config: GroveConfig): string {
   return label.replace(/^./, (value) => value.toUpperCase());
 }
 
-function slug(value: string): string {
-  // Delegate to the package's single public slugifier. llms.txt anchor
-  // links only need the base form (no collision counter), and the
-  // public `slugify` matches the GitHub-flavored anchor format the
-  // downstream Markdown renderer expects.
-  return slugify(String(value));
-}
-
 function truncate(value: string, max: number): string {
   return value.replace(/\s+/g, ' ').slice(0, max);
 }
 
-function buildIndexLine(record: LlmsRecordInput): string {
+/** One line of text: whitespace collapsed. */
+function oneLine(value: string | undefined): string {
+  return (value ?? '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * An absolute URL with a trailing slash for a site path (`apps/x`,
+ * `/about/`). A path with a file extension (`llms-full.txt`) keeps none.
+ */
+function pageUrl(siteUrl: string, path: string): string {
+  if (/^https?:\/\//.test(path)) return path;
+  const clean = path.replace(/^\/+/, '').replace(/\/+$/, '');
+  if (!clean) return `${siteUrl}/`;
+  return /\.[a-z0-9]+$/i.test(clean) ? `${siteUrl}/${clean}` : `${siteUrl}/${clean}/`;
+}
+
+function compareTitles(a: string, b: string): number {
+  return a.localeCompare(b, 'en') || (a < b ? -1 : a > b ? 1 : 0);
+}
+
+function linkLine(title: string, url: string, description?: string): string {
+  const text = oneLine(description);
+  return `- [${oneLine(title)}](${url})${text ? `: ${text}` : ''}`;
+}
+
+/** `about/` → "About", `open-source/` → "Open source". */
+export function staticPageTitle(path: string): string {
+  const segments = path.replace(/^\/+|\/+$/g, '').split('/');
+  const last = segments[segments.length - 1] ?? '';
+  const words = last.replace(/[-_]+/g, ' ').trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : 'Home';
+}
+
+function buildIndexLine(record: LlmsRecordInput, siteUrl: string, indexSlug: string): string {
   const desc = truncate(record.description ?? '', 120);
   const cat = record.category ?? '—';
   const stack = record.stack ?? '—';
-  const stars = record.stars ?? 0;
-  return `- [${record.name}](#${slug(record.slug)}) — ${cat} · ${stack} · ${stars}★ — ${desc}`;
+  const url = pageUrl(siteUrl, `${indexSlug}/${record.slug}`);
+  return `- [${record.name}](${url}) — ${cat} · ${stack} — ${desc}`;
 }
 
 function buildDetailSection(record: LlmsRecordInput, siteUrl: string, indexSlug: string): string {
@@ -79,11 +142,10 @@ function buildDetailSection(record: LlmsRecordInput, siteUrl: string, indexSlug:
     `- slug: ${record.slug}`,
     `- category: ${record.category ?? '—'}`,
     `- stack: ${record.stack ?? '—'}`,
-    `- stars: ${record.stars ?? 0}`,
     record.license ? `- license: ${record.license}` : '',
     record.repoUrl ? `- repo: ${record.repoUrl}` : '',
     record.homepageUrl ? `- homepage: ${record.homepageUrl}` : '',
-    `- url: ${siteUrl}/${indexSlug}/${record.slug}/`,
+    `- url: ${pageUrl(siteUrl, `${indexSlug}/${record.slug}`)}`,
     record.lastCommitAt ? `- lastCommit: ${record.lastCommitAt.slice(0, 10)}` : '',
     record.addedAt ? `- added: ${record.addedAt.slice(0, 10)}` : '',
   ].filter(Boolean);
@@ -93,22 +155,59 @@ function buildDetailSection(record: LlmsRecordInput, siteUrl: string, indexSlug:
   return lines.join('\n');
 }
 
+/**
+ * `llms.txt`: what the site is, then links an assistant can follow —
+ * comparison hubs and other collections, categories, and the about
+ * pages. Every link is absolute; the text holds no build timestamp or
+ * star counts, so it changes only when the content does.
+ */
 export function buildLlmsTxt(input: LlmsInput, config: GroveConfig): string {
   const siteUrl = (input.siteUrl ?? config.site.url ?? '').replace(/\/$/, '');
   const indexSlug = directoryRoute(config);
   const visible = input.records.filter(listed);
-  return `# ${config.site.name}
+  const plural = pluralLabel(config).toLowerCase();
+  const description = oneLine(config.site.description ?? config.site.tagline);
 
-${config.site.description ?? config.site.tagline}
+  const lines: string[] = [`# ${config.site.name}`, ''];
+  if (description) lines.push(`> ${description}`, '');
+  lines.push(
+    `${config.site.name} lists ${visible.length} ${plural} at ${pageUrl(siteUrl, indexSlug)}. Each one has its own page; ${pageUrl(siteUrl, 'llms-full.txt')} holds the details of every listed record. Cite the record pages.`,
+  );
 
-Directory: ${siteUrl}/${indexSlug}
-Records indexed: ${visible.length}
-Categories: ${new Set(visible.map((r) => r.category).filter(Boolean)).size}
+  const collections = (input.collections ?? []).filter((c) => c.index !== false);
+  if (collections.length > 0) {
+    const ordered = [...collections].sort(
+      (a, b) =>
+        Number(Boolean(b.hub)) - Number(Boolean(a.hub)) ||
+        compareTitles(a.title, b.title) ||
+        compareTitles(a.slug, b.slug),
+    );
+    lines.push('', '## Collections', '');
+    for (const c of ordered) {
+      lines.push(linkLine(c.title, pageUrl(siteUrl, `collections/${c.slug}`), c.description));
+    }
+  }
 
-## Usage
+  const categories = (input.categories ?? []).filter(
+    (c) => c.index !== false && (c.count === undefined || c.count > 0),
+  );
+  if (categories.length > 0) {
+    lines.push('', '## Categories', '');
+    for (const c of categories) {
+      lines.push(linkLine(c.name, pageUrl(siteUrl, `categories/${c.id}`), c.description));
+    }
+  }
 
-Use /llms-full.txt for record-level details. Prefer detail pages for citations.
-`;
+  const about: LlmsLink[] =
+    input.about ??
+    (config.seo?.staticPaths ?? []).map((path) => ({ title: staticPageTitle(path), url: path }));
+  if (about.length > 0) {
+    lines.push('', '## About', '');
+    for (const link of about) {
+      lines.push(linkLine(link.title, pageUrl(siteUrl, link.url), link.description));
+    }
+  }
+  return `${lines.join('\n')}\n`;
 }
 
 export interface LlmsFullSite {
@@ -141,24 +240,22 @@ export function buildLlmsFullTxt(
   // Discriminate on input shape rather than `config` presence: a caller that
   // mistakenly passes a catalog-shaped input alongside a config would otherwise
   // be routed into the legacy path and crash on missing legacy fields.
-  if ('generatedAt' in input) {
+  if (!('taxonomies' in input)) {
     const legacyInput = input as LlmsInput;
     const siteUrl = (legacyInput.siteUrl ?? config?.site.url ?? '').replace(/\/$/, '');
     const indexSlug = config ? directoryRoute(config) : 'items';
     const visible = legacyInput.records.filter(listed);
     const plural = config ? pluralLabel(config) : 'Records';
-    const index = visible.map(buildIndexLine).join('\n');
+    const index = visible.map((record) => buildIndexLine(record, siteUrl, indexSlug)).join('\n');
     const sections = visible
       .map((record) => buildDetailSection(record, siteUrl, indexSlug))
       .join('\n\n');
     return [
       `# ${config?.site.name ?? legacyInput.siteUrl ?? 'Directory'} — full directory`,
       '',
-      // Count the visible records, not every parsed one — llms.txt's
-      // "Records indexed" line already reports the filtered count, and
-      // the two disagreeing on the same build was confusing.
-      `> Generated ${legacyInput.generatedAt} from ${visible.length} records.`,
-      `> Source: ${siteUrl}/${indexSlug} · Regenerate with \`pnpm build\`.`,
+      // Count the listed records — the same number llms.txt states. No
+      // build timestamp: the same input always produces the same file.
+      `> ${visible.length} ${plural.toLowerCase()} listed at ${pageUrl(siteUrl, indexSlug)}.`,
       '',
       'Each section below mirrors one record detail page.',
       '',

@@ -55,7 +55,7 @@ These are written by the build and served at the URL that matches their path.
 | File | URL | Consumer |
 |---|---|---|
 | `sitemap.xml` | `/sitemap.xml` | Search engines |
-| `llms.txt` | `/llms.txt` | AI assistants — site header and counts only |
+| `llms.txt` | `/llms.txt` | AI assistants — site description, collections, categories, about links |
 | `llms-full.txt` | `/llms-full.txt` | AI assistants — per-record detail |
 | `robots.txt` | `/robots.txt` | Crawlers |
 | `og-image.svg` | `/og-image.svg` | Fallback social image |

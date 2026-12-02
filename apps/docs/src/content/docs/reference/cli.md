@@ -241,7 +241,7 @@ sitemap, `llms.txt`, `robots.txt`, and `og-image.svg`.
 - `data/generated/records.json` — alias for `records.full.json`.
 - `data/generated/site-config.json` — site name, tagline, nav, theme.
 - `public/sitemap.xml` — sitemap of every visible record.
-- `public/llms.txt` — constant-size site header (name, description, directory link, counts); no per-record content.
+- `public/llms.txt` — site description and directory link, then collections, categories and about pages; no per-record content.
 - `public/llms-full.txt` — one index line plus one detail section per visible record.
 - `public/robots.txt` — robots policy with filter-URL guard.
 - `public/og-image.svg` — brand-coloured OG card.
