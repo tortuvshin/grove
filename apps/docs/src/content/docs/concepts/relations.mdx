@@ -86,7 +86,7 @@ A subject with no hub simply has no page. Nothing is generated from relations al
 | each tag (at most 3) | +1 |
 | each platform | +0.5 |
 
-Records under 2 points are dropped, and at most six are kept. Ties break on an FNV-1a hash of the two slugs — never on stars, so a popular record does not crowd every page. Hidden records and records with `seo.index: false` are never picked, nor are records already listed under `relatedRecords`. The label is "More {Category} {plural}" when at least three picks share the category, else "More {Stack} {plural}".
+Records under 2 points are dropped, and at most six are kept. Ties break on an FNV-1a hash of the two slugs — never on stars, so a popular record does not crowd every page. Hidden records and records with `seo.index: false` are never picked, nor are records already listed under `relatedRecords`. The label is `More <Category> <plural>` when at least three picks share the category, else `More <Stack> <plural>`.
 
 Pass the names and the noun, and optionally a filter of your own:
 
