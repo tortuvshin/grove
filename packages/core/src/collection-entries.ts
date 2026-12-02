@@ -41,6 +41,7 @@ export interface CollectionSourceRecord {
   scores?: { curation?: number; activity?: number };
   relations?: Array<{ type: string; to: string }>;
   health?: { status?: string; visibility?: string };
+  seo?: { index?: boolean };
   github?: {
     stars?: number;
     license?: string;
@@ -135,6 +136,7 @@ export function toCollectionEntries(
       url: `/${options.routeSlug}/${r.slug}/`,
       ...(repoHref ? { repoHref } : {}),
       ...(r.links?.website ? { homepageHref: r.links.website } : {}),
+      ...(r.category ? { category: r.category } : {}),
       ...(stack ? { stack } : {}),
       ...(r.platforms ? { platform: r.platforms } : {}),
       ...(licenses ? { licenses } : {}),
@@ -150,6 +152,7 @@ export function toCollectionEntries(
       ...(r.relations?.length
         ? { relations: r.relations.map(({ type, to }) => ({ type, to })) }
         : {}),
+      ...(r.seo?.index === false ? { noindex: true } : {}),
     });
   }
   return out;

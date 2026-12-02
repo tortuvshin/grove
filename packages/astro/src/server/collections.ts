@@ -10,6 +10,7 @@ import {
   faqSchema,
   findRelated,
   hasEditorialBody,
+  isComparisonHub,
   NOINDEX_FOLLOW,
   runCollection,
   toCollectionEntries,
@@ -347,8 +348,27 @@ export interface RecordContextModel {
     hub?: { title: string; url: string };
     records: Array<{ slug: string; title: string; url: string; description: string }>;
   }>;
+  /**
+   * Records like this one by category, stack, tags and platforms — set
+   * only when the record's evidenced relations yield fewer than four
+   * related records. Separate from `relatedRecords`, which are siblings
+   * by subject.
+   */
+  similarRecords?: {
+    /** "More Notes apps" / "More Flutter apps". */
+    label: string;
+    records: Array<{ slug: string; title: string; url: string; description: string }>;
+  };
   /** Collections whose resolved entries include the record. */
-  collectionMembership: Array<{ slug: string; title: string; url: string }>;
+  collectionMembership: Array<{
+    slug: string;
+    title: string;
+    url: string;
+    /** The collection page is indexable — show "Featured in" chips only for these. */
+    indexable: boolean;
+    /** `hub` for a comparison hub (a collection with a subject), else `list`. */
+    kind: 'hub' | 'list';
+  }>;
 }
 
 interface RecordContextInput {
@@ -358,6 +378,77 @@ interface RecordContextInput {
   subjects?: Array<{ id: string; name: string; url?: unknown }>;
   /** Cap on related records listed per subject (default 6). */
   relatedLimit?: number;
+  /** `site-config.json` → `taxonomy`: names for the similar-records label. */
+  taxonomy?: {
+    categories?: Array<{ id: string; name: string }>;
+    stacks?: Array<{ id: string; name: string }>;
+  };
+  /** Plural item noun for the similar-records label (default "items"). */
+  plural?: string;
+  /** `seo.collectionIndexPolicy` — decides each membership's `indexable`. */
+  collectionIndexPolicy?: string;
+  /**
+   * Extra filter on similar records: return `false` for a slug the page
+   * should not link to (e.g. one the site's record index policy keeps
+   * out). Hidden and `seo.index: false` records are always left out.
+   */
+  isRelatedEligible?: (slug: string) => boolean;
+}
+
+/** Records a page lists before similar records are added. */
+const SIMILAR_THRESHOLD = 4;
+const SIMILAR_LIMIT = 6;
+const SIMILAR_MIN_SCORE = 2;
+
+/** 32-bit FNV-1a: a stable tie-break that favours no record by its stars or name. */
+function fnv1a(value: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < value.length; i += 1) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash >>> 0;
+}
+
+interface SimilarSource {
+  slug: string;
+  category?: string | undefined;
+  stack?: string | undefined;
+  tags?: string[] | undefined;
+  platforms?: string[] | undefined;
+}
+
+/**
+ * Score other records against `source`: +3 same category, +2 same stack,
+ * +1 per shared tag (at most 3), +0.5 per shared platform. Records under
+ * {@link SIMILAR_MIN_SCORE} are dropped; ties break on an FNV-1a hash of
+ * the two slugs, so the order is stable and independent of popularity.
+ */
+export function pickSimilarRecords(
+  source: SimilarSource,
+  entries: CollectionEntry[],
+  options: { exclude?: Set<string>; limit?: number; eligible?: (slug: string) => boolean } = {},
+): CollectionEntry[] {
+  const tags = new Set((source.tags ?? []).map((t) => t.toLowerCase()));
+  const platforms = new Set(source.platforms ?? []);
+  const scored: Array<{ entry: CollectionEntry; score: number; tie: number }> = [];
+  for (const entry of entries) {
+    if (entry.slug === source.slug || entry.noindex) continue;
+    if (options.exclude?.has(entry.slug)) continue;
+    if (options.eligible && !options.eligible(entry.slug)) continue;
+    let score = 0;
+    if (source.category && entry.category === source.category) score += 3;
+    if (source.stack && entry.stack === source.stack) score += 2;
+    const sharedTags = (entry.tags ?? []).filter((t) => tags.has(t.toLowerCase())).length;
+    score += Math.min(3, sharedTags);
+    score += 0.5 * (entry.platform ?? []).filter((p) => platforms.has(p)).length;
+    if (score < SIMILAR_MIN_SCORE) continue;
+    scored.push({ entry, score, tie: fnv1a(`${source.slug}\u0000${entry.slug}`) });
+  }
+  scored.sort(
+    (a, b) => b.score - a.score || a.tie - b.tie || (a.entry.slug < b.entry.slug ? -1 : 1),
+  );
+  return scored.slice(0, options.limit ?? SIMILAR_LIMIT).map((item) => item.entry);
 }
 
 /**
@@ -390,6 +481,11 @@ function membersOf(collection: Collection, entries: CollectionEntry[]): Set<stri
 export function getRecordContextModel(
   record: {
     slug: string;
+    category?: string | undefined;
+    stack?: string | undefined;
+    stacks?: string[] | undefined;
+    tags?: string[] | undefined;
+    platforms?: string[] | undefined;
     relations?: Array<{
       type: string;
       to: string;
@@ -426,6 +522,8 @@ export function getRecordContextModel(
   const relations: RecordContextModel['relations'] = [];
   const relatedRecords: RecordContextModel['relatedRecords'] = [];
   const seenSubjects = new Set<string>();
+  /** Records reached through a relation that carries evidence. */
+  const evidencedRelated = new Set<string>();
   for (const relation of record.relations ?? []) {
     const subject = subjects.get(relation.to);
     if (!subject) continue;
@@ -467,6 +565,7 @@ export function getRecordContextModel(
       }));
     if (siblings.length > 0) {
       relatedRecords.push({ subject, label, ...(hub ? { hub } : {}), records: siblings });
+      if (relation.evidence) for (const s of siblings) evidencedRelated.add(s.slug);
     }
   }
 
@@ -476,9 +575,77 @@ export function getRecordContextModel(
       slug: collection.slug,
       title: collection.title,
       url: `/collections/${collection.slug}/`,
+      indexable: collectionPageIndexable(collection, entries, input.collectionIndexPolicy),
+      kind: isComparisonHub(collection) ? ('hub' as const) : ('list' as const),
     }));
 
-  return { relations, relatedRecords, collectionMembership };
+  // Too few evidenced siblings to lead anywhere: add records like this
+  // one by category and stack, so no page is a dead end.
+  let similarRecords: RecordContextModel['similarRecords'];
+  if (evidencedRelated.size < SIMILAR_THRESHOLD) {
+    const self = entries.find((entry) => entry.slug === record.slug);
+    const source: SimilarSource = {
+      slug: record.slug,
+      category: record.category ?? self?.category,
+      stack: record.stack ?? record.stacks?.[0] ?? self?.stack,
+      tags: record.tags ?? self?.tags,
+      platforms: record.platforms ?? self?.platform,
+    };
+    const picks = pickSimilarRecords(source, entries, {
+      exclude: new Set(relatedRecords.flatMap((group) => group.records.map((r) => r.slug))),
+      ...(input.isRelatedEligible ? { eligible: input.isRelatedEligible } : {}),
+    });
+    if (picks.length > 0) {
+      const nameOf = (list: Array<{ id: string; name: string }> | undefined, id: string) =>
+        list?.find((term) => term.id === id)?.name ?? id;
+      const plural = input.plural ?? 'items';
+      const sameCategory = picks.filter(
+        (p) => source.category && p.category === source.category,
+      ).length;
+      const label =
+        source.category && (sameCategory >= 3 || !source.stack)
+          ? `More ${nameOf(input.taxonomy?.categories, source.category)} ${plural}`
+          : source.stack
+            ? `More ${nameOf(input.taxonomy?.stacks, source.stack)} ${plural}`
+            : `Similar ${plural}`;
+      similarRecords = {
+        label,
+        records: picks.map((entry) => ({
+          slug: entry.slug,
+          title: entry.title,
+          url: entry.url,
+          description: entry.description,
+        })),
+      };
+    }
+  }
+
+  return {
+    relations,
+    relatedRecords,
+    ...(similarRecords ? { similarRecords } : {}),
+    collectionMembership,
+  };
+}
+
+/** Same rule the collection page applies to its own robots meta. */
+function collectionPageIndexable(
+  collection: Collection,
+  entries: CollectionEntry[],
+  policy: string | undefined,
+): boolean {
+  if (collection.seo?.index === false) return false;
+  const count = membersOf(collection, entries).size;
+  if (count === 0) return false;
+  return collectionIndexable(
+    {
+      introduction: collection.editorial?.introduction,
+      hasBody: hasEditorialBody(collection.content),
+      seoIndex: collection.seo?.index,
+      entryCount: count,
+    },
+    policy as ListingIndexPolicy | undefined,
+  );
 }
 
 // ── Collection tiles ────────────────────────────────────────────

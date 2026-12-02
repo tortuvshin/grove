@@ -6,6 +6,7 @@ import {
   getCollectionTeaserModel,
   getCollectionTiles,
   getRecordContextModel,
+  pickSimilarRecords,
   recordsToCollectionEntries,
 } from './collections.js';
 
@@ -417,6 +418,104 @@ describe('getRecordContextModel', () => {
     expect(
       getRecordContextModel({ slug: 'mattermost' }, input).collectionMembership.map((c) => c.slug),
     ).toEqual(['team-chat']);
+  });
+
+  it('marks each membership with its kind and whether its page is indexable', () => {
+    const quiet: Collection = { ...chat, slug: 'quiet-chat', seo: { index: false } };
+    const [hubMembership] = getRecordContextModel({ slug: 'affine' }, input).collectionMembership;
+    expect(hubMembership).toMatchObject({ kind: 'hub', indexable: true });
+    const memberships = getRecordContextModel(
+      { slug: 'mattermost' },
+      { ...input, collections: [chat, quiet] },
+    ).collectionMembership;
+    expect(memberships.map((m) => [m.slug, m.kind, m.indexable])).toEqual([
+      ['team-chat', 'list', true],
+      ['quiet-chat', 'list', false],
+    ]);
+    // Under the editorial policy a list with no introduction is noindex.
+    expect(
+      getRecordContextModel(
+        { slug: 'mattermost' },
+        { ...input, collections: [chat], collectionIndexPolicy: 'editorial' },
+      ).collectionMembership[0]?.indexable,
+    ).toBe(false);
+  });
+});
+
+describe('similar records', () => {
+  const entry = (slug: string, extra: Partial<CollectionEntry>): CollectionEntry => ({
+    slug,
+    title: slug.toUpperCase(),
+    description: `${slug} description`,
+    url: `/apps/${slug}/`,
+    ...extra,
+  });
+  const stream: CollectionEntry[] = [
+    entry('self', { category: 'notes', stack: 'flutter', tags: ['markdown', 'sync'] }),
+    entry('same-cat-stack', { category: 'notes', stack: 'flutter', stars: 1 }),
+    entry('same-cat', { category: 'notes', stack: 'rust', stars: 90_000 }),
+    entry('same-cat-tags', { category: 'notes', tags: ['markdown', 'sync'] }),
+    entry('stack-only', { category: 'games', stack: 'flutter' }),
+    entry('one-tag', { category: 'games', tags: ['markdown'] }),
+    entry('platforms-only', { category: 'games', platform: ['android', 'ios', 'linux', 'web'] }),
+    entry('quiet', { category: 'notes', stack: 'flutter', noindex: true }),
+    entry('vetoed', { category: 'notes', stack: 'flutter' }),
+  ];
+  const self = {
+    slug: 'self',
+    category: 'notes',
+    stack: 'flutter',
+    tags: ['markdown', 'sync'],
+    platforms: ['android', 'ios', 'linux', 'web'],
+  };
+
+  it('scores by category, stack, tags and platforms, never by stars', () => {
+    const picks = pickSimilarRecords(self, stream, { eligible: (slug) => slug !== 'vetoed' });
+    // same-cat-stack 5, same-cat-tags 5, same-cat 3, stack-only 2, platforms-only 2;
+    // one-tag (1) is under the minimum; quiet (noindex) and vetoed are left out.
+    expect(picks.map((p) => p.slug).sort()).toEqual(
+      ['platforms-only', 'same-cat', 'same-cat-stack', 'same-cat-tags', 'stack-only'].sort(),
+    );
+    const top = picks.slice(0, 2).map((p) => p.slug);
+    expect(top.sort()).toEqual(['same-cat-stack', 'same-cat-tags']);
+    expect(picks[2]?.slug).toBe('same-cat');
+    // Deterministic: the same input always gives the same order.
+    const reversed = pickSimilarRecords(self, [...stream].reverse(), {
+      eligible: (s) => s !== 'vetoed',
+    });
+    expect(reversed).toEqual(picks);
+  });
+
+  it('adds a labelled group when evidenced relations give fewer than four records', () => {
+    const model = getRecordContextModel(self, {
+      collections: [],
+      entries: stream,
+      taxonomy: {
+        categories: [{ id: 'notes', name: 'Notes' }],
+        stacks: [{ id: 'flutter', name: 'Flutter' }],
+      },
+      plural: 'apps',
+      isRelatedEligible: (slug) => slug !== 'vetoed',
+    });
+    expect(model.relatedRecords).toEqual([]);
+    expect(model.similarRecords?.label).toBe('More Notes apps');
+    expect(model.similarRecords?.records).toHaveLength(5);
+    expect(model.similarRecords?.records[0]).toMatchObject({
+      url: expect.stringMatching(/^\/apps\//),
+    });
+  });
+
+  it('labels by stack when fewer than three picks share the category', () => {
+    const model = getRecordContextModel(
+      { ...self, category: 'tools' },
+      {
+        collections: [],
+        entries: stream,
+        taxonomy: { stacks: [{ id: 'flutter', name: 'Flutter' }] },
+        plural: 'apps',
+      },
+    );
+    expect(model.similarRecords?.label).toBe('More Flutter apps');
   });
 });
 

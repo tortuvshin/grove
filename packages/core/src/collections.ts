@@ -183,6 +183,8 @@ export interface CollectionEntry {
   /** Project's own homepage URL (e.g. marketing site). Rendered
    *  as "Visit site" when present, alongside "View repo". */
   homepageHref?: string;
+  /** The record's own category id. */
+  category?: string;
   stack?: string;
   platform?: string[];
   /** SPDX ids: the curated `licenses`, else the GitHub-detected one. */
@@ -205,6 +207,8 @@ export interface CollectionEntry {
   note?: string;
   /** True when the collection pins this record above the ranking. */
   pinned?: boolean;
+  /** The record keeps itself out of the index (`seo.index: false`). */
+  noindex?: boolean;
 }
 
 export function filterEntries(

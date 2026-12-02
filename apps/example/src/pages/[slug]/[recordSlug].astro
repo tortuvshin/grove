@@ -37,8 +37,8 @@ const detail = getRecordDetailModel(
 if (!detail) return Astro.redirect(`/${dirSlug}/`);
 const { record, itemSingular, seo } = detail;
 
-// Where this page links out to: subject hubs, sibling records, and the
-// collections the record appears in.
+// Where this page links out to: subject hubs, sibling records, similar
+// records by category and stack, and the collections the record appears in.
 const context = getRecordContextModel(record, {
   collections: await loadCollections(process.cwd()),
   entries: recordsToCollectionEntries(
@@ -46,6 +46,9 @@ const context = getRecordContextModel(record, {
     siteConfig,
   ),
   subjects: siteConfig.taxonomy?.subjects ?? [],
+  taxonomy: siteConfig.taxonomy,
+  plural: siteConfig.blueprintConfig?.labelPlural,
+  collectionIndexPolicy: siteConfig.seo?.collectionIndexPolicy,
 });
 ---
 

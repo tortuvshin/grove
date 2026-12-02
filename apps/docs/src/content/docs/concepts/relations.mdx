@@ -72,9 +72,39 @@ A subject with no hub simply has no page. Nothing is generated from relations al
 
 - `relations` — each resolved to its subject, with the hub's title and URL when one exists;
 - `relatedRecords` — other visible records sharing a subject, by stars, capped at six per subject;
-- `collectionMembership` — every collection the record appears in, by query or by pick.
+- `similarRecords` — set only when the record's evidenced relations reach fewer than four records: up to six records like it, as `{ label, records }`;
+- `collectionMembership` — every collection the record appears in, by query or by pick, each with `kind` (`hub` for a comparison hub, else `list`) and `indexable` (whether that collection page is indexed).
 
-The scaffolded detail page renders them with `record-relations.astro` (a row of "Alternative to X" links under the header) and `related-records.astro` ("Other alternatives to X", "Featured in"). `editorial-summary.astro` also renders the record's `whyListed`.
+### Similar records
+
+`similarRecords` keeps a record with no siblings from being a dead end. Every other visible record is scored against it:
+
+| Shared | Points |
+|---|---|
+| category | +3 |
+| stack | +2 |
+| each tag (at most 3) | +1 |
+| each platform | +0.5 |
+
+Records under 2 points are dropped, and at most six are kept. Ties break on an FNV-1a hash of the two slugs — never on stars, so a popular record does not crowd every page. Hidden records and records with `seo.index: false` are never picked, nor are records already listed under `relatedRecords`. The label is "More {Category} {plural}" when at least three picks share the category, else "More {Stack} {plural}".
+
+Pass the names and the noun, and optionally a filter of your own:
+
+```ts
+const context = getRecordContextModel(record, {
+  collections,
+  entries,
+  subjects: siteConfig.taxonomy?.subjects ?? [],
+  taxonomy: siteConfig.taxonomy,                         // category and stack names
+  plural: siteConfig.blueprintConfig?.labelPlural,       // "apps"
+  collectionIndexPolicy: siteConfig.seo?.collectionIndexPolicy,
+  isRelatedEligible: (slug) => indexableSlugs.has(slug), // optional
+});
+```
+
+`isRelatedEligible` is the place for a site-specific rule, such as leaving out records the record index policy keeps out of search.
+
+The scaffolded detail page renders them with `record-relations.astro` (a row of "Alternative to X" links under the header) and `related-records.astro` ("Other alternatives to X", the similar records — linked by name only — and "Featured in", which lists only indexable collections). `editorial-summary.astro` also renders the record's `whyListed`.
 
 ## Validation
 

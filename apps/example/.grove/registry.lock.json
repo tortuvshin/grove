@@ -229,8 +229,8 @@
     {
       "target": "src/components/grove/related-records.astro",
       "source": "default/components/grove/related-records.astro",
-      "hash": "sha256-f6013be80cc8e84ab0a9db0c680e0e0420bb8bd21d6518cbc040a0abe42f6feb",
-      "bytes": 2730
+      "hash": "sha256-d48f45284d9afe2a142cf8855d5c6a17211dffdd6ac9d9e5413084aea9fec13b",
+      "bytes": 3859
     },
     {
       "target": "src/components/grove/smart-lens-tabs.astro",
@@ -379,8 +379,8 @@
     {
       "target": "src/pages/[slug]/[recordSlug].astro",
       "source": "default/pages/[slug]/[recordSlug].astro",
-      "hash": "sha256-9d6dd3eaefaf08c9012a4d91dc40866bb634b25aa78c69b2411c299f4a28d8c8",
-      "bytes": 3550
+      "hash": "sha256-7961fb88c54c177d38e6c014c7ac551c98c60f10c21727fff36bd048dfd1d41d",
+      "bytes": 3737
     },
     {
       "target": "src/pages/[slug]/index.astro",
