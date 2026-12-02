@@ -44,9 +44,11 @@ interface Props {
 
 const { routePage = 1 } = Astro.props;
 const slug = siteConfig.blueprintConfig?.routeSlug ?? 'projects';
-const { total, page, seo } = getDirectoryIndexModel(Astro.url.searchParams, siteConfig, {
-  page: routePage,
-});
+const { total, page, pageHeading, seo } = getDirectoryIndexModel(
+  Astro.url.searchParams,
+  siteConfig,
+  { page: routePage },
+);
 
 // Page 2+ gets a distinct title and skips the ItemList JSON-LD so the
 // list markup isn't duplicated across every paginated route. The
@@ -72,7 +74,7 @@ const description = seo.description;
     <Fragment slot="header">
       <PageHeader
         eyebrow={slug}
-        title={`Browse ${slug}`}
+        title={pageHeading ?? `Browse ${slug}`}
         description={`Search, filter, and explore ${formatCount(total, { singular: itemLabel(), plural: itemLabelPlural() })} in this directory.`}
       />
 

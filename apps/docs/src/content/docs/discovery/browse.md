@@ -67,6 +67,14 @@ Filter pages don't get their own social-share card: `buildOgImages()` only rende
 
 Filter and search query strings (`/projects/?...`, `/search?...`) aren't written to `sitemap.xml` either — the sitemap lists the unfiltered index page, its `/page/<n>/` pagination, and each record's own detail page, but no `?facet=value` combination. `isIndexableFilterPath()` (`packages/core/src/robots.ts`) recognizes `/browse?`, `/search?`, and `/apps?` as non-indexable filter paths for callers building a custom sitemap or robots policy, but the generated sitemap doesn't call it — filter URLs simply aren't index targets today.
 
+## Paginated pages
+
+`/<route>/page/<n>/` pages are the unfiltered list in default order, built so every record is reachable without JavaScript. They are self-canonical and indexable. Their copy says what they are:
+
+- Page 1 description: "Every open-source app on Site in one list: search and filter by category, stack, platform and licence."
+- Page N description: "Page 2 of 9 in the full list of 170 apps on Site."
+- Page N heading: `pageHeading` from `getDirectoryIndexModel` — "All apps, page 2 of 9" (`null` on page 1, which keeps its own heading). The registry's `directory-browse.astro` renders it as the H1.
+
 ## Customizing the browse UI
 
 The browse page is registry files in your project — `src/components/grove/directory-browse-view.astro`, `directory-index-client.astro` and `filter-group-menu.astro` — so you can edit them directly. You can also customize via:

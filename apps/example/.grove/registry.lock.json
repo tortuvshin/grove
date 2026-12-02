@@ -79,8 +79,8 @@
     {
       "target": "src/components/grove/directory-browse.astro",
       "source": "default/components/grove/directory-browse.astro",
-      "hash": "sha256-bb33a66e2c7ccb03ab29abbc3dbc3cd2690cb4335d62e586c1d3838274a1cc0e",
-      "bytes": 4196
+      "hash": "sha256-76609332e1b34f23b1664fe185121b89bb6921db64e59edb9f29e3eac61c40d4",
+      "bytes": 4230
     },
     {
       "target": "src/components/grove/directory-index-client.astro",

@@ -399,7 +399,8 @@ export function getDirectoryIndexModel(
   const siteUrl = siteUrlOf(site);
   const siteName = site?.name ?? '';
   const pluralTitle = titleCaseFirst(plural);
-  const facetNames = defs.map((def) => def.label.toLowerCase()).join(', ');
+  const where = siteName || 'this site';
+  const singular = site?.blueprintConfig?.labelSingular ?? itemLabel();
   const listItems = sorted.slice(0, 50).map((record) => {
     const r = record as { slug: string; name?: string; title?: string; description?: string };
     return {
@@ -414,12 +415,14 @@ export function getDirectoryIndexModel(
     title: seoTitle(`Browse ${items.length} ${pluralTitle}`, siteName),
     // Build the page-aware description BEFORE seoDescription truncates,
     // so the page suffix fits inside the 160-char cap rather than
-    // pushing the sentence over and getting clipped mid-word.
+    // pushing the sentence over and getting clipped mid-word. Page N is
+    // the unfiltered list in default order — only page 1's search box
+    // and filters narrow it, so only page 1 mentions them.
     description: seoDescription(
       undefined,
       page > 1
-        ? `Browse page ${page} of ${pageCount} — ${items.length} curated ${plural} on ${siteName || 'this site'}, filtered by ${facetNames || 'category and stack'}.`
-        : `Search and filter ${items.length} curated ${plural} on ${siteName || 'this site'} — by ${facetNames || 'category and stack'}.`,
+        ? `Page ${page} of ${pageCount} in the full list of ${items.length} ${plural} on ${where}.`
+        : `Every open-source ${singular} on ${where} in one list: search and filter by category, stack, platform and licence.`,
     ),
     image: ogPath('default'),
     jsonLd: [
@@ -453,6 +456,12 @@ export function getDirectoryIndexModel(
     pageItems: paginate(sorted, page),
     pages: pageCount,
     page,
+    /**
+     * H1 for `/page/N/` — `All apps, page 2 of 9`. `null` on page 1,
+     * which keeps its own heading. Pages 2..n stay self-canonical and
+     * indexable; this keeps their heading distinct from page 1's.
+     */
+    pageHeading: page > 1 ? `All ${plural}, page ${page} of ${pageCount}` : null,
     pathPrefix,
     /**
      * Plain pages are real paths; anything the URL narrows or reorders
