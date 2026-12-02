@@ -151,6 +151,15 @@ export const githubRepositorySchema = z
     node_id: z.string().optional(),
     name: z.string().optional(),
     full_name: z.string().optional(),
+    /** Repository owner as the API reports it (`login`, `type`, `html_url`). */
+    owner: z
+      .object({
+        login: z.string(),
+        type: z.string().optional(),
+        html_url: z.string().optional(),
+      })
+      .passthrough()
+      .optional(),
     html_url: z.string().url().optional(),
     clone_url: z.string().optional(),
     ssh_url: z.string().optional(),
@@ -180,6 +189,14 @@ export const githubRepositorySchema = z
 
 export const githubMetadataSchema = z.object({
   fullName: z.string().optional(),
+  /** Repository owner from the API: `login`, `User` / `Organization`, profile URL. */
+  owner: z
+    .object({
+      login: z.string().min(1),
+      type: z.string().optional(),
+      htmlUrl: z.string().url().optional(),
+    })
+    .optional(),
   stars: z.number().int().nonnegative().default(0),
   forks: z.number().int().nonnegative().default(0),
   openIssues: z.number().int().nonnegative().optional(),

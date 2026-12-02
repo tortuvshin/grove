@@ -73,9 +73,20 @@ export async function fetchGithubMetadata(
     await githubJson(`/repos/${ref.owner}/${ref.repo}/releases/latest`, token),
   );
   const license = asRecord(repo.license);
+  const owner = asRecord(repo.owner);
+  const ownerLogin = asString(owner.login);
 
   return {
     fullName: asString(repo.full_name),
+    ...(ownerLogin
+      ? {
+          owner: {
+            login: ownerLogin,
+            ...(asString(owner.type) ? { type: asString(owner.type) } : {}),
+            ...(asString(owner.html_url) ? { htmlUrl: asString(owner.html_url) } : {}),
+          },
+        }
+      : {}),
     stars: asNumber(repo.stargazers_count) ?? 0,
     forks: asNumber(repo.forks_count) ?? 0,
     openIssues: asNumber(repo.open_issues_count),
@@ -130,6 +141,19 @@ export function buildGithubSyncPatch(
       language: metadata.language,
       pushed_at: metadata.pushedAt,
       updated_at: metadata.updatedAt,
+      // Kept by the sync so the record page can date the work
+      // (`dateCreated`) and credit its owner (`author`).
+      ...(metadata.createdAt ? { created_at: metadata.createdAt } : {}),
+      ...(metadata.owner
+        ? {
+            owner: {
+              ...((existingRepository.owner as Record<string, unknown> | undefined) ?? {}),
+              login: metadata.owner.login,
+              ...(metadata.owner.type ? { type: metadata.owner.type } : {}),
+              ...(metadata.owner.htmlUrl ? { html_url: metadata.owner.htmlUrl } : {}),
+            },
+          }
+        : {}),
       archived: metadata.archived,
       disabled: metadata.disabled,
       default_branch: metadata.defaultBranch,

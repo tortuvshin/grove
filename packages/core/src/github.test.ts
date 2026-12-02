@@ -9,9 +9,10 @@
  * `sync github` CLI command in production (not by the unit suite,
  * which is offline).
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildGithubSyncPatch,
+  fetchGithubMetadata,
   type GithubRepoRef,
   parseGithubRepoUrl,
   pruneLegacyGithubFields,
@@ -171,6 +172,34 @@ describe('buildGithubSyncPatch', () => {
     expect('homepage' in patch).toBe(false);
   });
 
+  it("keeps the repository's creation date and owner", () => {
+    const patch = buildGithubSyncPatch(
+      {
+        ...baseMetadata,
+        owner: { login: 'owner', type: 'Organization', htmlUrl: 'https://github.com/owner' },
+      },
+      { repository: { owner: { login: 'old-name', id: 42 } } },
+    );
+    const repo = patch.repository as Record<string, unknown>;
+    expect(repo.created_at).toBe('2020-01-01T00:00:00Z');
+    expect(repo.owner).toEqual({
+      login: 'owner',
+      id: 42,
+      type: 'Organization',
+      html_url: 'https://github.com/owner',
+    });
+  });
+
+  it('leaves created_at and owner alone when the API did not report them', () => {
+    const patch = buildGithubSyncPatch(
+      { ...baseMetadata, createdAt: null },
+      { repository: { created_at: '2019-05-05T00:00:00Z', owner: { login: 'kept' } } },
+    );
+    const repo = patch.repository as Record<string, unknown>;
+    expect(repo.created_at).toBe('2019-05-05T00:00:00Z');
+    expect(repo.owner).toEqual({ login: 'kept' });
+  });
+
   it('writes null license when metadata has no license', () => {
     const patch = buildGithubSyncPatch({ ...baseMetadata, license: null }, undefined);
     expect((patch.repository as Record<string, unknown>).license).toBeNull();
@@ -209,5 +238,34 @@ describe('pruneLegacyGithubFields', () => {
 
   it('handles an undefined github block', () => {
     expect(pruneLegacyGithubFields(undefined)).toEqual({});
+  });
+});
+
+describe('fetchGithubMetadata owner and creation date', () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it('reads owner login, type and profile URL, and created_at', async () => {
+    globalThis.fetch = vi.fn(async (input: string | URL | Request) =>
+      String(input).endsWith('/releases/latest')
+        ? new Response(null, { status: 404 })
+        : new Response(
+            JSON.stringify({
+              full_name: 'owner/repo',
+              created_at: '2020-01-01T00:00:00Z',
+              owner: { login: 'owner', type: 'User', html_url: 'https://github.com/owner' },
+            }),
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          ),
+    ) as typeof fetch;
+    const metadata = await fetchGithubMetadata({ owner: 'owner', repo: 'repo' }, 'token');
+    expect(metadata?.createdAt).toBe('2020-01-01T00:00:00Z');
+    expect(metadata?.owner).toEqual({
+      login: 'owner',
+      type: 'User',
+      htmlUrl: 'https://github.com/owner',
+    });
   });
 });

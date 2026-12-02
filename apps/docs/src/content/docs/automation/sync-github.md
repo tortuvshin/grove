@@ -179,7 +179,7 @@ The HTML fallback exists so a scheduled sync stays useful even when the API is r
 - `homepage` — the "Homepage" link in the sidebar, if present.
 
 :::caution[It does not recover stars, forks, or the last-pushed date]
-The HTML path never touches `stargazers_count`, `forks_count`, `open_issues_count`, `pushed_at`, `updated_at`, `archived`, or `default_branch`. Those fields simply aren't scraped — `extractLicense`, `extractLanguage`, `extractTopics`, and `extractHomepage` are the only extractors in `enrich.ts`. A record that fell back to HTML keeps whatever `github.repository` values it already had from a previous API sync (or has none at all if it's never synced successfully via the API).
+The HTML path never touches `stargazers_count`, `forks_count`, `open_issues_count`, `pushed_at`, `updated_at`, `created_at`, `owner`, `archived`, or `default_branch`. Those fields simply aren't scraped — `extractLicense`, `extractLanguage`, `extractTopics`, and `extractHomepage` are the only extractors in `enrich.ts`. A record that fell back to HTML keeps whatever `github.repository` values it already had from a previous API sync (or has none at all if it's never synced successfully via the API).
 :::
 
 When the HTML fallback succeeds, the CLI writes the four scraped fields into a **separate** `github.html` block (not into `github.repository`) plus `github.homepage` at the top level if a homepage was found. It does not touch `github.repository` at all on an HTML-fallback run.

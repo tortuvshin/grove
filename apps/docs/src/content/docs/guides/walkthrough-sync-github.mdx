@@ -87,7 +87,7 @@ import { Aside, Card, CardGrid, FileTree, LinkButton, LinkCard, Steps, TabItem, 
 
    Each cache entry carries:
 
-   - `github.repository` — `full_name`, `stargazers_count`, `forks_count`, `open_issues_count`, `language`, `pushed_at`, `updated_at`, `archived`, `disabled`, `default_branch`, `license`, and `topics`.
+   - `github.repository` — `full_name`, `stargazers_count`, `forks_count`, `open_issues_count`, `language`, `pushed_at`, `updated_at`, `created_at`, `owner` (`login`, `type`, `html_url`), `archived`, `disabled`, `default_branch`, `license`, and `topics`. `created_at` becomes the record JSON-LD's `dateCreated`; `owner` its `author` when the owner matches the repository URL.
    - `github.latestReleaseAt` and `github.homepage` — written only when GitHub returned them.
    - `github.sync` — `{ syncedAt, source }` provenance, where `source` is `api` or `html`.
    - `lastSuccessAt` and `partialFailures` — when the last good sync happened and what went wrong since.
