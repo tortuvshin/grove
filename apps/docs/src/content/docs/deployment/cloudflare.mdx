@@ -158,15 +158,34 @@ export default {
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/apps", "/apps/*", "/categories/*", "/stacks/*", "/licenses/*", "/collections", "/collections/*", "/about", "/contributors", "/submit"]
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/", "/index.html", "/apps", "/apps/*", "/categories/*", "/stacks/*", "/licenses/*", "/collections", "/collections/*", "/about", "/contributors", "/submit"]
   }
 }
 ```
 
-List the page routes only, so images and other files are still answered by the assets binding without invoking the Worker. The same Worker can send `X-Robots-Tag` for parameter URLs — see [SEO → Parameter URLs](/outputs/seo/#parameter-urls).
+List the page routes only, so images and other files are still answered by the assets binding without invoking the Worker. `"/"` and `"/index.html"` are there so the home page gets the same treatment: `/index.html` redirects to `/`, and the home page's parameter URLs (`/?q=…`) can carry `X-Robots-Tag` — see [SEO → Parameter URLs](/outputs/seo/#parameter-urls).
 
-<Aside type="caution" title="Headers">
-  Set custom headers (cache-control, security) in `public/_headers` — Cloudflare Pages and Workers-with-Assets both honor this file if it's present in the uploaded directory. Grove doesn't generate one; add it to `public/` yourself if you need it.
+Every request that matches a `run_worker_first` route is a Worker invocation and counts toward your Workers request billing and limits, even when the Worker only hands it on to `env.ASSETS.fetch`. Requests that match no route are served by the assets binding directly and are not billed as Worker invocations. Keep the list to page paths.
+
+`not_found_handling: "404-page"` makes the assets binding answer an unknown path with your built `404.html` and a real `404` status. Without it, a path with no file gets an empty `404`, and a typo'd URL shows the visitor nothing useful.
+
+### Headers
+
+Set custom headers (cache-control, security) in `public/_headers`; Astro copies it into `dist/`, and both Cloudflare Pages and Workers-with-Assets read it from the uploaded directory. Grove doesn't generate one.
+
+```text title="public/_headers"
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/og/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+```
+
+`/_astro/*` files have a content hash in their name, so they can be cached for a year and marked `immutable`. OG images keep their name when they are regenerated, so give them a day and let the edge serve a stale copy while it fetches the new one.
+
+<Aside type="caution" title="_headers and the Worker">
+  On Workers-with-Assets, `_headers` applies to files the assets binding serves. It does not apply to responses the Worker produces itself — the `301` redirects above, or any `new Response(…)` it builds. Set the headers those responses need (`Cache-Control`, `X-Robots-Tag`, security headers) in the Worker code.
 </Aside>
 
 <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '1rem' }}>
