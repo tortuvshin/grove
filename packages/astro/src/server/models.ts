@@ -421,7 +421,7 @@ export function getDirectoryIndexModel(
     description: seoDescription(
       undefined,
       page > 1
-        ? `Page ${page} of ${pageCount} in the full list of ${items.length} ${plural} on ${where}.`
+        ? `Page ${page} of ${pageCount} in the full list of ${items.length} ${plural} on ${where}, with search and filters by category, stack and platform.`
         : `Every open-source ${singular} on ${where} in one list: search and filter by category, stack, platform and licence.`,
     ),
     image: ogPath('default'),
