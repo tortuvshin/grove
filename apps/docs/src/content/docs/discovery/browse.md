@@ -72,7 +72,7 @@ Filter and search query strings (`/projects/?...`, `/search?...`) aren't written
 `/<route>/page/<n>/` pages are the unfiltered list in default order, built so every record is reachable without JavaScript. They are self-canonical and indexable. Their copy says what they are:
 
 - Page 1 description: "Every open-source app on Site in one list: search and filter by category, stack, platform and licence."
-- Page N description: "Page 2 of 9 in the full list of 170 apps on Site, with search and filters by category, stack and platform."
+- Page N description: "Page 2 of 9 in the full list of 170 apps on Site, with each one's stack, platforms and licence."
 - Page N heading: `pageHeading` from `getDirectoryIndexModel` — "All apps, page 2 of 9" (`null` on page 1, which keeps its own heading). The registry's `directory-browse.astro` renders it as the H1.
 
 ## Customizing the browse UI

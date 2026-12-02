@@ -55,7 +55,7 @@ describe('getDirectoryIndexModel page copy', () => {
   it('describes page N as a page of the full list, without claiming filters', () => {
     const model = getDirectoryIndexModel(new URLSearchParams(), site, { page: 2 });
     expect(model.seo.description).toBe(
-      'Page 2 of 3 in the full list of 45 apps on Open Apps, with search and filters by category, stack and platform.',
+      "Page 2 of 3 in the full list of 45 apps on Open Apps, with each one's stack, platforms and licence.",
     );
     expect(model.seo.description).not.toContain('filter');
     expect(model.pageHeading).toBe('All apps, page 2 of 3');
