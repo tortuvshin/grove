@@ -180,7 +180,7 @@ latestDate("2026-01-10", undefined, "2026-03-01T00:00:00Z"); // "2026-03-01T00:0
 ```ts
 import { buildLlmsTxt, buildLlmsFullTxt, buildLlmsFiles } from "@grove-dev/core";
 
-const short = buildLlmsTxt(input, config);      // constant-size site header; no per-record content
+const short = buildLlmsTxt(input, config);      // description, collections, categories, about links
 const full = buildLlmsFullTxt(input, config);   // one index line + one detail section per record
 const both = await buildLlmsFiles(input, cwd, config); // writes both files, returns { txtPath, fullPath, indexed }
 ```
@@ -230,10 +230,18 @@ const result = await buildOgImages("/path/to/space", siteConfig, {
   collections,
   taxonomies,
 });
-// result: { written, skipped, failed } — also writes data/generated/og-manifest.json
+// result: { written, skipped, removed, failed } — also writes data/generated/og-manifest.json
 ```
 
-Renders per-page PNGs via satori + resvg. Non-fatal — a render failure on one page doesn't break the build.
+Renders per-page PNGs via satori + resvg. Non-fatal — a render failure on one page doesn't break the build. `removed` counts stale cards deleted: ones the previous manifest recorded that this build no longer produces.
+
+The card text helpers are exported for pages that describe the card:
+
+| Export | What it does |
+|---|---|
+| `ogRecordSubline({ description, summary })` | A record card's sub-line: the short description, else the summary's first sentence, cut on a word boundary at `OG_SUBLINE_MAX` (110) characters |
+| `ogStarsLabel(stars)` | `"81K"`-style label, `undefined` under `OG_STARS_MIN` (1,000) |
+| `ogLocale(locale)` | `og:locale` as `language_TERRITORY` (`en` → `en_US`) |
 
 ## README
 
@@ -303,6 +311,8 @@ const issues = validateJsonLd(doc.structuredData);
 ```
 
 `definePageDocument(input: PageDocument): PageDocument` (`packages/core/src/page-document.ts:90`) validates and returns the full page contract — `identity`, `metadata`, `structuredData`, `discovery`. `PageIdentity.type` is `home | directory | collection | record | content | empty | 404`. `buildJsonLd` is a separate, overloaded builder for the `structuredData` array itself — it takes a `SiteInput | CollectionInput | RecordInput | ContentInput`, not a `PageDocument` (`packages/core/src/page-document.ts:253-260`). `faqSchema({ url, items })` takes a `FaqInput` (`items: { question, answer }[]`) and returns one `FAQPage` node to append to a page graph; it is not part of the `buildJsonLd` overload. `validateJsonLd(nodes)` returns a `JsonLdValidationIssue[]` directly — an empty array means the graph is valid (`packages/core/src/page-document.ts:278`).
+
+`siteSchema` returns the WebSite (`<origin>/#website`) and Organization (`<origin>/#org`) nodes; `websiteId(siteUrl)` and `organizationId(siteUrl)` build those ids for page nodes that point at them. `isSvgLogo(logo)` is the test `siteSchema` uses to drop an SVG Organization logo. `organizationLogoIssues(logo, root?)` returns the `grove check` warnings for `site.organization.logo` — an SVG, a missing file, or a PNG/JPEG under `ORGANIZATION_LOGO_MIN_PX` (112) on a side, read from the file header; remote URLs are skipped.
 
 ## Schemas
 
@@ -566,7 +576,9 @@ const tier = scoreTier(record.curationScore ?? 0);
 
 `runCollection` resolves hand-picked `entries` as well as the `query`: membership is the union of both, an empty query only takes part when there are no picks, `pinned` picks lead in file order, and a pick's `note` lands on the returned entry (`CollectionEntry.note`, `CollectionEntry.pinned`). `CollectionPick` and `CollectionFaqItem` are the element types of `Collection['entries']` and `Collection['faq']`.
 
-`filterEntries` also understands `query.relatedTo: { type?, subjects }`, matching `CollectionEntry.relations`; `findRelated` counts a shared subject (a collection's `subject` or its `relatedTo.subjects`) as overlap, so a hub relates to other collections covering the same subject.
+`filterEntries` also understands `query.relatedTo: { type?, subjects }`, matching `CollectionEntry.relations`; `findRelated` counts a shared subject (a collection's `subject` or its `relatedTo.subjects`) as overlap, so a hub relates to other collections covering the same subject. `findRelated(target, all, limit, { entries, members?, isEligible? })` also relates collections whose members share at least half their categories, puts comparison hubs first and breaks ties on shared member tags, then the slug; a collection's `related: [slugs]` replaces the computed list.
+
+Three predicates describe a collection: `isComparisonHub(c)` — it has a `subject` or `query.relatedTo`; `isHandPicked(c)` — its members are only its `entries` (no query criteria), the only kind of list share cards call "curated"; `queryHasCriteria(query)` — the query narrows the stream at all.
 
 `toCollectionEntries(records, { routeSlug, now? })` is the one record → `CollectionEntry` projection, shared by the collection page model and the OG-image pipeline so both count a collection the same way. It drops records hidden or removed by either `visibility` or `health.visibility`, reads `status` from `health.status` (the value `excludeStatuses` matches — the record's own `visibility` only ever says `keep`), and fills the ranking inputs: a curated `scores.activity` / `scores.curation` wins; otherwise activity is the mean of release freshness (180 days), push freshness (90 days) and the share of synced commits from the last three months, and curation is GitHub stars on a log scale (`log10(stars + 1) / 5`, capped at 1). `now` is injectable for tests.
 
