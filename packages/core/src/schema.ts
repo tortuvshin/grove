@@ -310,6 +310,20 @@ const resourceBaseSchema = z.object({
    */
   addedAt: z.string().optional(),
   /**
+   * The last change to the page's text, notes, facts or outgoing links —
+   * a `YYYY-MM-DD` date or an ISO date-time. Not tag or automation
+   * changes: a GitHub sync or a retag does not move it. With
+   * `curation.reviewedAt` and `addedAt` it decides the page's modified
+   * date (`pageDates`). `grove touch <slug>` sets it.
+   */
+  updatedAt: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}(?:[T ][\d:.]+(?:Z|[+-]\d{2}:?\d{2})?)?$/, {
+      message: 'Expected YYYY-MM-DD or an ISO date-time',
+    })
+    .refine((value) => !Number.isNaN(Date.parse(value)), { message: 'Not a valid date' })
+    .optional(),
+  /**
    * GitHub login of the person who submitted the record. Record pages
    * show "Submitted by @login" and the contributors page lists what
    * each person added. A leading `@` is accepted and stripped.

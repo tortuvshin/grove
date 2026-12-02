@@ -70,6 +70,8 @@ const {
   lastFetchedLabel,
   reviewedAtLabel,
   addedAtLabel,
+  updatedAt,
+  updatedAtLabel,
 } = detail;
 const alsoIn: Array<{ url: string; title: string }> = detail.collectionMembership ?? [];
 
@@ -233,6 +235,15 @@ const siteOrigin = new URL((siteConfig as { siteUrl?: string }).siteUrl ?? 'http
             <dt class="text-ink-500 dark:text-ink-400">Editorial review</dt>
             <dd class="text-ink-900 dark:text-ink-100">
               <time datetime={String(record.curation?.reviewedAt)}>{reviewedAtLabel}</time>
+            </dd>
+          </div>
+        )}
+        {/* The page's text, notes or facts changed after that review. */}
+        {updatedAt && updatedAtLabel && (
+          <div class="flex items-baseline justify-between gap-3">
+            <dt class="text-ink-500 dark:text-ink-400">Updated</dt>
+            <dd class="text-ink-900 dark:text-ink-100">
+              <time datetime={updatedAt}>{updatedAtLabel}</time>
             </dd>
           </div>
         )}
@@ -417,6 +428,11 @@ const siteOrigin = new URL((siteConfig as { siteUrl?: string }).siteUrl ?? 'http
           on <time datetime={String(record.curation?.reviewedAt)}>
             {reviewedAtLabel}
           </time>.
+        </p>
+      )}
+      {updatedAt && updatedAtLabel && (
+        <p class:list={["m-0 leading-relaxed", (addedAtLabel || reviewedAtLabel) && "mt-1.5"]}>
+          Updated <time datetime={updatedAt}>{updatedAtLabel}</time>.
         </p>
       )}
       {alsoIn.length > 0 && (

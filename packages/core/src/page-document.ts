@@ -285,6 +285,7 @@ export const SOFTWARE_APPLICATION_FIELDS = [
   'downloadUrl',
   'programmingLanguage',
   'dateCreated',
+  'datePublished',
   'dateModified',
   'author',
   'keywords',
@@ -314,8 +315,11 @@ export interface SoftwareApplicationInput {
   downloadUrls?: string[];
   /** Primary language as reported by GitHub. */
   programmingLanguage?: string | null;
-  /** Repository creation / last push, from GitHub. */
+  /** Repository creation, from GitHub — the work's own birthday. */
   dateCreated?: string | null;
+  /** The page's dates (`pageDates`): when the record was added and when
+   *  its content last changed. Never the repository's last push. */
+  datePublished?: string | null;
   dateModified?: string | null;
   /** Repository owner. Emitted only with a type GitHub reported
    *  (`User` → Person, `Organization` → Organization). */
@@ -360,6 +364,7 @@ export function softwareApplicationSchema(input: SoftwareApplicationInput): Json
       : {}),
     ...(input.programmingLanguage ? { programmingLanguage: input.programmingLanguage } : {}),
     ...(input.dateCreated ? { dateCreated: input.dateCreated } : {}),
+    ...(input.datePublished ? { datePublished: input.datePublished } : {}),
     ...(input.dateModified ? { dateModified: input.dateModified } : {}),
     ...(input.owner && authorType
       ? {

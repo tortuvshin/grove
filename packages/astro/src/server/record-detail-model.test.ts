@@ -96,6 +96,8 @@ const records = [
   projectRecordWithBody(false),
   hiddenProjectRecord(),
   { ...projectRecord(), slug: 'opted-out', seo: { index: false } },
+  { ...projectRecord(), slug: 'updated', addedAt: '2025-01-05', updatedAt: '2026-11-20' },
+  { ...projectRecord(), slug: 'stale-update', addedAt: '2025-01-05', updatedAt: '2025-02-01' },
 ];
 
 vi.mock('@grove/generated/records.full.json', () => ({ default: { records } }));
@@ -134,6 +136,31 @@ describe('getRecordDetailModel date fields', () => {
     expect(detail!.firstCommitYear).toBeNull();
     expect(detail!.lastFetchedLabel).toBeNull();
     expect(detail!.reviewedAtLabel).toBeNull();
+  });
+});
+
+describe('getRecordDetailModel page dates', () => {
+  type Site = Parameters<typeof getRecordDetailModel>[1];
+  const appNode = (slug: string) =>
+    (getRecordDetailModel(slug, site as Site)!.seo.jsonLd as Array<Record<string, unknown>>)[0]!;
+
+  it('dates the page from the record, never from the repository push', () => {
+    const detail = getRecordDetailModel('updated', site as Site)!;
+    expect(detail.pageDates).toEqual({ published: '2025-01-05', modified: '2026-11-20' });
+    expect(appNode('updated').datePublished).toBe('2025-01-05');
+    expect(appNode('updated').dateModified).toBe('2026-11-20');
+    // No addedAt or updatedAt: the review date, not pushed_at (2026-01-15).
+    expect(appNode('demo').dateModified).toBe('2025-06-10T00:00:00Z');
+    expect(appNode('no-dates').dateModified).toBeUndefined();
+  });
+
+  it('shows "Updated" only when the change is newer than the review and the addition', () => {
+    const updated = getRecordDetailModel('updated', site as Site)!;
+    expect(updated.updatedAt).toBe('2026-11-20');
+    expect(updated.updatedAtLabel).toBe(new Date('2026-11-20').toLocaleDateString());
+    // Reviewed 2025-06-10, after this update.
+    expect(getRecordDetailModel('stale-update', site as Site)!.updatedAt).toBeNull();
+    expect(getRecordDetailModel('demo', site as Site)!.updatedAtLabel).toBeNull();
   });
 });
 

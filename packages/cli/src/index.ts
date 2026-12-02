@@ -30,6 +30,7 @@ import { run } from './run.js';
 import { buildSeoCommand } from './seo-cli.js';
 import { formatCandidateRunSummary, runGithubSync } from './sync-github.js';
 import { appendSyncStepSummary, formatSyncSummaryText, syncExitCode } from './sync-summary.js';
+import { buildTouchCommand } from './touch-cli.js';
 import { formatPlan, runUpdate } from './update.js';
 
 const program = new Command();
@@ -258,6 +259,7 @@ program.addCommand(buildImportCommand());
 program.addCommand(buildMigrateCommand());
 program.addCommand(buildReadmeCommand());
 program.addCommand(buildSeoCommand());
+program.addCommand(buildTouchCommand());
 
 program.parseAsync().catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : String(error));

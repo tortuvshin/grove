@@ -1,7 +1,7 @@
 {
   "scaffold": "@grove/default",
   "scaffoldVersion": "1.6.0",
-  "installedAt": "2026-12-01",
+  "installedAt": "2026-12-02",
   "fileCount": 81,
   "files": [
     {
@@ -217,8 +217,8 @@
     {
       "target": "src/components/grove/record-sidebar.astro",
       "source": "default/components/grove/record-sidebar.astro",
-      "hash": "sha256-eaa9d1587fdf8965bfa480726554280e6e161d53714bc4c319eb25313de9bff8",
-      "bytes": 19204
+      "hash": "sha256-d910ec6d8274a866e4c1229c101104aa5df1a0ecf14199469999e09201e72dc5",
+      "bytes": 19881
     },
     {
       "target": "src/components/grove/refine-panel.astro",

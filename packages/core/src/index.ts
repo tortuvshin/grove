@@ -334,6 +334,9 @@ export type { OgBuildInput, OgBuildResult, OgTemplate } from './og-image.js';
 export { buildOgImages, renderOgPng } from './og-image.js';
 export type { OutboundOptions } from './outbound.js';
 export { DEFAULT_REF_SKIP_HOSTS, resolveOutboundRef, withRef } from './outbound.js';
+// ── Page dates (published / last modified) ───────────────────────────
+export type { PageDateSource, PageDates } from './page-dates.js';
+export { latestDate, pageDates } from './page-dates.js';
 export type {
   CollectionInput,
   ContentInput,

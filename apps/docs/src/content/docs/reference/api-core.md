@@ -164,6 +164,17 @@ hasEditorialBody(record.content); // non-empty Markdown body besides an opening 
 
 The rules behind `seo.*IndexPolicy` (`packages/core/src/index-policy.ts`), shared by the page models and the sitemap. Types: `RecordIndexPolicy`, `ListingIndexPolicy`, `IndexPolicyConfig`, `RecordIndexInput`, `RecordIndexSource`, `CollectionIndexInput`, `TaxonomyTermIndexInput`. `NOINDEX_FOLLOW` is the robots value an excluded page carries. See [SEO & social → Index policy](/outputs/seo/#index-policy).
 
+## Page dates
+
+```ts
+import { pageDates, latestDate } from "@grove-dev/core";
+
+pageDates(record); // { published?: addedAt, modified?: latest of updatedAt, curation.reviewedAt, addedAt }
+latestDate("2026-01-10", undefined, "2026-03-01T00:00:00Z"); // "2026-03-01T00:00:00Z"
+```
+
+`pageDates` (`packages/core/src/page-dates.ts`) is the one source of a record page's dates: the sitemap `lastmod`, the record JSON-LD `datePublished` / `dateModified` and the "Updated" line on the page all read it. Invalid dates are skipped; the repository's push date is never used. `latestDate(...values)` returns the latest valid date as written. Types: `PageDateSource`, `PageDates`.
+
 ## llms.txt
 
 ```ts

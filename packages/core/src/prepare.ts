@@ -39,6 +39,7 @@ type GeneratedRecord = {
   repoUrl?: string;
   homepageUrl?: string;
   addedAt?: string | null;
+  updatedAt?: string | null;
   lastCommitAt?: string | null;
   /** Path to the record's Markdown sidecar, relative to the project root. */
   content?: string;
@@ -82,6 +83,7 @@ function toSitemapItem(
     ...(visibility !== undefined ? { visibility } : {}),
     ...(reviewedAt !== undefined ? { reviewedAt } : {}),
     ...(record.addedAt !== undefined ? { addedAt: record.addedAt } : {}),
+    ...(record.updatedAt !== undefined ? { updatedAt: record.updatedAt } : {}),
   };
 }
 

@@ -637,6 +637,37 @@ or collections the index policy excludes — are not reported.
 **Reads:** `dist/`, `data/generated/site-config.json`,
 `data/generated/records.full.json`, `data/collections/`.
 
+## `grove touch`
+
+Record that a page's content changed — its text, notes, facts or outgoing
+links. Sets [`updatedAt`](/reference/record-schema/#updatedat) on each
+record, which becomes the page's modified date in the sitemap, the JSON-LD
+and the "Updated" line on the page. Do not run it for tag or automation
+changes. Implementation in `packages/cli/src/touch-cli.ts`.
+
+**Syntax:** `grove touch <slug...> [--date YYYY-MM-DD]`
+
+**Options:**
+
+| Option | Description | Default |
+|---|---|---|
+| `--date <YYYY-MM-DD>` | Date to write | today (local time) |
+
+It edits one line and leaves every other byte of the file as it was: an
+existing top-level `updatedAt` is rewritten in place (quote style and
+trailing comment kept); otherwise the line goes right after `addedAt`, or
+at the end of the YAML. YAML records (`paths.recordsDir/<slug>.yml`) get
+it in the file, Markdown records (`paths.bodiesDir/<slug>.md`) in the
+frontmatter. When any slug is not a record, nothing is written and the
+command exits 1.
+
+```bash
+pnpm exec grove touch immich jellyfin
+pnpm exec grove touch immich --date 2026-12-01
+```
+
+**Writes:** the named record files.
+
 ## `grove collection promote`
 
 Promote a filter URL into a curated `data/collections/<slug>.yml`

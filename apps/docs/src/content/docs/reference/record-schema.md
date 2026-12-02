@@ -111,10 +111,10 @@ it with the current date; `grove import` carries over whatever the source
 knows. Write it by hand for a record you add manually.
 
 This is what `sort=recently-added` (and the `new` lens) orders on, what
-llms.txt reports as `added:`, and — with `curation.reviewedAt`, whichever is
-later — a record URL's sitemap `lastmod`. A record with neither gets no
-`lastmod`: the sitemap never uses the build time or the upstream repository's
-last commit.
+llms.txt reports as `added:`, the page's `datePublished`, and — with
+`updatedAt` and `curation.reviewedAt`, whichever is latest — a record URL's
+sitemap `lastmod`. A record with none of them gets no `lastmod`: the sitemap
+never uses the build time or the upstream repository's last commit.
 
 **Not the same as [`curation.reviewedAt`](#curation).** `addedAt`
 is when the record appeared; `reviewedAt` is when a human last looked at it.
@@ -122,6 +122,29 @@ A record added today and never reviewed has an `addedAt` and no
 `reviewedAt`. When `addedAt` is absent the sort falls back to `reviewedAt`,
 then to the repository's own creation date, so older records still order
 sensibly — but only `addedAt` is actually correct.
+
+### `updatedAt`
+
+**Type:** `string` (`YYYY-MM-DD` or an ISO date-time) · **Optional**
+
+The last change to the page's text, notes, facts or outgoing links. Not tag
+or automation changes: a GitHub sync, a health update or a retag does not
+move it. Set it with [`grove touch <slug>`](/reference/cli/#grove-touch),
+which edits only that line.
+
+The page's dates come from one function, `pageDates(record)` in
+`@grove-dev/core`:
+
+| Date | Value | Used for |
+|---|---|---|
+| `published` | `addedAt` | JSON-LD `datePublished` |
+| `modified` | the latest of `updatedAt`, `curation.reviewedAt` and `addedAt` | JSON-LD `dateModified`, sitemap `lastmod` |
+
+A value that does not parse as a date is ignored. When `updatedAt` is later
+than both the review and the addition, the record page shows
+"Updated &lt;date&gt;" next to the review date, in a `<time datetime>`
+element. The detail page model exposes `pageDates`, `updatedAt` and
+`updatedAtLabel` for a custom template.
 
 ### `name`
 

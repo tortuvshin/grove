@@ -35,8 +35,10 @@ import {
   hasAnyFilter,
   hrefForClearedFilters,
   hrefForFilters,
+  latestDate,
   NOINDEX_FOLLOW,
   nameInitials,
+  pageDates,
   pagePathHref,
   paginate,
   projectStackIds,
@@ -704,6 +706,16 @@ export function getRecordDetailModel(
   const addedAtLabel = record.addedAt
     ? new Date(String(record.addedAt)).toLocaleDateString()
     : null;
+  // The page's own dates — the same ones the sitemap and JSON-LD state.
+  const dates = pageDates(record);
+  // "Updated <date>" only when a content change is newer than both the
+  // last review and the addition; otherwise it would repeat one of them.
+  const reviewedOrAdded = latestDate(record.curation?.reviewedAt, record.addedAt);
+  const updatedAt =
+    dates.modified && (!reviewedOrAdded || Date.parse(dates.modified) > Date.parse(reviewedOrAdded))
+      ? dates.modified
+      : null;
+  const updatedAtLabel = updatedAt ? new Date(updatedAt).toLocaleDateString() : null;
   const isArchived = !!github?.archived;
   const isDisabled = !!github?.disabled;
   const ownerRepo = repoUrl ? getOwnerAndRepoFromRepoUrl(repoUrl) : null;
@@ -767,7 +779,9 @@ export function getRecordDetailModel(
         .map((channel) => channel.url),
       programmingLanguage: language,
       dateCreated,
-      dateModified: pushedAt ?? dateCreated,
+      // The page's dates, not the repository's last push.
+      datePublished: dates.published ?? null,
+      dateModified: dates.modified ?? null,
       ...(owner?.login && ownerRepo?.owner === owner.login
         ? {
             owner: {
@@ -798,6 +812,7 @@ export function getRecordDetailModel(
       ...(homepageUrl ? { sameAs: [homepageUrl] } : {}),
       author: record.author ? { '@type': 'Person', name: record.author } : undefined,
       datePublished: record.publishedAt || undefined,
+      dateModified: dates.modified,
       keywords: record.tags?.length ? record.tags.join(', ') : undefined,
     };
   } else {
@@ -884,6 +899,14 @@ export function getRecordDetailModel(
     lastFetchedLabel,
     reviewedAtLabel,
     addedAtLabel,
+    /** The page's dates (`pageDates`): `published` is `addedAt`,
+     *  `modified` the latest of `updatedAt`, `curation.reviewedAt`, `addedAt`. */
+    pageDates: dates,
+    /** Raw date for a `<time datetime>`, set only when the page changed
+     *  after its last review (and after it was added). */
+    updatedAt,
+    /** Display label for `updatedAt`. */
+    updatedAtLabel,
     ownerRepo,
     avatarSrc,
     initials: name
@@ -946,6 +969,7 @@ export function getRecordDetailModel(
       contributionSignals,
       reviewedAt: record.curation?.reviewedAt,
       addedAt: record.addedAt,
+      updatedAt: updatedAt ?? undefined,
     }),
     // ── Body-derived fields ──────────────────────────────────
     // Both depend on the sidecar Markdown; the body is re-read
@@ -1056,6 +1080,8 @@ export function computeSidebarVisibility(input: {
   contributionSignals: Array<{ key: string; label: string; ok: boolean }>;
   reviewedAt: string | undefined;
   addedAt: string | undefined;
+  /** The page's last content change, when it is newer than the review. */
+  updatedAt?: string | undefined;
 }): {
   showActivity: boolean;
   showFreshness: boolean;
@@ -1078,7 +1104,7 @@ export function computeSidebarVisibility(input: {
     // with it "Also in" and the notes word count — on every record a
     // curator had not stamped. `addedAt` is set on every record, so the
     // card now renders for all of them.
-    showSource: !!input.addedAt || !!input.reviewedAt,
+    showSource: !!input.addedAt || !!input.reviewedAt || !!input.updatedAt,
   };
 }
 

@@ -220,6 +220,7 @@ describe('JSON-LD schemas', () => {
       downloadUrls: ['https://f-droid.org/packages/a/', 'https://f-droid.org/packages/a/'],
       programmingLanguage: 'Dart',
       dateCreated: '2020-01-01T00:00:00Z',
+      datePublished: '2025-03-01',
       dateModified: '2026-01-01T00:00:00Z',
       owner: { login: 'a', type: 'User' },
       keywords: ['photos', 'backup'],
@@ -238,6 +239,7 @@ describe('JSON-LD schemas', () => {
       url: 'https://github.com/a',
     });
     expect(node.keywords).toBe('photos, backup');
+    expect(node.datePublished).toBe('2025-03-01');
     for (const key of Object.keys(node)) {
       expect(SOFTWARE_APPLICATION_FIELDS).toContain(key);
     }

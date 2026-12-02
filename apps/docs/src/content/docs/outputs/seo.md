@@ -88,7 +88,8 @@ verified source, listed in `SOFTWARE_APPLICATION_FIELDS`:
 | `operatingSystem` | the record's `platforms`, as taxonomy labels |
 | `applicationCategory` | the category label |
 | `downloadUrl` | distribution channels marked `verified: true` — never unverified ones |
-| `programmingLanguage`, `dateCreated`, `dateModified` | the GitHub repository |
+| `programmingLanguage`, `dateCreated` | the GitHub repository (`dateCreated` is the repository's creation date) |
+| `datePublished`, `dateModified` | the page's own dates from `pageDates(record)`: `addedAt`, and the latest of `updatedAt`, `curation.reviewedAt` and `addedAt`. Never the repository's last push — a commit to the project is not a change to the page. The sitemap `lastmod` is the same `dateModified`. |
 | `author` | the repository owner, typed `Person` or `Organization` from what GitHub reports; left out when the type is unknown |
 | `keywords` | the record's tags |
 

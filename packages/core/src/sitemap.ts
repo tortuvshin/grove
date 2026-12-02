@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { type GroveConfig, loadConfig } from './config.js';
 import { totalPages } from './directory-search.js';
+import { latestDate, pageDates } from './page-dates.js';
 import { directoryRoute } from './routes.js';
 
 export interface SitemapEntry {
@@ -27,6 +28,8 @@ export interface SitemapInput {
     addedAt?: string | null;
     /** When a curator last reviewed the record (`curation.reviewedAt`). */
     reviewedAt?: string | null;
+    /** The last change to the page's content (`updatedAt`). */
+    updatedAt?: string | null;
     /** `false` for a record page the index policy renders noindex —
      *  it is still counted for browse pagination but not listed. */
     index?: boolean;
@@ -87,16 +90,6 @@ ${body}
 `;
 }
 
-/** The later of two ISO dates; either may be missing or unparseable. */
-function latest(a: string | null | undefined, b: string | null | undefined): string | undefined {
-  const time = (s: string | null | undefined) => (s ? Date.parse(s) : Number.NaN);
-  const ta = time(a);
-  const tb = time(b);
-  if (Number.isNaN(ta)) return Number.isNaN(tb) ? undefined : (b ?? undefined);
-  if (Number.isNaN(tb)) return a ?? undefined;
-  return tb > ta ? (b ?? undefined) : (a ?? undefined);
-}
-
 /**
  * Build a sitemap from generated records data + Grove config.
  * Writes to public/sitemap.xml.
@@ -106,7 +99,8 @@ function latest(a: string | null | undefined, b: string | null | undefined): str
  * the page's own canonical makes search engines pick one arbitrarily.
  *
  * A `lastmod` is written only where the files hold a real date: a
- * record's review or addition, a collection's review. Search engines
+ * record's update, review or addition (`pageDates`), a collection's
+ * review. Search engines
  * trust `lastmod` only on sites where it is consistently accurate, so
  * a page without such a date gets none rather than the build time.
  * `changefreq` and `priority` are not written: Google ignores both.
@@ -126,11 +120,17 @@ export async function buildSitemap(
   const listed = input.items.filter(
     (item) => item.visibility !== 'hide' && item.visibility !== 'remove',
   );
-  const recordDate = (item: SitemapInput['items'][number]) => latest(item.reviewedAt, item.addedAt);
+  // The page's modified date — the same one its JSON-LD states.
+  const recordDate = (item: SitemapInput['items'][number]) =>
+    pageDates({
+      addedAt: item.addedAt,
+      updatedAt: item.updatedAt,
+      curation: { reviewedAt: item.reviewedAt },
+    }).modified;
   // The home page and the browse pages list records; they change when a
-  // record is added or reviewed, and not otherwise.
+  // record is added, updated or reviewed, and not otherwise.
   const newestRecord = listed.reduce<string | undefined>(
-    (acc, item) => latest(acc, recordDate(item)),
+    (acc, item) => latestDate(acc, recordDate(item)),
     undefined,
   );
 
