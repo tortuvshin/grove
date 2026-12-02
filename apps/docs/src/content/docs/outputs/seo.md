@@ -88,7 +88,7 @@ the sitelinks search box in November 2024, so the markup has no effect.
 | `itemPageSchema` | An `ItemPage` (`<url>#page`) — `isPartOf` the WebSite, `mainEntity` the record, `breadcrumb`, `publisher`, and the page's dates. Called directly, like the two below. |
 | `softwareSourceCodeSchema` | A `SoftwareSourceCode` node (`<url>#record`) for a project record — see [Record detail pages](#record-detail-pages) |
 | `recordSchema` | *Deprecated for `kind: "application"`*, which still emits the old `["SoftwareApplication", "SoftwareSourceCode"]` node (`softwareApplicationSchema`, also deprecated); `["CreativeWork", "WebPage"]` for `kind: "article"` |
-| `collectionSchema` | `["CollectionPage", "WebPage"]`, an `ItemList` of the members, and breadcrumbs |
+| `collectionSchema` | `["CollectionPage", "WebPage"]` (`<url>#page`, `isPartOf` the WebSite, `mainEntity` the list, `breadcrumb`), an `ItemList` (`<url>#list`) of exactly the entries the page renders, and breadcrumbs (`<url>#breadcrumb`). `numberOfItems` is the size of the whole listing; `startPosition` numbers a later page on from the one before. |
 | `contentSchema` | `["Article", "WebPage"]` with `author` and optional `datePublished`, plus breadcrumbs |
 | `faqSchema` | A single `FAQPage` node with one `Question` / `acceptedAnswer` per item. Not part of the `buildJsonLd` overload — call it directly. A collection with a `faq` block gets it automatically. |
 
@@ -98,6 +98,17 @@ emitted by default, not opt-in. `itemPageSchema`, `softwareSourceCodeSchema`
 and `faqSchema` return a single node, to combine into a page's graph.
 `breadcrumbSchema` is also exported on its own for pages that need nothing
 else.
+
+### Listing pages
+
+The directory (`/apps/`), every browse page (`/apps/page/N/`), taxonomy
+pages, collection pages and the contributors page each emit a
+`CollectionPage` whose `ItemList` holds the cards that page renders — 20
+on a browse page, every member on a taxonomy or collection page — in the
+order they render. `numberOfItems` is the total in the listing, so page 2
+of a 45-app directory lists 20 items, positions 21–40, of 45. The
+contributors page uses its own route: `contributors.path` in the config,
+or the path the page passes to `getContributorsPageModel(site, { path })`.
 
 ### Record detail pages
 

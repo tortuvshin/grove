@@ -39,6 +39,7 @@ import {
   latestDate,
   NOINDEX_FOLLOW,
   nameInitials,
+  PAGE_SIZE,
   pageDates,
   pagePathHref,
   paginate,
@@ -52,6 +53,7 @@ import {
   taxonomyTermIndexable,
   totalPages,
   truncateWords,
+  websiteId,
 } from '@grove-dev/core';
 import {
   entityBySlug,
@@ -146,6 +148,8 @@ export interface DirectorySiteConfig {
   };
   contributors?: {
     showContributionCount?: boolean;
+    /** Site-relative route of the contributors page (`contributors.path`). */
+    path?: string;
   };
   stats?: {
     originalRepo?: string;
@@ -173,6 +177,22 @@ export interface DirectoryContributor {
  *  build-data's own default so both stay aligned. */
 function siteUrlOf(site?: DirectorySiteConfig): string {
   return (site?.siteUrl ?? site?.url ?? 'https://example.com').replace(/\/$/, '');
+}
+
+/** ItemList entries for listing cards, in the order they render. */
+function listItemsFor(
+  records: Array<{ slug: string }>,
+  siteUrl: string,
+  pathPrefix: string,
+): Array<{ url: string; name: string; description?: string }> {
+  return records.map((record) => {
+    const r = record as { slug: string; name?: string; title?: string; description?: string };
+    return {
+      url: absoluteUrl(siteUrl, `${pathPrefix}/${r.slug}/`),
+      name: r.name ?? r.title ?? r.slug,
+      ...(r.description ? { description: r.description } : {}),
+    };
+  });
 }
 
 export function loadDirectoryContributors(root = process.cwd()): DirectoryContributor[] {
@@ -402,14 +422,12 @@ export function getDirectoryIndexModel(
   const pluralTitle = titleCaseFirst(plural);
   const where = siteName || 'this site';
   const singular = site?.blueprintConfig?.labelSingular ?? itemLabel();
-  const listItems = sorted.slice(0, 50).map((record) => {
-    const r = record as { slug: string; name?: string; title?: string; description?: string };
-    return {
-      url: absoluteUrl(siteUrl, `${pathPrefix}/${r.slug}/`),
-      name: r.name ?? r.title ?? r.slug,
-      ...(r.description ? { description: r.description } : {}),
-    };
-  });
+  // The ItemList names exactly the cards this page renders.
+  const pageItems = paginate(sorted, page);
+  const listItems = listItemsFor(pageItems, siteUrl, pathPrefix);
+  const pagePath = pagePathHref(pathPrefix, page);
+  const pageUrl = absoluteUrl(siteUrl, pagePath);
+  const listUrl = absoluteUrl(siteUrl, `${pathPrefix}/`);
   const seo: PageSeo = {
     // The count tells a search result what the page holds; "Browse
     // Apps" alone says nothing a snippet can use.
@@ -426,15 +444,22 @@ export function getDirectoryIndexModel(
         : `Every open-source ${singular} on ${where} in one list: search and filter by category, stack, platform and licence.`,
     ),
     image: ogPath('default'),
+    // Every page of the list — `/{slug}/` and `/{slug}/page/N/` — is a
+    // CollectionPage whose ItemList holds its own cards; positions run on
+    // from the previous page and `numberOfItems` is the whole list.
     jsonLd: [
       ...collectionSchema({
-        url: absoluteUrl(siteUrl, `${pathPrefix}/`),
-        name: `Browse ${pluralTitle}`,
+        url: pageUrl,
+        name: page > 1 ? `Browse ${pluralTitle}, page ${page}` : `Browse ${pluralTitle}`,
         description: `All ${plural} on ${siteName || 'this site'}.`,
         items: listItems,
+        totalItems: sorted.length,
+        startPosition: (page - 1) * PAGE_SIZE + 1,
+        siteUrl,
         crumbs: [
           { url: `${siteUrl}/`, name: 'Home' },
-          { url: absoluteUrl(siteUrl, `${pathPrefix}/`), name: pluralTitle },
+          { url: listUrl, name: pluralTitle },
+          ...(page > 1 ? [{ url: pageUrl, name: `Page ${page}` }] : []),
         ],
       }),
     ],
@@ -454,7 +479,7 @@ export function getDirectoryIndexModel(
      * every record and let the client hide the rest, so the DOM and the
      * HTML both scaled with the whole directory.
      */
-    pageItems: paginate(sorted, page),
+    pageItems,
     pages: pageCount,
     page,
     /**
@@ -510,8 +535,18 @@ export function getSubmissionsBySubmitter(
   );
 }
 
-export function getContributorsPageModel(site: DirectorySiteConfig) {
+/**
+ * @param options.path The page's own route (e.g. `Astro.url.pathname`).
+ * Falls back to `contributors.path` from the config, then `contributors/`.
+ */
+export function getContributorsPageModel(
+  site: DirectorySiteConfig,
+  options: { path?: string } = {},
+) {
   const contributors = loadDirectoryContributors();
+  const routePath = `${(options.path ?? site.contributors?.path ?? 'contributors/')
+    .replace(/^\/+/, '')
+    .replace(/\/+$/, '')}/`;
   // Render-time guard: even if a stale `data/generated/contributors.json`
   // was produced before the sync-time filter was added, never surface
   // bot accounts (login ends with `[bot]`) on the public contributors
@@ -524,6 +559,7 @@ export function getContributorsPageModel(site: DirectorySiteConfig) {
   );
   const repo = site.repoUrl?.replace(/\/$/, '');
   const siteUrl = siteUrlOf(site);
+  const pageUrl = absoluteUrl(siteUrl, routePath);
   const title = seoTitle(`Contributors to ${site.name}`, site.name);
   const description = seoDescription(
     undefined,
@@ -539,16 +575,21 @@ export function getContributorsPageModel(site: DirectorySiteConfig) {
       {
         '@context': 'https://schema.org',
         '@type': ['CollectionPage', 'WebPage'],
-        '@id': `${absoluteUrl(siteUrl, 'contributors/')}#page`,
-        url: absoluteUrl(siteUrl, 'contributors/'),
+        '@id': `${pageUrl}#page`,
+        url: pageUrl,
         name: title,
         description,
+        isPartOf: { '@id': websiteId(siteUrl) },
+        mainEntity: { '@id': `${pageUrl}#list` },
+        breadcrumb: { '@id': `${pageUrl}#breadcrumb` },
       },
       {
         '@context': 'https://schema.org',
         '@type': 'ItemList',
+        '@id': `${pageUrl}#list`,
         numberOfItems: sorted.length,
-        itemListElement: sorted.slice(0, 50).map((c, i) => ({
+        // The page renders every contributor.
+        itemListElement: sorted.map((c, i) => ({
           '@type': 'ListItem',
           position: i + 1,
           item: {
@@ -559,10 +600,14 @@ export function getContributorsPageModel(site: DirectorySiteConfig) {
           },
         })),
       },
-      breadcrumbs(siteUrl, [
-        { path: '', name: 'Home' },
-        { path: 'contributors/', name: 'Contributors' },
-      ]),
+      breadcrumbs(
+        siteUrl,
+        [
+          { path: '', name: 'Home' },
+          { path: routePath, name: 'Contributors' },
+        ],
+        { id: `${pageUrl}#breadcrumb` },
+      ),
     ],
   };
   return {
@@ -1170,7 +1215,8 @@ export function getTaxonomyPageModel(
       : kind === 'stacks'
         ? { stacks: [id] }
         : { licenses: [id] };
-  const records = filterRecords(items, filters);
+  // In the order the page renders its cards (the directory's default sort).
+  const records = applySort(filterRecords(items, filters), effectiveSort(filters));
   const count = records.length;
   const siteUrl = siteUrlOf(site);
   const routeSlug = site.blueprintConfig?.routeSlug ?? 'projects';
@@ -1205,14 +1251,8 @@ export function getTaxonomyPageModel(
     ...(kind === 'licenses' ? [] : [{ path: `${kind}/`, name: titleCaseFirst(kind) }]),
     { path: pagePath, name: displayName },
   ];
-  const listItems = records.slice(0, 50).map((record) => {
-    const r = record as { slug: string; name?: string; title?: string; description?: string };
-    return {
-      url: absoluteUrl(siteUrl, `${routeSlug}/${r.slug}/`),
-      name: r.name ?? r.title ?? r.slug,
-      ...(r.description ? { description: r.description } : {}),
-    };
-  });
+  // A taxonomy page renders every card in its scope, unpaginated.
+  const listItems = listItemsFor(records, siteUrl, `/${routeSlug}`);
   // `seo.taxonomyIndexPolicy` covers categories, stacks and licences:
   // under `editorial` a term needs intro copy (`description` in
   // data/taxonomy). An empty term is left to the page, as before.
@@ -1237,6 +1277,7 @@ export function getTaxonomyPageModel(
         name: main,
         description,
         items: listItems,
+        siteUrl,
         crumbs: crumbs.map((c) => ({
           url: absoluteUrl(siteUrl, c.path),
           name: c.name,

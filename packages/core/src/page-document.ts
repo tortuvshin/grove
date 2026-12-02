@@ -204,20 +204,36 @@ export interface CollectionInput {
   url: string;
   name: string;
   description: string;
+  /** Exactly the entries the page renders, in the order it renders them. */
   items: Array<{ url: string; name: string; description?: string }>;
   /**
-   * Size of the full list when `items` is a capped slice of it.
-   * `numberOfItems` reports this so the markup never claims fewer
-   * entries than the page renders. Defaults to `items.length`.
+   * Size of the whole listing when `items` is one page of it.
+   * `numberOfItems` reports this. Defaults to `items.length`.
    */
   totalItems?: number;
+  /** Position of the first item in the whole listing (page 2 of 20-item
+   *  pages starts at 21). Default 1. */
+  startPosition?: number;
+  /** Site origin for `isPartOf` (`<origin>/#website`). Defaults to the
+   *  origin of `url`. */
+  siteUrl?: string;
   crumbs: Crumb[];
 }
 
+/**
+ * `CollectionPage` (`<url>#page`) whose `mainEntity` is an `ItemList`
+ * (`<url>#list`) of the entries the page shows, plus its
+ * `BreadcrumbList` (`<url>#breadcrumb`). The page is `isPartOf` the
+ * site's WebSite node.
+ */
 export function collectionSchema(input: CollectionInput): JsonLdNode[] {
   if (input.crumbs.length < 2) {
     throw new Error('collectionSchema: breadcrumbs must contain at least 2 items');
   }
+  const siteUrl = input.siteUrl ?? new URL(input.url).origin;
+  const listId = `${input.url}#list`;
+  const breadcrumbId = `${input.url}#breadcrumb`;
+  const start = Math.max(1, input.startPosition ?? 1);
   const page: JsonLdNode = {
     '@context': 'https://schema.org',
     '@type': ['CollectionPage', 'WebPage'],
@@ -225,20 +241,24 @@ export function collectionSchema(input: CollectionInput): JsonLdNode[] {
     url: input.url,
     name: input.name,
     description: input.description,
+    isPartOf: { '@id': websiteId(siteUrl) },
+    mainEntity: { '@id': listId },
+    breadcrumb: { '@id': breadcrumbId },
   };
   const list: JsonLdNode = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
+    '@id': listId,
     numberOfItems: Math.max(input.totalItems ?? 0, input.items.length),
     itemListElement: input.items.map((item, i) => ({
       '@type': 'ListItem',
-      position: i + 1,
+      position: start + i,
       url: item.url,
       name: item.name,
       ...(item.description ? { description: item.description } : {}),
     })),
   };
-  return [page, list, breadcrumbSchema(input.crumbs)];
+  return [page, list, breadcrumbSchema(input.crumbs, { id: breadcrumbId })];
 }
 
 export interface FaqInput {

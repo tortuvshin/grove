@@ -22,7 +22,7 @@ const {
   seo,
   contributorsGraphHref,
   showContributionCount,
-} = getContributorsPageModel(siteConfig);
+} = getContributorsPageModel(siteConfig, { path: Astro.url.pathname });
 // Records per `submittedBy`; the ids are what a record page's
 // "Submitted by @login" links to.
 const submitters = getSubmissionsBySubmitter(siteConfig);

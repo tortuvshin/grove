@@ -79,8 +79,8 @@
     {
       "target": "src/components/grove/directory-browse.astro",
       "source": "default/components/grove/directory-browse.astro",
-      "hash": "sha256-76609332e1b34f23b1664fe185121b89bb6921db64e59edb9f29e3eac61c40d4",
-      "bytes": 4230
+      "hash": "sha256-22cb3f6cc32a0332adf753d78c7cace8a989dd7eb75c60efa81c45784e5ccc22",
+      "bytes": 4209
     },
     {
       "target": "src/components/grove/directory-index-client.astro",
@@ -445,8 +445,8 @@
     {
       "target": "src/pages/contributors.astro",
       "source": "default/pages/contributors.astro",
-      "hash": "sha256-06c3300798ef85c1fcc0a2dd9c76de07111656acb22e135017ef1de3e2213c4f",
-      "bytes": 7273
+      "hash": "sha256-ad0e1ffaf0d85956c572f9f53bb59dbdd8f2cf8dc8aff302fa5d884a1c7abc2f",
+      "bytes": 7303
     },
     {
       "target": "src/pages/empty.astro",

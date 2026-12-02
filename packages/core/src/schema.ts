@@ -1051,6 +1051,12 @@ export const groveConfigSchema = z.object({
   contributors: z
     .object({
       showContributionCount: z.boolean().default(true),
+      /**
+       * Site-relative route of the contributors page (e.g. `community/`).
+       * Its canonical URL, breadcrumb and JSON-LD use it. Default
+       * `contributors/`.
+       */
+      path: z.string().min(1).optional(),
     })
     .default({ showContributionCount: true }),
 

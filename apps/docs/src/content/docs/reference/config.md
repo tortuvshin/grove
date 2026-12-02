@@ -408,6 +408,7 @@ suits a weekly sync. See
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `showContributionCount` | `boolean` | `true` | Whether each contributor tile on the contributors page shows its per-user commit/PR count (e.g. "12 contributions"). Set `false` for a quieter card on sites that don't want to surface contributor activity. |
+| `path` | `string` | `"contributors/"` | Site-relative route of the contributors page (e.g. `"community/"`). Its JSON-LD `@id`, URL and breadcrumb use it. Also list it in `seo.staticPaths`. |
 
 This only affects display; it doesn't gate the sync itself — that's
 `integrations.github.contributors`, which controls whether

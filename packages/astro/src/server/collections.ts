@@ -122,14 +122,14 @@ export function getCollectionPageModel(
   const siteName = site?.name ?? '';
   const plural = site?.blueprintConfig?.labelPlural ?? 'items';
   const pageUrl = absoluteUrl(siteUrl, `collections/${collection.slug}/`);
-  // CollectionPage + ItemList + BreadcrumbList. `itemListElement` is
-  // capped at 50 entries to keep the payload bounded; `numberOfItems`
-  // still reports the full list so it matches what the page renders.
+  // CollectionPage + ItemList + BreadcrumbList. The page renders every
+  // entry, so the ItemList names every entry, in the same order.
   const jsonLd = collectionSchema({
     url: pageUrl,
     name: collection.seo?.title ?? collection.title,
     description: collection.seo?.description ?? collection.description,
-    items: result.entries.slice(0, 50).map((entry) => ({
+    siteUrl,
+    items: result.entries.map((entry) => ({
       url: entry.url.startsWith('http') ? entry.url : absoluteUrl(siteUrl, entry.url),
       name: entry.title,
       // The curator's note is what the page shows for a hand-picked

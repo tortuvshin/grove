@@ -156,6 +156,31 @@ describe('JSON-LD schemas', () => {
     });
     expect(nodes).toHaveLength(3);
     expect((nodes[1] as { numberOfItems?: number }).numberOfItems).toBe(2);
+    expect(nodes[0]).toMatchObject({
+      '@id': 'https://example.com/c/#page',
+      isPartOf: { '@id': 'https://example.com/#website' },
+      mainEntity: { '@id': 'https://example.com/c/#list' },
+      breadcrumb: { '@id': 'https://example.com/c/#breadcrumb' },
+    });
+    expect(nodes[1]?.['@id']).toBe('https://example.com/c/#list');
+    expect(nodes[2]?.['@id']).toBe('https://example.com/c/#breadcrumb');
+  });
+
+  it('collectionSchema numbers a later page from its first position', () => {
+    const nodes = collectionSchema({
+      url: 'https://example.com/c/page/2/',
+      name: 'Top, page 2',
+      description: 'x',
+      items: [{ url: 'https://example.com/a/', name: 'A' }],
+      totalItems: 21,
+      startPosition: 21,
+      crumbs: [
+        { url: 'https://example.com/', name: 'Home' },
+        { url: 'https://example.com/c/', name: 'Top' },
+      ],
+    });
+    const list = nodes[1] as { itemListElement: Array<{ position: number }> };
+    expect(list.itemListElement[0]?.position).toBe(21);
   });
 
   it('collectionSchema reports the full list size when items are a capped slice', () => {
