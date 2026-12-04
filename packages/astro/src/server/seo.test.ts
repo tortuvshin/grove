@@ -5,9 +5,28 @@ import {
   ogPath,
   recordSeoDescriptor,
   seoDescription,
+  seoName,
   seoTitle,
   titleCaseFirst,
 } from './seo.js';
+
+describe('seoName', () => {
+  it('strips the site suffix seoTitle adds', () => {
+    expect(seoName(seoTitle('Collections', 'Open Apps'), 'Open Apps')).toBe('Collections');
+    expect(seoName('Notes Apps — Open Apps', 'Open Apps')).toBe('Notes Apps');
+  });
+
+  it('keeps a title that names the site inside the text, or has no suffix', () => {
+    expect(seoName('Python projects on Open Apps', 'Open Apps')).toBe(
+      'Python projects on Open Apps',
+    );
+    expect(seoName('Open Source Notion Alternatives', 'Open Apps')).toBe(
+      'Open Source Notion Alternatives',
+    );
+    expect(seoName('| Open Apps', 'Open Apps')).toBe('| Open Apps');
+    expect(seoName('Collections | Open Apps', '')).toBe('Collections | Open Apps');
+  });
+});
 
 describe('seoTitle', () => {
   it('appends the site name with the pipe separator', () => {

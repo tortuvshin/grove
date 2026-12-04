@@ -7,9 +7,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type {
+  CardDisplayConfig,
+  CardSignal,
   IndexFilters,
   IndexProjectRecord,
   IndexRecord,
+  IndexSort,
   ListingIndexPolicy,
   ProjectRecord,
   ReadingMetrics,
@@ -21,22 +24,32 @@ import {
   activeFilterChips,
   applySort,
   buildFacets,
+  cardSignals,
+  cardUpdatedState,
   collectionSchema,
   configuredFacetDefs,
+  curationLabelDisplay,
   effectivePage,
   effectiveSort,
   extractToc,
   filterRecords,
   filtersFromSearchParams,
+  formatDate,
   formatRelative,
   formatStars,
   getOwnerAndRepoFromRepoUrl,
   getOwnerAvatarUrl,
+  groupLicensesByFamily,
   hasAnyFilter,
   hrefForClearedFilters,
   hrefForFilters,
+  installChannels,
+  isIndexSort,
   itemPageSchema,
+  LICENSE_NOT_DETECTED,
   latestDate,
+  licenseDisplay,
+  licenseSummary,
   NOINDEX_FOLLOW,
   nameInitials,
   ogRecordSubline,
@@ -55,6 +68,7 @@ import {
   totalPages,
   truncateWords,
   websiteId,
+  withRef,
 } from '@grove-dev/core';
 import {
   entityBySlug,
@@ -66,6 +80,8 @@ import {
   items,
   projectBySlug,
   resourceBySlug,
+  siteCardConfig,
+  siteCardNames,
   taxonomyLabel,
 } from './directory.js';
 import {
@@ -74,7 +90,9 @@ import {
   ogPath,
   type PageSeo,
   recordSeoDescriptor,
+  type SeoOverrides,
   seoDescription,
+  seoName,
   seoTitle,
   titleCaseFirst,
 } from './seo.js';
@@ -83,6 +101,8 @@ export interface SiteIndexPolicy {
   recordIndexPolicy?: string;
   collectionIndexPolicy?: string;
   taxonomyIndexPolicy?: string;
+  /** `seo.taxonomyMinCount`: fewest records an indexable term needs. */
+  taxonomyMinCount?: number;
 }
 
 /**
@@ -111,6 +131,20 @@ export interface DirectorySiteConfig {
   nav?: Array<{ label: string; href: string }>;
   browse?: {
     facets?: string[];
+    /** `browse.defaultSort`: the order when the URL names none. */
+    defaultSort?: string;
+  };
+  /**
+   * `card` from `grove.config.ts` — listing-card display. Plain strings:
+   * `site-config.json` is a JSON import; cards read the validated copy
+   * (`siteCardConfig`).
+   */
+  card?: {
+    signals?: readonly string[];
+    updated?: string;
+    staleAfterDays?: number;
+    maxPlatforms?: number;
+    ownerAvatar?: boolean;
   };
   analytics?: {
     googleAnalyticsId?: string;
@@ -144,13 +178,27 @@ export interface DirectorySiteConfig {
     stacks?: Array<TaxonomyTermCopy>;
     platforms?: Array<{ id: string; name: string }>;
     topics?: Array<{ id: string; name: string }>;
-    licenses?: Array<TaxonomyTermCopy>;
+    /** `url` is the license text (e.g. its SPDX page), used in JSON-LD. */
+    licenses?: Array<TaxonomyTermCopy & { url?: string }>;
     distributionChannels?: Array<{ id: string; name: string }>;
   };
   contributors?: {
     showContributionCount?: boolean;
     /** Site-relative route of the contributors page (`contributors.path`). */
     path?: string;
+  };
+  /** BCP-47 tag (`site.locale`): the record page formats its dates with it. */
+  locale?: string;
+  /** `outbound` from `grove.config.ts`, `ref` already resolved. */
+  outbound?: { ref?: string | false; skipHosts?: string[] };
+  /** `recordPage` from `grove.config.ts` — record page copy and behavior. */
+  recordPage?: {
+    curationLabels?: Record<string, string | boolean>;
+    unreviewed?: { label?: string; href?: string; notesTitle?: string };
+    reviewedNotesTitle?: string;
+    headerCaveats?: number;
+    install?: { preferLocal?: boolean };
+    softwareApplication?: boolean;
   };
   stats?: {
     originalRepo?: string;
@@ -178,6 +226,15 @@ export interface DirectoryContributor {
  *  build-data's own default so both stay aligned. */
 function siteUrlOf(site?: DirectorySiteConfig): string {
   return (site?.siteUrl ?? site?.url ?? 'https://example.com').replace(/\/$/, '');
+}
+
+/**
+ * `browse.defaultSort`, validated. `undefined` keeps core's built-in
+ * default, so a site without the option renders exactly as before.
+ */
+export function siteDefaultSort(site?: DirectorySiteConfig): IndexSort | undefined {
+  const value = site?.browse?.defaultSort;
+  return isIndexSort(value) ? value : undefined;
 }
 
 /** ItemList entries for listing cards, in the order they render. */
@@ -363,13 +420,21 @@ const TAXONOMY_KIND_FOR_DIMENSION = {
  * @param options.page Route-supplied page number. The browse route is
  * prerendered per page (`/projects/`, `/projects/2/`), so the page comes
  * from the path, not from a query string the build can never see.
+ * @param options.title Full `<title>` for page 1, used verbatim; pages
+ * 2..n add ", page N" to it. The JSON-LD name follows it.
+ * @param options.description Meta description for page 1 (pages 2..n
+ * keep their page-aware default). The JSON-LD description follows it.
  */
 export function getDirectoryIndexModel(
   searchParams: URLSearchParams,
   site?: DirectorySiteConfig,
-  options: { page?: number } = {},
+  options: { page?: number } & SeoOverrides = {},
 ) {
-  const filters = filtersFromSearchParams(searchParams);
+  // `browse.defaultSort` decides the unqualified order — of the cards,
+  // of the ItemList JSON-LD, and of every URL that leaves it out.
+  const defaultSort = siteDefaultSort(site);
+  const sortDefaults = { defaultSort };
+  const filters = filtersFromSearchParams(searchParams, sortDefaults);
   // Taxonomy YAML owns option order: the generated arrays preserve
   // file/`order:` position, so their id sequence IS the display order.
   const taxonomyOrder = {
@@ -413,7 +478,7 @@ export function getDirectoryIndexModel(
   const plural = site?.blueprintConfig?.labelPlural ?? itemLabelPlural();
   // Placeholder names only the ENABLED dimensions, in config order.
   const searchPlaceholder = `Search ${plural}, ${defs.map((def) => def.dimension).join(', ')}...`;
-  const sort = effectiveSort(filters);
+  const sort = effectiveSort(filters, defaultSort);
   const sorted = applySort(filterRecords(items, filters), sort);
   const pageCount = totalPages(sorted.length);
   const page = Math.min(Math.max(1, options.page ?? effectivePage(filters)), pageCount);
@@ -429,30 +494,42 @@ export function getDirectoryIndexModel(
   const pagePath = pagePathHref(pathPrefix, page);
   const pageUrl = absoluteUrl(siteUrl, pagePath);
   const listUrl = absoluteUrl(siteUrl, `${pathPrefix}/`);
+  // The count tells a search result what the page holds; "Browse Apps"
+  // alone says nothing a snippet can use. `options.title` replaces it.
+  // Pages 2..n add ", page N" to the name so no two pages of the list
+  // share a title; the site suffix stays as page 1 has it.
+  const baseTitle =
+    options.title?.trim() || seoTitle(`Browse ${items.length} ${pluralTitle}`, siteName);
+  const baseName = seoName(baseTitle, siteName);
+  const titleSuffix = baseTitle.slice(baseName.length);
+  const pageName = page > 1 ? `${baseName}, page ${page}` : baseName;
+  const pageTitle =
+    page > 1 && `${pageName}${titleSuffix}`.length > 65 ? pageName : `${pageName}${titleSuffix}`;
+  // Build the page-aware description BEFORE seoDescription truncates,
+  // so the page suffix fits inside the 160-char cap rather than pushing
+  // the sentence over and getting clipped mid-word. Page N is the
+  // unfiltered list in default order — only page 1's search box and
+  // filters narrow it, so only page 1 mentions them (and only page 1
+  // takes `options.description`, which would otherwise repeat).
+  const pageDescription = seoDescription(
+    page > 1 ? undefined : options.description,
+    page > 1
+      ? `Page ${page} of ${pageCount} in the full list of ${items.length} ${plural} on ${where}, with each one's stack, platforms and license.`
+      : `Every open-source ${singular} on ${where} in one list: search and filter by category, stack, platform and license.`,
+  );
   const seo: PageSeo = {
-    // The count tells a search result what the page holds; "Browse
-    // Apps" alone says nothing a snippet can use.
-    title: seoTitle(`Browse ${items.length} ${pluralTitle}`, siteName),
-    // Build the page-aware description BEFORE seoDescription truncates,
-    // so the page suffix fits inside the 160-char cap rather than
-    // pushing the sentence over and getting clipped mid-word. Page N is
-    // the unfiltered list in default order — only page 1's search box
-    // and filters narrow it, so only page 1 mentions them.
-    description: seoDescription(
-      undefined,
-      page > 1
-        ? `Page ${page} of ${pageCount} in the full list of ${items.length} ${plural} on ${where}, with each one's stack, platforms and licence.`
-        : `Every open-source ${singular} on ${where} in one list: search and filter by category, stack, platform and licence.`,
-    ),
+    title: pageTitle,
+    description: pageDescription,
     image: ogPath('default'),
     // Every page of the list — `/{slug}/` and `/{slug}/page/N/` — is a
     // CollectionPage whose ItemList holds its own cards; positions run on
-    // from the previous page and `numberOfItems` is the whole list.
+    // from the previous page and `numberOfItems` is the whole list. Its
+    // name and description are the page's title and meta description.
     jsonLd: [
       ...collectionSchema({
         url: pageUrl,
-        name: page > 1 ? `Browse ${pluralTitle}, page ${page}` : `Browse ${pluralTitle}`,
-        description: `All ${plural} on ${siteName || 'this site'}.`,
+        name: pageName,
+        description: pageDescription,
         items: listItems,
         totalItems: sorted.length,
         startPosition: (page - 1) * PAGE_SIZE + 1,
@@ -498,10 +575,12 @@ export function getDirectoryIndexModel(
      */
     hrefForResultPage: (target: number) =>
       hasAnyFilter(filters) || filters.sort
-        ? hrefForFilters({ ...filters, page: target }, pathPrefix)
+        ? hrefForFilters({ ...filters, page: target }, pathPrefix, sortDefaults)
         : pagePathHref(pathPrefix, target),
-    clearFiltersHref: hrefForClearedFilters(filters, pathPrefix),
-    chips: activeFilterChips(filters, { taxonomy: site?.taxonomy, pathPrefix }),
+    clearFiltersHref: hrefForClearedFilters(filters, pathPrefix, sortDefaults),
+    chips: activeFilterChips(filters, { taxonomy: site?.taxonomy, pathPrefix, defaultSort }),
+    /** `browse.defaultSort` (validated), for the sort select and client. */
+    defaultSort: effectiveSort({}, defaultSort),
     clientItemsJson: JSON.stringify(items).replace(/</g, '\\u003c'),
   };
 }
@@ -542,7 +621,7 @@ export function getSubmissionsBySubmitter(
  */
 export function getContributorsPageModel(
   site: DirectorySiteConfig,
-  options: { path?: string } = {},
+  options: { path?: string } & SeoOverrides = {},
 ) {
   const contributors = loadDirectoryContributors();
   const routePath = `${(options.path ?? site.contributors?.path ?? 'contributors/')
@@ -561,9 +640,10 @@ export function getContributorsPageModel(
   const repo = site.repoUrl?.replace(/\/$/, '');
   const siteUrl = siteUrlOf(site);
   const pageUrl = absoluteUrl(siteUrl, routePath);
-  const title = seoTitle(`Contributors to ${site.name}`, site.name);
+  const title = options.title?.trim() || seoTitle(`Contributors to ${site.name}`, site.name);
+  const name = seoName(title, site.name);
   const description = seoDescription(
-    undefined,
+    options.description,
     sorted.length > 0
       ? `${sorted.length} people maintain ${site.name} — every entry is a file in a public repository, and these are the contributors behind it.`
       : `The people behind ${site.name} — every entry is a file in a public repository, maintained through code, curation, and review.`,
@@ -578,7 +658,7 @@ export function getContributorsPageModel(
         '@type': ['CollectionPage', 'WebPage'],
         '@id': `${pageUrl}#page`,
         url: pageUrl,
-        name: title,
+        name,
         description,
         isPartOf: { '@id': websiteId(siteUrl) },
         mainEntity: { '@id': `${pageUrl}#list` },
@@ -615,6 +695,8 @@ export function getContributorsPageModel(
     contributors: sorted,
     total: sorted.length,
     title,
+    /** The page's name without the site suffix: the H1 and JSON-LD name. */
+    name,
     description,
     seo,
     contributorsGraphHref: repo ? `${repo}/graphs/contributors` : null,
@@ -625,7 +707,7 @@ export function getContributorsPageModel(
   };
 }
 
-export function getSubmissionPageModel(site: DirectorySiteConfig) {
+export function getSubmissionPageModel(site: DirectorySiteConfig, overrides: SeoOverrides = {}) {
   const singular = site.blueprintConfig?.labelSingular ?? itemLabel();
   const enabled = new Set(enabledFacetDefs(site).map((def) => def.dimension));
   const values = (key: 'category' | 'stack') =>
@@ -648,17 +730,24 @@ export function getSubmissionPageModel(site: DirectorySiteConfig) {
     })
     .filter((value): value is string => Boolean(value));
 
-  const title = seoTitle(`Submit ${singular}`, site.name);
+  const title = overrides.title?.trim() || seoTitle(`Submit ${singular}`, site.name);
   const description = seoDescription(
-    undefined,
+    overrides.description,
     `Submit a new ${singular} to ${site.name}. Every listing is a file in a public repository — open a pull request and it ships everywhere at once.`,
   );
   return {
     singular,
     title,
     description,
-    // Thin form wrapper — kept out of the index, so no OG/JSON-LD.
-    seo: { title, description, noindex: true } satisfies PageSeo,
+    // Thin form wrapper — kept out of the index (its links still
+    // followed), so no JSON-LD. A shared link still gets the PNG card.
+    seo: {
+      title,
+      description,
+      image: ogPath('default'),
+      noindex: true,
+      robots: NOINDEX_FOLLOW,
+    } satisfies PageSeo,
     repoUrl: site.repoUrl ?? 'https://github.com/tortuvshin/grove',
     copy: site.submission ?? {},
     fields: {
@@ -753,15 +842,17 @@ export function getRecordDetailModel(
   const firstCommitYear = github?.created_at
     ? new Date(String(github.created_at)).getUTCFullYear()
     : null;
-  const lastFetchedLabel = github?.updated_at
-    ? new Date(String(github.updated_at)).toLocaleDateString()
-    : null;
-  const reviewedAtLabel = record.curation?.reviewedAt
-    ? new Date(String(record.curation.reviewedAt)).toLocaleDateString()
-    : null;
-  const addedAtLabel = record.addedAt
-    ? new Date(String(record.addedAt)).toLocaleDateString()
-    : null;
+  // One date format for the whole page: `site.locale`, read in UTC, so
+  // the build machine's locale and time zone never change a label.
+  const locale = site.locale || 'en-US';
+  const dateLabel = (value: unknown): string | null => {
+    if (!value) return null;
+    const label = formatDate(String(value), locale);
+    return label === '—' ? null : label;
+  };
+  const lastFetchedLabel = dateLabel(github?.updated_at);
+  const reviewedAtLabel = dateLabel(record.curation?.reviewedAt);
+  const addedAtLabel = dateLabel(record.addedAt);
   // The page's own dates — the same ones the sitemap and JSON-LD state.
   const dates = pageDates(record);
   // "Updated <date>" only when a content change is newer than both the
@@ -771,7 +862,7 @@ export function getRecordDetailModel(
     dates.modified && (!reviewedOrAdded || Date.parse(dates.modified) > Date.parse(reviewedOrAdded))
       ? dates.modified
       : null;
-  const updatedAtLabel = updatedAt ? new Date(updatedAt).toLocaleDateString() : null;
+  const updatedAtLabel = dateLabel(updatedAt);
   const isArchived = !!github?.archived;
   const isDisabled = !!github?.disabled;
   const ownerRepo = repoUrl ? getOwnerAndRepoFromRepoUrl(repoUrl) : null;
@@ -808,6 +899,26 @@ export function getRecordDetailModel(
   const healthLabel = healthStatus ? statusDisplay(healthStatus) : null;
   const tags = record.tags ?? [];
   const tocBody = readContentFile(typeof record.content === 'string' ? record.content : '');
+  const recordPage = site.recordPage ?? {};
+  // The record's own license ids (taxonomy ids such as `mpl-2.0`) win
+  // over GitHub's detection, which sees only one license file.
+  // Short form for the fact line: the SPDX id from the term's SPDX page
+  // (`…/licenses/MPL-2.0.html` → "MPL-2.0"), else the term's name.
+  const licenseTerms = (proj?.licenses ?? []).map((id) => {
+    const term = site.taxonomy?.licenses?.find((entry) => entry.id === id);
+    const spdx = term?.url?.match(/spdx\.org\/licenses\/([^/]+?)\.html$/)?.[1];
+    return { id, name: spdx ?? term?.name ?? taxonomyLabel('licenses', id), url: term?.url };
+  });
+  const licenseNames =
+    licenseTerms.length > 0
+      ? licenseTerms.map((term) => term.name)
+      : licenseSpdx
+        ? [licenseDisplay(licenseSpdx)]
+        : [];
+  const license = licenseSummary({
+    names: licenseNames.filter((n) => n && n !== LICENSE_NOT_DETECTED),
+    model: proj?.licenseModel,
+  });
 
   const siteUrl = siteUrlOf(site);
   const pageUrl = absoluteUrl(siteUrl, `${routeSlug}/${recordSlug}/`);
@@ -827,10 +938,23 @@ export function getRecordDetailModel(
       description,
       ...(repoUrl ? { repoUrl } : {}),
       ...(homepageUrl ? { homepageUrl } : {}),
+      // GitHub's SPDX id; without one, the record's own first license.
       license: licenseSpdx,
+      licenseUrl: licenseTerms.find((term) => term.url)?.url ?? null,
       programmingLanguage: language,
       dateCreated,
       dateModified: pushedAt ? String(pushedAt) : null,
+      // `recordPage.softwareApplication`: the app the code builds, from
+      // the record's platforms and category only.
+      ...(recordPage.softwareApplication
+        ? {
+            targetProduct: {
+              name,
+              operatingSystem: platforms.map((p) => taxonomyLabel('platforms', p)),
+              ...(categoryLabel ? { applicationCategory: categoryLabel } : {}),
+            },
+          }
+        : {}),
       ...(owner?.login && ownerRepo?.owner === owner.login
         ? {
             owner: {
@@ -840,7 +964,8 @@ export function getRecordDetailModel(
             },
           }
         : {}),
-      keywords: record.tags ?? [],
+      // Topic names, not slugs.
+      keywords: (record.tags ?? []).map((t) => taxonomyLabel('topics', t)),
     });
   } else if (record.kind === 'resource') {
     const schemaTypes: Record<string, string> = {
@@ -940,6 +1065,111 @@ export function getRecordDetailModel(
     ...(indexable ? {} : { noindex: true, robots: NOINDEX_FOLLOW }),
   };
 
+  // ── Record page: status, verdict, facts, install ──────────────────
+  const activityBadge = computeActivityBadge({ pushedAt, monthlyCommits, isArchived, isDisabled });
+  const rawLabelIds: string[] = record.curation?.labels ?? [];
+  const curationLabels = curationLabelDisplay(rawLabelIds, {
+    names: recordPage.curationLabels,
+    archived: isArchived || isDisabled,
+    // "Low activity" or "Stale": a hot label would contradict the pill.
+    stale: activityBadge?.tone === 'low',
+  });
+  const reviewed = record.curation?.reviewed === true;
+  const review = reviewed
+    ? { reviewed: true as const }
+    : {
+        reviewed: false as const,
+        label: recordPage.unreviewed?.label ?? 'Listed, not yet reviewed',
+        ...(recordPage.unreviewed?.href ? { href: recordPage.unreviewed.href } : {}),
+      };
+  const bestForAll = proj?.bestFor ?? [];
+  const whyListedAll = proj?.whyListed ?? [];
+  const caveatsAll = proj?.caveats ?? [];
+  const headerCaveats = Math.max(0, recordPage.headerCaveats ?? 1);
+  // Header shows the lead of each list; the notes block shows the rest,
+  // so no line appears twice on the page.
+  const verdict = {
+    bestFor: bestForAll.slice(0, 2),
+    whyListed: whyListedAll.slice(0, 1),
+    caveats: caveatsAll.slice(0, headerCaveats),
+    /** Caveats left for the notes block — the "and N more" count. */
+    moreCaveats: Math.max(0, caveatsAll.length - headerCaveats),
+  };
+  const notes = {
+    title: reviewed
+      ? (recordPage.reviewedNotesTitle ?? 'Editorial summary')
+      : (recordPage.unreviewed?.notesTitle ?? 'Listing notes'),
+    bestFor: bestForAll.slice(verdict.bestFor.length),
+    whyListed: whyListedAll.slice(verdict.whyListed.length),
+    caveats: caveatsAll.slice(verdict.caveats.length),
+  };
+  type ReleaseInfo = { html_url?: string; tag_name?: string; name?: string; published_at?: string };
+  const releases = (github?.releases as ReleaseInfo[] | undefined) ?? [];
+  const release = releases[0];
+  const latestRelease = release
+    ? {
+        tag: release.tag_name ?? release.name ?? '',
+        url: release.html_url ?? (repoUrl ? `${repoUrl.replace(/\/$/, '')}/releases` : ''),
+        ...(release.published_at
+          ? { publishedAt: release.published_at, publishedLabel: dateLabel(release.published_at) }
+          : {}),
+      }
+    : null;
+  const facts: Array<{
+    key: 'stars' | 'last-commit' | 'release' | 'license' | 'first-commit';
+    label: string;
+    value: string;
+    qualifier?: string;
+    href?: string;
+    datetime?: string;
+    title?: string;
+  }> = [];
+  if (stars > 0) facts.push({ key: 'stars', label: 'Stars', value: formatStars(stars) });
+  if (pushedAt) {
+    facts.push({
+      key: 'last-commit',
+      label: 'Last commit',
+      value: formatRelative(pushedAt),
+      datetime: String(pushedAt),
+      title: dateLabel(pushedAt) ?? '',
+    });
+  }
+  if (latestRelease?.tag) {
+    facts.push({
+      key: 'release',
+      label: 'Latest release',
+      value: latestRelease.tag,
+      ...(latestRelease.url ? { href: latestRelease.url } : {}),
+      ...(latestRelease.publishedLabel ? { qualifier: latestRelease.publishedLabel } : {}),
+      ...(latestRelease.publishedAt ? { datetime: latestRelease.publishedAt } : {}),
+    });
+  }
+  if (license) {
+    facts.push({
+      key: 'license',
+      label: 'License',
+      value: license.label,
+      ...(license.qualifier ? { qualifier: license.qualifier } : {}),
+      ...(license.all.length > 1 ? { title: license.all.join(', ') } : {}),
+    });
+  }
+  if (firstCommitYear) {
+    facts.push({
+      key: 'first-commit',
+      label: 'First commit',
+      value: String(firstCommitYear),
+      datetime: String(github?.created_at),
+    });
+  }
+  const install = installChannels(proj?.distribution?.channels, {
+    repoUrl,
+    preferLocal: recordPage.install?.preferLocal ?? true,
+    labelFor: (type) => taxonomyLabel('distributionChannels', type),
+  }).map((channel) => ({
+    ...channel,
+    url: withRef(channel.url, { ref: site.outbound?.ref, skipHosts: site.outbound?.skipHosts }),
+  }));
+
   return {
     slug: routeSlug,
     record,
@@ -986,7 +1216,9 @@ export function getRecordDetailModel(
     caveats: proj?.caveats ?? [],
     distribution: proj?.distribution?.channels ?? [],
     scores,
-    curationLabels: record.curation?.labels ?? [],
+    /** Display copy (`recordPage.curationLabels`); "Trending" is dropped
+     *  on an archived or quiet repository. */
+    curationLabels,
     tags,
     healthLabel,
     // Top-level `category` so the package's RecordHeader / RecordSidebar
@@ -1017,12 +1249,7 @@ export function getRecordDetailModel(
     // ── Sidebar-shape fields ────────────────────────────────
     // Read once at model-build time so pages don't repeat the
     // "is there data for this card?" logic.
-    activityBadge: computeActivityBadge({
-      pushedAt,
-      monthlyCommits,
-      isArchived,
-      isDisabled,
-    }),
+    activityBadge,
     sidebar: computeSidebarVisibility({
       language,
       licenseSpdx,
@@ -1050,6 +1277,25 @@ export function getRecordDetailModel(
     toc: tocBody ? extractToc(tocBody.body, { maxDepth: 3 }) : [],
     readingMetrics: tocBody ? readingMetrics(tocBody.body) : { wordCount: 0, minutes: 1 },
     jsonLd,
+    // ── Record page: status, verdict, facts, install ─────────
+    /** Raw `curation.labels` ids; `curationLabels` is their display copy. */
+    curationLabelIds: rawLabelIds,
+    /** Whether a person reviewed the record, and the note shown when not. */
+    review,
+    /** Header verdict: the first notes, with the rest in `notes`. */
+    verdict,
+    /** The notes block below the header: what the verdict did not show. */
+    notes,
+    /** License as one fact, with an open-core / multi-license qualifier. */
+    license,
+    /** Latest GitHub release, when the sync recorded one. */
+    latestRelease,
+    /** At-a-glance facts for the header strip, in display order. */
+    facts,
+    /** Verified install channels, best first; `install[0]` is the main button. */
+    install,
+    /** "From the project's description" — the source of `sourceDescription`. */
+    sourceDescriptionLabel: "From the project's description",
   };
 }
 
@@ -1102,28 +1348,31 @@ function recordFallbackSentence(input: {
  * Returns `null` when neither GitHub push nor monthly commits are
  * present (e.g. an un-synced record), so the badge simply doesn't
  * render.
+ *
+ * `pulse` is true only for "Very active" and "Active": a live dot on a
+ * quiet or archived repository would claim activity it does not have.
  */
 export function computeActivityBadge(input: {
   pushedAt: string | null;
   monthlyCommits: Array<{ month: string; commits: number }>;
   isArchived: boolean;
   isDisabled: boolean;
-}): { label: string; tone: 'fresh' | 'ok' | 'low' | 'dead' } | null {
+}): { label: string; tone: 'fresh' | 'ok' | 'low' | 'dead'; pulse: boolean } | null {
   if (input.isArchived || input.isDisabled) {
-    return { label: 'Archived', tone: 'dead' };
+    return { label: 'Archived', tone: 'dead', pulse: false };
   }
   const recentCommits = (input.monthlyCommits ?? [])
     .slice(-3)
     .reduce((sum, c) => sum + (c.commits ?? 0), 0);
-  if (recentCommits >= 50) return { label: 'Very active', tone: 'fresh' };
-  if (recentCommits >= 10) return { label: 'Active', tone: 'ok' };
-  if (recentCommits > 0) return { label: 'Maintained', tone: 'ok' };
+  if (recentCommits >= 50) return { label: 'Very active', tone: 'fresh', pulse: true };
+  if (recentCommits >= 10) return { label: 'Active', tone: 'ok', pulse: true };
+  if (recentCommits > 0) return { label: 'Maintained', tone: 'ok', pulse: false };
   if (input.pushedAt) {
     const days = (Date.now() - new Date(input.pushedAt).getTime()) / 86_400_000;
-    if (days < 30) return { label: 'Active', tone: 'ok' };
-    if (days < 180) return { label: 'Maintained', tone: 'ok' };
-    if (days < 365) return { label: 'Low activity', tone: 'low' };
-    return { label: 'Stale', tone: 'low' };
+    if (days < 30) return { label: 'Active', tone: 'ok', pulse: true };
+    if (days < 180) return { label: 'Maintained', tone: 'ok', pulse: false };
+    if (days < 365) return { label: 'Low activity', tone: 'low', pulse: false };
+    return { label: 'Stale', tone: 'low', pulse: false };
   }
   return null;
 }
@@ -1213,6 +1462,13 @@ export function getTaxonomyPageModel(
   id: string,
   displayName: string,
   site: DirectorySiteConfig,
+  overrides: SeoOverrides = {},
+  /**
+   * `indexCrumb`: the trail runs Home › {Kind} › term. Default `true`
+   * for categories and stacks; for licenses only when the site renders
+   * the `/licenses/` index (the registry page passes `true`).
+   */
+  options: { indexCrumb?: boolean } = {},
 ) {
   const plural = site.blueprintConfig?.labelPlural ?? itemLabelPlural();
   const filters: IndexFilters =
@@ -1221,8 +1477,12 @@ export function getTaxonomyPageModel(
       : kind === 'stacks'
         ? { stacks: [id] }
         : { licenses: [id] };
-  // In the order the page renders its cards (the directory's default sort).
-  const records = applySort(filterRecords(items, filters), effectiveSort(filters));
+  // In the order the page renders its cards: `browse.defaultSort`, the
+  // same order the page's ItemList JSON-LD lists them in.
+  const records = applySort(
+    filterRecords(items, filters),
+    effectiveSort(filters, siteDefaultSort(site)),
+  );
   const count = records.length;
   const siteUrl = siteUrlOf(site);
   const routeSlug = site.blueprintConfig?.routeSlug ?? 'projects';
@@ -1241,20 +1501,25 @@ export function getTaxonomyPageModel(
       : kind === 'stacks'
         ? `${titleCaseFirst(plural)} built with ${displayName} on ${site.name}`
         : `${licenseLabel}-licensed ${plural} on ${site.name}`;
+  // "1 curated … apps" reads as a template; count the noun.
+  const noun = count === 1 ? (site.blueprintConfig?.labelSingular ?? itemLabel()) : plural;
   const description = seoDescription(
-    site.taxonomy?.[kind]?.find((t) => t.id === id)?.description,
+    overrides.description?.trim() || site.taxonomy?.[kind]?.find((t) => t.id === id)?.description,
     kind === 'categories'
-      ? `${count} curated open-source ${plural} in the ${displayName} category on ${site.name}. Compare stars, activity, and licenses.`
+      ? `${count} curated open-source ${noun} in the ${displayName} category on ${site.name}. Compare stars, activity, and licenses.`
       : kind === 'stacks'
-        ? `${count} curated open-source ${plural} built with ${displayName}, listed on ${site.name} with stars, activity, and license data.`
-        : `${count} open-source ${plural} under the ${licenseLabel} license on ${site.name}.`,
+        ? `${count} curated open-source ${noun} built with ${displayName}, listed on ${site.name} with stars, activity, and license data.`
+        : `${count} open-source ${noun} under the ${licenseLabel} license on ${site.name}.`,
   );
 
   const crumbs: Array<{ path: string; name: string }> = [
     { path: '', name: 'Home' },
-    // Licenses have no index page in the scaffold, so their trail
-    // goes straight from Home to the license itself.
-    ...(kind === 'licenses' ? [] : [{ path: `${kind}/`, name: titleCaseFirst(kind) }]),
+    // A site scaffolded before the `/licenses/` index existed has no
+    // page there, so by default a license trail goes straight from
+    // Home to the license itself.
+    ...((options.indexCrumb ?? kind !== 'licenses')
+      ? [{ path: `${kind}/`, name: titleCaseFirst(kind) }]
+      : []),
     { path: pagePath, name: displayName },
   ];
   // A taxonomy page renders every card in its scope, unpaginated.
@@ -1266,21 +1531,26 @@ export function getTaxonomyPageModel(
   const excludedByPolicy =
     count > 0 &&
     !taxonomyTermIndexable(
-      { count, description: term?.description },
+      { count, description: term?.description, minCount: site.seo?.taxonomyMinCount },
       site.seo?.taxonomyIndexPolicy as ListingIndexPolicy | undefined,
     );
+  // `main` already names the site, so seoTitle appends nothing — it
+  // still runs for the length/whitespace normalization. An override is
+  // the full title, verbatim.
+  const title =
+    overrides.title?.trim() ||
+    seoTitle(term?.seoTitle?.trim() || term?.heading?.trim() || main, site.name);
   const seo: PageSeo = {
     ...(excludedByPolicy ? { noindex: true, robots: NOINDEX_FOLLOW } : {}),
-    // `main` already names the site, so seoTitle appends nothing —
-    // it still runs for the length/whitespace normalization.
-    title: seoTitle(term?.seoTitle?.trim() || term?.heading?.trim() || main, site.name),
+    title,
     description,
     image: ogPath(kind === 'categories' ? 'category' : kind === 'stacks' ? 'stack' : 'license', id),
     imageAlt: `${displayName} — ${site.name}`,
     jsonLd: [
       ...collectionSchema({
         url: absoluteUrl(siteUrl, pagePath),
-        name: main,
+        // One name for the page: the title without the site suffix.
+        name: seoName(title, site.name),
         description,
         items: listItems,
         siteUrl,
@@ -1304,15 +1574,25 @@ export function getTaxonomyPageModel(
     records,
     count,
     seo,
+    /**
+     * The visible breadcrumb: the same trail, in the same order and
+     * with the same names, as the page's BreadcrumbList JSON-LD. Paths
+     * are site-relative (`/categories/`); the last one is the page.
+     */
+    breadcrumbs: crumbs.map((c) => ({ href: `/${c.path}`, name: c.name })),
   };
 }
 
 /**
  * SEO block for the `/categories/` and `/stacks/` index pages.
+ * `overrides.title` is the full `<title>`, verbatim; the JSON-LD name is
+ * the title without the site suffix and its description the meta
+ * description, so the page carries one name.
  */
 export function getTaxonomyIndexSeo(
   kind: 'categories' | 'stacks',
   site: DirectorySiteConfig,
+  overrides: SeoOverrides = {},
 ): PageSeo {
   const plural = site.blueprintConfig?.labelPlural ?? itemLabelPlural();
   const { categories, stacks } = countTaxonomies();
@@ -1322,12 +1602,14 @@ export function getTaxonomyIndexSeo(
     .map((entry) => entry.name)
     .join(', ');
   const siteUrl = siteUrlOf(site);
-  const title = seoTitle(
-    `${titleCaseFirst(plural)} by ${kind === 'categories' ? 'Category' : 'Stack'}`,
-    site.name,
-  );
+  const title =
+    overrides.title?.trim() ||
+    seoTitle(
+      `${titleCaseFirst(plural)} by ${kind === 'categories' ? 'Category' : 'Stack'}`,
+      site.name,
+    );
   const description = seoDescription(
-    undefined,
+    overrides.description,
     kind === 'categories'
       ? `Browse all ${entries.length} categories of ${plural} on ${site.name}${sample ? ` — from ${sample} and more` : ''}.`
       : `Browse ${plural} on ${site.name} by technology stack — ${entries.length} stacks${sample ? ` including ${sample}` : ''}.`,
@@ -1339,7 +1621,7 @@ export function getTaxonomyIndexSeo(
     jsonLd: [
       ...collectionSchema({
         url: absoluteUrl(siteUrl, `${kind}/`),
-        name: title,
+        name: seoName(title, site.name),
         description,
         items: entries.map((entry) => ({
           url: absoluteUrl(siteUrl, `${kind}/${entry.slug}/`),
@@ -1355,13 +1637,84 @@ export function getTaxonomyIndexSeo(
 }
 
 /**
- * SEO block for the static About page.
+ * View-model for the `/licenses/` index: every license some visible
+ * record uses, grouped by family (permissive, copyleft, network
+ * copyleft, other) from its SPDX id, most-used first inside a group.
+ * Only terms with a detail page (count > 0) are listed, so every link
+ * resolves. `overrides` work as on `getTaxonomyIndexSeo`.
  */
-export function getAboutPageSeo(site: DirectorySiteConfig): PageSeo {
+export function getLicenseIndexModel(site: DirectorySiteConfig, overrides: SeoOverrides = {}) {
+  const plural = site.blueprintConfig?.labelPlural ?? itemLabelPlural();
+  const terms = (site.taxonomy?.licenses ?? [])
+    .map((term) => ({
+      id: term.id,
+      name: term.name,
+      count: (term as { count?: number }).count ?? 0,
+      description: term.description?.trim() || undefined,
+      href: `/licenses/${term.id}/`,
+    }))
+    .filter((term) => term.count > 0)
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  const groups = groupLicensesByFamily(terms);
   const siteUrl = siteUrlOf(site);
-  const title = seoTitle(`About ${site.name}`, site.name);
+  const title =
+    overrides.title?.trim() || seoTitle(`${titleCaseFirst(plural)} by License`, site.name);
   const description = seoDescription(
-    undefined,
+    overrides.description,
+    `Browse ${plural} on ${site.name} by license — ${terms.length} ${
+      terms.length === 1 ? 'license' : 'licenses'
+    }, grouped into ${groups.map((group) => group.label.toLowerCase()).join(', ')}.`,
+  );
+  const crumbs = [
+    { href: '/', name: 'Home' },
+    { href: '/licenses/', name: 'Licenses' },
+  ];
+  const seo: PageSeo = {
+    title,
+    description,
+    image: ogPath('default'),
+    ...(terms.length === 0 ? { noindex: true, robots: NOINDEX_FOLLOW } : {}),
+    jsonLd:
+      terms.length === 0
+        ? []
+        : [
+            ...collectionSchema({
+              url: absoluteUrl(siteUrl, 'licenses/'),
+              name: seoName(title, site.name),
+              description,
+              // In the order the page lists them: by family, then count.
+              items: groups.flatMap((group) =>
+                group.terms.map((term) => ({
+                  url: absoluteUrl(siteUrl, `licenses/${term.id}/`),
+                  name: term.name,
+                })),
+              ),
+              crumbs: crumbs.map((c) => ({
+                url: c.href === '/' ? `${siteUrl}/` : absoluteUrl(siteUrl, c.href.slice(1)),
+                name: c.name,
+              })),
+            }),
+          ],
+  };
+  return {
+    /** The visible H1: the title without the site suffix. */
+    heading: seoName(title, site.name),
+    groups,
+    total: terms.length,
+    breadcrumbs: crumbs,
+    seo,
+  };
+}
+
+/**
+ * SEO block for the static About page. `overrides` work as on the
+ * other page models: the title verbatim, the JSON-LD following both.
+ */
+export function getAboutPageSeo(site: DirectorySiteConfig, overrides: SeoOverrides = {}): PageSeo {
+  const siteUrl = siteUrlOf(site);
+  const title = overrides.title?.trim() || seoTitle(`About ${site.name}`, site.name);
+  const description = seoDescription(
+    overrides.description,
     `About ${site.name}: ${site.tagline ?? site.description ?? 'a file-first knowledge site.'}`,
   );
   return {
@@ -1374,7 +1727,7 @@ export function getAboutPageSeo(site: DirectorySiteConfig): PageSeo {
         '@type': ['AboutPage', 'WebPage'],
         '@id': `${absoluteUrl(siteUrl, 'about/')}#page`,
         url: absoluteUrl(siteUrl, 'about/'),
-        name: title,
+        name: seoName(title, site.name),
         description,
       },
       breadcrumbs(siteUrl, [
@@ -1420,6 +1773,25 @@ export interface ProjectCardModel {
   /** `stackIds.length - visibleStacks.length`. */
   stackOverflow: number;
   hasStacks: boolean;
+  /**
+   * The `card.signals` row (license, platforms, reviewed, replaces), in
+   * render order. Empty unless the site turns signals on. Optional so
+   * hand-built models (adapters written before signals) still type-check.
+   */
+  signals?: CardSignal[];
+  /** The last update is older than `card.staleAfterDays`. */
+  isStale?: boolean;
+}
+
+/** Display options for `buildProjectCardModel`. Omitted: the site's `card` config. */
+export interface ProjectCardModelOptions {
+  card?: CardDisplayConfig;
+  names?: {
+    platforms?: ReadonlyArray<{ id: string; name: string }>;
+    subjects?: ReadonlyArray<{ id: string; name: string }>;
+  };
+  /** Clock for the staleness check (tests). */
+  now?: number;
 }
 
 /** Explicit overrides for record-derived `ProjectCardModel` fields.
@@ -1446,7 +1818,9 @@ export interface ProjectCardModelOverrides {
 export function buildProjectCardModel(
   record?: CardRecord,
   overrides: ProjectCardModelOverrides = {},
+  options: ProjectCardModelOptions = {},
 ): ProjectCardModel {
+  const card = options.card ?? siteCardConfig;
   const {
     logoUrl: logoUrlProp,
     description: descriptionProp,
@@ -1474,10 +1848,15 @@ export function buildProjectCardModel(
       : (record as { links?: { github?: string } } | undefined)?.links?.github);
 
   const { owner, repo } = getOwnerAndRepoFromRepoUrl(repoHref ?? '');
+  // The record's own logo first. The GitHub owner's avatar is only a
+  // fallback, and `card.ownerAvatar: false` turns it off: for many
+  // repositories it is a personal photo or GitHub's generated
+  // placeholder, which says nothing about the app. The card then shows
+  // its initials tile.
   const avatarUrl =
     logoUrlProp ??
     (isProject ? (record as { logoUrl?: string }).logoUrl : undefined) ??
-    getOwnerAvatarUrl(owner, 80) ??
+    (card.ownerAvatar === false ? undefined : getOwnerAvatarUrl(owner, 80)) ??
     undefined;
 
   const initials = nameInitials(name);
@@ -1508,7 +1887,12 @@ export function buildProjectCardModel(
   const updatedLabel = formatRelative(pushedAt);
 
   const hasStars = starsLabel !== null && typeof stars === 'number' && stars > 0;
-  const hasUpdated = Boolean(pushedAt);
+  // `card.updated`: every card (default), only stale ones, or none.
+  const updatedState = cardUpdatedState(pushedAt, card, options.now);
+  const hasUpdated = updatedState.show;
+  const signals = record
+    ? cardSignals(record as Parameters<typeof cardSignals>[0], card, options.names ?? siteCardNames)
+    : [];
 
   // `<a>`-in-`<a>` is invalid HTML, and the `owner/repo` line is its own
   // link to the repository — so any card that shows one renders as an
@@ -1535,6 +1919,8 @@ export function buildProjectCardModel(
     pushedAt,
     updatedLabel,
     hasUpdated,
+    isStale: updatedState.stale,
+    signals,
     stackIds,
     visibleStacks,
     stackOverflow,

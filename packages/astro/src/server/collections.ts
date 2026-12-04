@@ -11,6 +11,7 @@ import {
   findRelated,
   hasEditorialBody,
   isComparisonHub,
+  isHandPicked,
   NOINDEX_FOLLOW,
   runCollection,
   toCollectionEntries,
@@ -19,7 +20,9 @@ import {
   absoluteUrl,
   ogPath,
   type PageSeo,
+  type SeoOverrides,
   seoDescription,
+  seoName,
   seoTitle,
   titleCaseFirst,
 } from './seo.js';
@@ -57,12 +60,31 @@ export function recordsToCollectionEntries(
 // produce the input the `CollectionPage`, `CollectionIndex`, and
 // `CollectionTeaser` components consume.
 
+/**
+ * What a reader comes to a collection for, from its definition:
+ * `alternatives` — a comparison hub (a `subject` or `query.relatedTo`);
+ * `curated` — a hand-picked list, or one with curator notes;
+ * `live` — rules over the directory, re-ranked as it changes.
+ */
+export type CollectionIntent = 'alternatives' | 'curated' | 'live';
+
+export function collectionIntent(
+  collection: Collection,
+  members: CollectionEntry[],
+): CollectionIntent {
+  if (isComparisonHub(collection)) return 'alternatives';
+  if (isHandPicked(collection) || members.some((entry) => Boolean(entry.note))) return 'curated';
+  return 'live';
+}
+
 export interface CollectionPageModel {
   collection: {
     slug: string;
     title: string;
     description: string;
     kind: 'curated' | 'generated';
+    /** Reader intent: alternatives, a curated list or a live view. */
+    intent: CollectionIntent;
     selectionNote?: string;
     introduction?: string;
     lastReviewedAt?: string;
@@ -78,6 +100,8 @@ export interface CollectionPageModel {
    *  `seo.description`, and `seo.index` overrides. Pass to BaseLayout. */
   seo: PageSeo;
   related: Array<{ slug: string; title: string; url: string }>;
+  /** Home › Collections › this page: the visible trail, same as the JSON-LD. */
+  breadcrumbs: Array<{ href: string; name: string }>;
 }
 
 export interface CollectionIndexModel {
@@ -87,6 +111,8 @@ export interface CollectionIndexModel {
     title: string;
     description: string;
     kind: 'curated' | 'generated';
+    /** Reader intent: alternatives, a curated list or a live view. */
+    intent: CollectionIntent;
     count: number;
     url: string;
   }>;
@@ -129,12 +155,26 @@ export function getCollectionPageModel(
   const siteName = site?.name ?? '';
   const plural = site?.blueprintConfig?.labelPlural ?? 'items';
   const pageUrl = absoluteUrl(siteUrl, `collections/${collection.slug}/`);
+  // The curator's `seo.title` / `seo.description` overrides win
+  // verbatim; the fallback pattern advertises the list size.
+  const title =
+    collection.seo?.title?.trim() ||
+    seoTitle(`${collection.title} — ${result.entries.length} ${plural}`, siteName);
+  const description = seoDescription(collection.seo?.description, collection.description);
+  // One trail for the visible breadcrumb and the BreadcrumbList.
+  const breadcrumbs = [
+    { href: '/', name: 'Home' },
+    { href: '/collections/', name: 'Collections' },
+    { href: `/collections/${collection.slug}/`, name: collection.title },
+  ];
   // CollectionPage + ItemList + BreadcrumbList. The page renders every
-  // entry, so the ItemList names every entry, in the same order.
+  // entry, so the ItemList names every entry, in the same order. The
+  // page's name and description are its title (without the site
+  // suffix) and its meta description: one name per page.
   const jsonLd = collectionSchema({
     url: pageUrl,
-    name: collection.seo?.title ?? collection.title,
-    description: collection.seo?.description ?? collection.description,
+    name: seoName(title, siteName),
+    description,
     siteUrl,
     items: result.entries.map((entry) => ({
       url: entry.url.startsWith('http') ? entry.url : absoluteUrl(siteUrl, entry.url),
@@ -144,11 +184,10 @@ export function getCollectionPageModel(
       ...(entry.note || entry.description ? { description: entry.note ?? entry.description } : {}),
     })),
     totalItems: result.entries.length,
-    crumbs: [
-      { url: `${siteUrl}/`, name: 'Home' },
-      { url: absoluteUrl(siteUrl, 'collections/'), name: 'Collections' },
-      { url: pageUrl, name: collection.title },
-    ],
+    crumbs: breadcrumbs.map((crumb) => ({
+      url: absoluteUrl(siteUrl, crumb.href),
+      name: crumb.name,
+    })),
   });
   const faq = collection.faq ?? [];
   if (faq.length > 0) {
@@ -159,9 +198,7 @@ export function getCollectionPageModel(
       }),
     );
   }
-  // The curator's `seo.title` / `seo.description` overrides win
-  // verbatim; the fallback pattern advertises the list size. A
-  // collection marked `seo.index: false` renders `noindex,follow`: it is
+  // A collection marked `seo.index: false` renders `noindex,follow`: it is
   // left out of the index, but the records it links to still are not.
   // `seo.collectionIndexPolicy: 'editorial'` also noindexes (with
   // `follow`) a non-empty collection that has no intro or body.
@@ -179,10 +216,8 @@ export function getCollectionPageModel(
       site?.seo?.collectionIndexPolicy as ListingIndexPolicy | undefined,
     );
   const seo: PageSeo = {
-    title:
-      collection.seo?.title ??
-      seoTitle(`${collection.title} — ${result.entries.length} ${plural}`, siteName),
-    description: seoDescription(collection.seo?.description, collection.description),
+    title,
+    description,
     image: ogPath('collection', collection.slug),
     ...(siteName ? { imageAlt: `${collection.title} — ${siteName}` } : {}),
     jsonLd: jsonLd as unknown as Record<string, unknown>[],
@@ -197,6 +232,7 @@ export function getCollectionPageModel(
       title: collection.title,
       description: collection.description,
       kind: collection.kind,
+      intent: collectionIntent(collection, result.entries),
       selectionNote: collection.editorial?.selectionNote,
       introduction: collection.editorial?.introduction,
       lastReviewedAt: collection.editorial?.lastReviewedAt,
@@ -207,6 +243,7 @@ export function getCollectionPageModel(
     isEmpty: result.isEmpty,
     entries: result.entries,
     related,
+    breadcrumbs,
     seo,
   };
 }
@@ -220,6 +257,7 @@ export function getCollectionIndexModel(
     siteUrl?: string;
     blueprintConfig?: { labelPlural?: string };
   },
+  overrides: SeoOverrides = {},
 ): CollectionIndexModel {
   const rows = collections.map((c) => {
     const result = runCollection(c, entries);
@@ -228,6 +266,7 @@ export function getCollectionIndexModel(
       title: c.title,
       description: c.description,
       kind: c.kind,
+      intent: collectionIntent(c, result.entries),
       count: result.entries.length,
       url: `/collections/${c.slug}/`,
     };
@@ -237,10 +276,22 @@ export function getCollectionIndexModel(
     const siteUrl = (site.siteUrl ?? site.url ?? 'https://example.com').replace(/\/$/, '');
     const siteName = site.name ?? '';
     const plural = site.blueprintConfig?.labelPlural ?? 'items';
-    const title = seoTitle(`Curated Collections of ${titleCaseFirst(plural)}`, siteName);
+    // `overrides.title` is the full `<title>`, verbatim.
+    const title =
+      overrides.title?.trim() ||
+      seoTitle(`Curated Collections of ${titleCaseFirst(plural)}`, siteName);
+    // Reader words only: what the lists are for, not how they are built.
+    const present = new Set(rows.map((row) => row.intent));
+    const kinds = [
+      present.has('alternatives') ? 'side-by-side alternatives' : null,
+      present.has('curated') ? 'hand-picked shortlists' : null,
+      present.has('live') ? 'live rankings' : null,
+    ].filter((kind): kind is string => kind !== null);
+    const kindsText =
+      kinds.length > 1 ? `${kinds.slice(0, -1).join(', ')} and ${kinds.at(-1)}` : kinds[0];
     const description = seoDescription(
-      undefined,
-      `${rows.length} curated and generated collections of ${plural} on ${siteName || 'this site'} — hand-picked lists kept in sync with the source files.`,
+      overrides.description,
+      `${rows.length} ${rows.length === 1 ? 'collection' : 'collections'} of ${plural} on ${siteName || 'this site'}${kindsText ? `: ${kindsText}` : ''}.`,
     );
     seo = {
       title,
@@ -248,7 +299,7 @@ export function getCollectionIndexModel(
       image: ogPath('default'),
       jsonLd: collectionSchema({
         url: absoluteUrl(siteUrl, 'collections/'),
-        name: title,
+        name: seoName(title, siteName),
         description,
         items: rows.map((row) => ({
           url: absoluteUrl(siteUrl, row.url),
@@ -404,7 +455,6 @@ interface RecordContextInput {
 /** Records a page lists before similar records are added. */
 const SIMILAR_THRESHOLD = 4;
 const SIMILAR_LIMIT = 6;
-const SIMILAR_MIN_SCORE = 2;
 
 /** 32-bit FNV-1a: a stable tie-break that favours no record by its stars or name. */
 function fnv1a(value: string): number {
@@ -425,10 +475,14 @@ interface SimilarSource {
 }
 
 /**
- * Score other records against `source`: +3 same category, +2 same stack,
- * +1 per shared tag (at most 3), +0.5 per shared platform. Records under
- * {@link SIMILAR_MIN_SCORE} are dropped; ties break on an FNV-1a hash of
- * the two slugs, so the order is stable and independent of popularity.
+ * Records like `source`, best first, ranked by what they share: tags
+ * first (what the software does), then stack and platforms (what it is
+ * built with and runs on), then category. A record must share at least
+ * two tags, one tag plus the category or stack, or both the category
+ * and the stack; weaker matches are left out rather than padding the
+ * list, so a page may show fewer than the limit, or none. Ties break on
+ * an FNV-1a hash of the two slugs: the order is stable and independent
+ * of popularity.
  */
 export function pickSimilarRecords(
   source: SimilarSource,
@@ -437,22 +491,44 @@ export function pickSimilarRecords(
 ): CollectionEntry[] {
   const tags = new Set((source.tags ?? []).map((t) => t.toLowerCase()));
   const platforms = new Set(source.platforms ?? []);
-  const scored: Array<{ entry: CollectionEntry; score: number; tie: number }> = [];
+  const scored: Array<{
+    entry: CollectionEntry;
+    tags: number;
+    build: number;
+    category: number;
+    tie: number;
+  }> = [];
   for (const entry of entries) {
     if (entry.slug === source.slug || entry.noindex) continue;
     if (options.exclude?.has(entry.slug)) continue;
     if (options.eligible && !options.eligible(entry.slug)) continue;
-    let score = 0;
-    if (source.category && entry.category === source.category) score += 3;
-    if (source.stack && entry.stack === source.stack) score += 2;
-    const sharedTags = (entry.tags ?? []).filter((t) => tags.has(t.toLowerCase())).length;
-    score += Math.min(3, sharedTags);
-    score += 0.5 * (entry.platform ?? []).filter((p) => platforms.has(p)).length;
-    if (score < SIMILAR_MIN_SCORE) continue;
-    scored.push({ entry, score, tie: fnv1a(`${source.slug}\u0000${entry.slug}`) });
+    const sharedTags = Math.min(
+      3,
+      (entry.tags ?? []).filter((t) => tags.has(t.toLowerCase())).length,
+    );
+    const sameStack = Boolean(source.stack && entry.stack === source.stack);
+    const sameCategory = Boolean(source.category && entry.category === source.category);
+    const sharedPlatforms = (entry.platform ?? []).filter((p) => platforms.has(p)).length;
+    const strong =
+      sharedTags >= 2 ||
+      (sharedTags === 1 && (sameCategory || sameStack)) ||
+      (sameCategory && sameStack);
+    if (!strong) continue;
+    scored.push({
+      entry,
+      tags: sharedTags,
+      build: (sameStack ? 2 : 0) + 0.5 * Math.min(3, sharedPlatforms),
+      category: sameCategory ? 1 : 0,
+      tie: fnv1a(`${source.slug}\u0000${entry.slug}`),
+    });
   }
   scored.sort(
-    (a, b) => b.score - a.score || a.tie - b.tie || (a.entry.slug < b.entry.slug ? -1 : 1),
+    (a, b) =>
+      b.tags - a.tags ||
+      b.build - a.build ||
+      b.category - a.category ||
+      a.tie - b.tie ||
+      (a.entry.slug < b.entry.slug ? -1 : 1),
   );
   return scored.slice(0, options.limit ?? SIMILAR_LIMIT).map((item) => item.entry);
 }
@@ -674,6 +750,8 @@ export interface CollectionTile {
   /** True when a curator wrote a note for at least one entry. */
   editorial: boolean;
   kind: 'curated' | 'generated';
+  /** Reader intent — the index groups tiles by it. */
+  intent: CollectionIntent;
   count: number;
   countLabel: string;
   /** Up to eight entries with an image, in collection order. */
@@ -720,6 +798,7 @@ export function getCollectionTiles(
       takeaway: firstSentence(collection.editorial?.introduction) ?? collection.description,
       editorial: result.entries.some((entry) => Boolean(entry.note)),
       kind: collection.kind,
+      intent: collectionIntent(collection, result.entries),
       count,
       countLabel: `${count} ${count === 1 ? singular : plural}`,
       faces: result.entries

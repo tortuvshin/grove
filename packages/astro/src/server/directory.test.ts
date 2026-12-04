@@ -101,6 +101,34 @@ describe('renderMarkdownToSafeHtml', () => {
     expect(html).toContain('<tbody>');
   });
 
+  it('renders a comparison table with row headers, a named corner and column labels', () => {
+    const md = `
+| | [AppFlowy](/apps/appflowy/) | AFFiNE |
+|---|---|---|
+| Platforms | macOS, Linux | web |
+| License | AGPL-3.0 | MIT |
+`;
+    const html = renderMarkdownToSafeHtml(md);
+    expect(html).toContain('<th scope="col" aria-label="Feature"></th>');
+    expect(html).toContain('<th scope="row">Platforms</th>');
+    expect(html).toContain('<td data-label="AppFlowy">macOS, Linux</td>');
+    expect(html).toContain('<td data-label="AFFiNE">MIT</td>');
+    expect(html).toContain('grove-prose-table-stack');
+    expect(html).toMatch(/role="region" aria-label="Comparison table" tabindex="0"/);
+  });
+
+  it('keeps a one-column table plain, without row headers', () => {
+    const html = renderMarkdownToSafeHtml('| Name |\n| --- |\n| a |\n');
+    expect(html).toContain('<td data-label="Name">a</td>');
+    expect(html).not.toContain('scope="row"');
+    expect(html).not.toContain('grove-prose-table-stack');
+  });
+
+  it('escapes column labels in data-label', () => {
+    const html = renderMarkdownToSafeHtml('| a | "b" & c |\n| - | - |\n| x | y |\n');
+    expect(html).toContain('data-label="&quot;b&quot; &amp; c"');
+  });
+
   it('renders task-list checkboxes as disabled', () => {
     const md = '- [x] done\n- [ ] todo\n';
     const html = renderMarkdownToSafeHtml(md);

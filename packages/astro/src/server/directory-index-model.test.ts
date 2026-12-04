@@ -49,15 +49,22 @@ describe('getDirectoryIndexModel page copy', () => {
     const model = getDirectoryIndexModel(new URLSearchParams(), site, { page: 1 });
     expect(model.pages).toBe(3);
     expect(model.seo.description).toBe(
-      'Every open-source app on Open Apps in one list: search and filter by category, stack, platform and licence.',
+      'Every open-source app on Open Apps in one list: search and filter by category, stack, platform and license.',
     );
     expect(model.pageHeading).toBeNull();
+  });
+
+  it('gives page N its own title, so no two pages of the list share one', () => {
+    const one = getDirectoryIndexModel(new URLSearchParams(), site, { page: 1 });
+    const two = getDirectoryIndexModel(new URLSearchParams(), site, { page: 2 });
+    expect(one.seo.title).toBe('Browse 45 Apps | Open Apps');
+    expect(two.seo.title).toBe('Browse 45 Apps, page 2 | Open Apps');
   });
 
   it('describes page N as a page of the full list, without claiming filters', () => {
     const model = getDirectoryIndexModel(new URLSearchParams(), site, { page: 2 });
     expect(model.seo.description).toBe(
-      "Page 2 of 3 in the full list of 45 apps on Open Apps, with each one's stack, platforms and licence.",
+      "Page 2 of 3 in the full list of 45 apps on Open Apps, with each one's stack, platforms and license.",
     );
     expect(model.seo.description).not.toContain('filter');
     expect(model.pageHeading).toBe('All apps, page 2 of 3');
@@ -128,5 +135,68 @@ describe('listing JSON-LD matches the cards on the page', () => {
       { path: '/people' },
     );
     expect(nodeOf(fromRoute.seo.jsonLd, 'CollectionPage').url).toBe('https://example.com/people/');
+  });
+});
+
+describe('one name per page: title, meta description and JSON-LD agree', () => {
+  const page = (jsonLd: unknown) => nodeOf(jsonLd, 'CollectionPage');
+
+  it('names the browse list by its title, without the site suffix', () => {
+    const model = getDirectoryIndexModel(new URLSearchParams(), site, { page: 1 });
+    expect(page(model.seo.jsonLd)).toMatchObject({
+      name: 'Browse 45 Apps',
+      description: model.seo.description,
+    });
+    const two = getDirectoryIndexModel(new URLSearchParams(), site, { page: 2 });
+    expect(page(two.seo.jsonLd)).toMatchObject({
+      name: 'Browse 45 Apps, page 2',
+      description: two.seo.description,
+    });
+  });
+
+  it('takes title and description overrides, and the JSON-LD follows them', () => {
+    const model = getDirectoryIndexModel(new URLSearchParams(), site, {
+      page: 1,
+      title: 'All Open Source Apps | Open Apps',
+      description: 'Every app, one list.',
+    });
+    expect(model.seo.title).toBe('All Open Source Apps | Open Apps');
+    expect(model.seo.description).toBe('Every app, one list.');
+    expect(page(model.seo.jsonLd)).toMatchObject({
+      name: 'All Open Source Apps',
+      description: 'Every app, one list.',
+    });
+    // Page N keeps the override's name and suffix, and its own description.
+    const two = getDirectoryIndexModel(new URLSearchParams(), site, {
+      page: 2,
+      title: 'All Open Source Apps',
+      description: 'Every app, one list.',
+    });
+    expect(two.seo.title).toBe('All Open Source Apps, page 2');
+    expect(two.seo.description).toContain('Page 2 of 3');
+  });
+
+  it('applies overrides to taxonomy, contributors and their JSON-LD', () => {
+    const taxonomy = getTaxonomyPageModel(
+      'categories',
+      'tools',
+      'Tools',
+      site as Parameters<typeof getTaxonomyPageModel>[3],
+      { title: 'Open Source Tools | Open Apps', description: 'Tools you can run yourself.' },
+    );
+    expect(taxonomy.seo.title).toBe('Open Source Tools | Open Apps');
+    expect(page(taxonomy.seo.jsonLd)).toMatchObject({
+      name: 'Open Source Tools',
+      description: 'Tools you can run yourself.',
+    });
+    const contributors = getContributorsPageModel(
+      site as Parameters<typeof getContributorsPageModel>[0],
+      { title: 'Community | Open Apps' },
+    );
+    expect(contributors.name).toBe('Community');
+    expect(page(contributors.seo.jsonLd)).toMatchObject({
+      name: 'Community',
+      description: contributors.seo.description,
+    });
   });
 });

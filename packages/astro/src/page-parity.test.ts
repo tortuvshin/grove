@@ -228,7 +228,10 @@ describe('SEO + page-structure parity', () => {
       it(`${p}`, () => {
         const head = headOf(resolve(dist, p));
         expect(tagBy(head, 'name', 'description')).not.toBeNull();
-        expect(tagBy(head, 'rel', 'canonical')).not.toBeNull();
+        // The 404 page is the one page without a canonical: it would
+        // claim every missing URL is a real page.
+        if (p === '404.html') expect(tagBy(head, 'rel', 'canonical')).toBeNull();
+        else expect(tagBy(head, 'rel', 'canonical')).not.toBeNull();
         // Every page must declare og:type so OG cards render.
         expect(tagBy(head, 'property', 'og:type')).not.toBeNull();
       });

@@ -98,6 +98,39 @@ const records = [
   { ...projectRecord(), slug: 'opted-out', seo: { index: false } },
   { ...projectRecord(), slug: 'updated', addedAt: '2025-01-05', updatedAt: '2026-11-20' },
   { ...projectRecord(), slug: 'stale-update', addedAt: '2025-01-05', updatedAt: '2025-02-01' },
+  {
+    ...projectRecord(),
+    slug: 'rich',
+    licenses: ['mpl-2.0', 'mit'],
+    licenseModel: 'open-core',
+    platforms: ['linux', 'macos'],
+    bestFor: ['Teams', 'Solo writers', 'Students'],
+    whyListed: ['Local-first', 'Exports Markdown'],
+    caveats: ['No mobile app', 'Sync is paid', 'Small team'],
+    distribution: {
+      channels: [
+        { type: 'web', url: 'https://app.rich.example', verified: true },
+        { type: 'flatpak', url: 'https://flathub.org/apps/rich', verified: true },
+        { type: 'website', url: 'https://github.com/demo/demo', verified: true },
+        { type: 'apk', url: 'https://rich.example/app.apk', verified: false },
+      ],
+    },
+    github: {
+      repository: {
+        ...projectRecord().github.repository,
+        archived: true,
+        license: { spdx_id: 'NOASSERTION' },
+        releases: [
+          {
+            tag_name: 'v2.1.0',
+            html_url: 'https://github.com/demo/demo/releases/tag/v2.1.0',
+            published_at: '2026-03-04T00:00:00Z',
+          },
+        ],
+      },
+    },
+    curation: { reviewed: false, labels: ['hot', 'mature'], lenses: [] },
+  },
 ];
 
 vi.mock('@grove/generated/records.full.json', () => ({ default: { records } }));
@@ -123,8 +156,14 @@ describe('getRecordDetailModel date fields', () => {
     const detail = getRecordDetailModel('demo', site as Parameters<typeof getRecordDetailModel>[1]);
     expect(detail).not.toBeNull();
     expect(detail!.firstCommitYear).toBe(new Date('2019-03-02T00:00:00Z').getUTCFullYear());
-    expect(detail!.lastFetchedLabel).toBe(new Date('2026-02-01T00:00:00Z').toLocaleDateString());
-    expect(detail!.reviewedAtLabel).toBe(new Date('2025-06-10T00:00:00Z').toLocaleDateString());
+    // One format, read in UTC: `site.locale` (default en-US).
+    expect(detail!.lastFetchedLabel).toBe('Feb 1, 2026');
+    expect(detail!.reviewedAtLabel).toBe('Jun 10, 2025');
+    const gb = getRecordDetailModel('demo', {
+      ...site,
+      locale: 'en-GB',
+    } as Parameters<typeof getRecordDetailModel>[1]);
+    expect(gb!.reviewedAtLabel).toBe('10 Jun 2025');
   });
 
   it('returns null for each field when the source data is missing', () => {
@@ -186,7 +225,7 @@ describe('getRecordDetailModel page dates', () => {
   it('shows "Updated" only when the change is newer than the review and the addition', () => {
     const updated = getRecordDetailModel('updated', site as Site)!;
     expect(updated.updatedAt).toBe('2026-11-20');
-    expect(updated.updatedAtLabel).toBe(new Date('2026-11-20').toLocaleDateString());
+    expect(updated.updatedAtLabel).toBe('Nov 20, 2026');
     // Reviewed 2025-06-10, after this update.
     expect(getRecordDetailModel('stale-update', site as Site)!.updatedAt).toBeNull();
     expect(getRecordDetailModel('demo', site as Site)!.updatedAtLabel).toBeNull();
@@ -258,5 +297,121 @@ describe('getRecordDetailModel index policy', () => {
     expect(robotsFor('demo', s)).toBe('noindex,follow');
     expect(robotsFor('body-unreviewed', s)).toBe('noindex,follow');
     expect(robotsFor('body-reviewed', s)).toBe('index');
+  });
+});
+
+describe('getRecordDetailModel record page', () => {
+  type Site = Parameters<typeof getRecordDetailModel>[1];
+  const siteWith = {
+    ...site,
+    taxonomy: {
+      licenses: [
+        {
+          id: 'mpl-2.0',
+          name: 'Mozilla Public License 2.0',
+          url: 'https://spdx.org/licenses/MPL-2.0.html',
+        },
+        { id: 'mit', name: 'MIT License', url: 'https://spdx.org/licenses/MIT.html' },
+      ],
+    },
+    outbound: { ref: 'dir.example' },
+  } as Site;
+
+  it('static archived status: no pulse, no "Trending", human label copy', () => {
+    const rich = getRecordDetailModel('rich', siteWith)!;
+    expect(rich.activityBadge).toEqual({ label: 'Archived', tone: 'dead', pulse: false });
+    expect(rich.curationLabelIds).toEqual(['hot', 'mature']);
+    expect(rich.curationLabels).toEqual(['Established']);
+    const renamed = getRecordDetailModel('rich', {
+      ...siteWith,
+      recordPage: { curationLabels: { mature: 'Long-running' } },
+    } as Site)!;
+    expect(renamed.curationLabels).toEqual(['Long-running']);
+  });
+
+  it('marks an unreviewed record and titles its notes "Listing notes"', () => {
+    const rich = getRecordDetailModel('rich', siteWith)!;
+    expect(rich.review).toEqual({ reviewed: false, label: 'Listed, not yet reviewed' });
+    expect(rich.notes.title).toBe('Listing notes');
+    const custom = getRecordDetailModel('rich', {
+      ...siteWith,
+      recordPage: {
+        unreviewed: { label: 'Not reviewed', href: '/about/#reviews', notesTitle: 'Notes' },
+      },
+    } as Site)!;
+    expect(custom.review).toEqual({
+      reviewed: false,
+      label: 'Not reviewed',
+      href: '/about/#reviews',
+    });
+    expect(custom.notes.title).toBe('Notes');
+    const demo = getRecordDetailModel('demo', siteWith)!;
+    expect(demo.review).toEqual({ reviewed: true });
+    expect(demo.notes.title).toBe('Editorial summary');
+  });
+
+  it('splits notes between the header verdict and the notes block without repeats', () => {
+    const rich = getRecordDetailModel('rich', siteWith)!;
+    expect(rich.verdict).toEqual({
+      bestFor: ['Teams', 'Solo writers'],
+      whyListed: ['Local-first'],
+      caveats: ['No mobile app'],
+      moreCaveats: 2,
+    });
+    expect(rich.notes).toMatchObject({
+      bestFor: ['Students'],
+      whyListed: ['Exports Markdown'],
+      caveats: ['Sync is paid', 'Small team'],
+    });
+    const none = getRecordDetailModel('rich', {
+      ...siteWith,
+      recordPage: { headerCaveats: 0 },
+    } as Site)!;
+    expect(none.verdict.caveats).toEqual([]);
+    expect(none.notes.caveats).toHaveLength(3);
+  });
+
+  it('builds the fact strip with a qualified license and the latest release', () => {
+    const rich = getRecordDetailModel('rich', siteWith)!;
+    expect(rich.facts.map((f) => f.key)).toEqual([
+      'stars',
+      'last-commit',
+      'release',
+      'license',
+      'first-commit',
+    ]);
+    expect(rich.facts.find((f) => f.key === 'license')).toMatchObject({
+      value: 'MPL-2.0',
+      qualifier: 'open core',
+      title: 'MPL-2.0, MIT',
+    });
+    expect(rich.facts.find((f) => f.key === 'release')).toMatchObject({
+      value: 'v2.1.0',
+      qualifier: 'Mar 4, 2026',
+    });
+  });
+
+  it('orders verified install channels local-first, never the repository', () => {
+    const rich = getRecordDetailModel('rich', siteWith)!;
+    expect(rich.install.map((c) => c.type)).toEqual(['flathub', 'web-app']);
+    // Stores keep their URLs; the app's own site carries the ref.
+    expect(rich.install[1]?.url).toBe('https://app.rich.example/?ref=dir.example');
+  });
+
+  it('falls back to the record license and nests the app when asked', () => {
+    const code = (s: Site) =>
+      (getRecordDetailModel('rich', s)!.seo.jsonLd as Array<Record<string, unknown>>)[1]!;
+    expect(code(siteWith).license).toBe('https://spdx.org/licenses/MPL-2.0.html');
+    expect(code(siteWith)).not.toHaveProperty('targetProduct');
+    const withApp = code({ ...siteWith, recordPage: { softwareApplication: true } } as Site);
+    expect(withApp['@type']).toBe('SoftwareSourceCode');
+    expect(withApp.targetProduct).toMatchObject({
+      '@type': 'SoftwareApplication',
+      name: 'demo',
+      applicationCategory: expect.any(String),
+    });
+    expect(String((withApp.targetProduct as { operatingSystem: string }).operatingSystem)).toMatch(
+      /linux/i,
+    );
   });
 });

@@ -47,6 +47,34 @@ export function seoTitle(main: string, siteName: string): string {
   return suffixed.length <= TITLE_SUFFIX_MAX ? suffixed : cleaned;
 }
 
+/**
+ * The page's name without the site suffix: `seoTitle`'s inverse. JSON-LD
+ * `name` uses it, so the structured data, the `<title>` and the visible
+ * heading all carry one name for the page instead of three.
+ */
+export function seoName(title: string, siteName: string): string {
+  const cleaned = title.trim();
+  if (!siteName) return cleaned;
+  for (const separator of [' | ', ' — ', ' - ', ' · ']) {
+    const suffix = `${separator}${siteName}`;
+    if (cleaned.endsWith(suffix) && cleaned.length > suffix.length) {
+      return cleaned.slice(0, -suffix.length).trim();
+    }
+  }
+  return cleaned;
+}
+
+/**
+ * Title and description a page model accepts in place of its defaults.
+ * `title` is the full `<title>` and is used verbatim (no site suffix is
+ * added); `description` is normalized like any meta description. The
+ * page's JSON-LD `name` and `description` follow whatever wins.
+ */
+export interface SeoOverrides {
+  title?: string | undefined;
+  description?: string | undefined;
+}
+
 /** A cut on a sentence end must keep at least this much of the text. */
 const SENTENCE_CUT_MIN = 90;
 

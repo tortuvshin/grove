@@ -38,6 +38,7 @@ import fullPayload from '@grove/generated/records.full.json';
 import indexPayload from '@grove/generated/records.index.json';
 import siteConfigPayload from '@grove/generated/site-config.json';
 import type {
+  CardDisplayConfig,
   EntityRecord,
   IndexEntityRecord,
   IndexProjectRecord,
@@ -49,6 +50,7 @@ import type {
 } from '@grove-dev/core';
 import {
   headingSlug,
+  normalizeCardConfig,
   readContentFile,
   stripFrontmatter,
   stripLeadingH1,
@@ -96,6 +98,8 @@ interface SiteConfigPayload {
     >
   >;
   name?: string;
+  /** `card` from `grove.config.ts` — listing-card display (validated on read). */
+  card?: unknown;
 }
 
 const fullRecordsRaw: Resource[] = (fullPayload as unknown as FullPayload).records ?? [];
@@ -113,6 +117,18 @@ const taxonomyMaps = Object.fromEntries(
   >
 >;
 export const taxonomy = siteConfigRaw.taxonomy ?? {};
+
+/**
+ * The site's `card` config and the names its signals use. Every card
+ * built without explicit options reads these, so the browse list, the
+ * home sections, collections and related records render one card.
+ */
+export const siteCardConfig: CardDisplayConfig = normalizeCardConfig(siteConfigRaw.card);
+export const siteCardNames = {
+  platforms: (siteConfigRaw.taxonomy?.platforms ?? []) as Array<{ id: string; name: string }>,
+  subjects: ((siteConfigRaw.taxonomy as Record<string, unknown> | undefined)?.subjects ??
+    []) as Array<{ id: string; name: string }>,
+};
 
 export function taxonomyLabel(
   kind: 'categories' | 'stacks' | 'platforms' | 'topics' | 'licenses' | 'distributionChannels',
@@ -420,15 +436,18 @@ const PAGE_BODY_ALLOWLIST = [
 const COMMON_BODY_ATTRIBUTES = {
   a: ['href', 'title', 'rel', 'target'],
   img: ['src', 'alt', 'title', 'width', 'height', 'loading', 'decoding'],
-  th: ['scope', 'colspan', 'rowspan', 'align'],
-  td: ['colspan', 'rowspan', 'align'],
+  // `aria-label` names an empty corner cell; `data-label` carries the
+  // column label the stacked (narrow-screen) table layout prints.
+  th: ['scope', 'colspan', 'rowspan', 'align', 'aria-label'],
+  td: ['colspan', 'rowspan', 'align', 'data-label'],
   col: ['span', 'align'],
   input: ['type', 'checked', 'disabled'],
   label: ['for'],
   abbr: ['title'],
   time: ['datetime'],
   details: ['open'],
-  div: ['class'], // table-wrap div the renderer injects
+  // The table-wrap div the renderer injects: a named, focusable scroll region.
+  div: ['class', 'role', 'aria-label', 'tabindex'],
   span: ['style'], // Shiki emits inline `--shiki-light` / `--shiki-dark` CSS variables
   pre: ['class', 'style'], // Shiki also tags the outer `<pre>` with theme classes
   code: ['class'],
@@ -578,22 +597,43 @@ marked.use({
         depth === 1 ? '' : ` id="${uniqueSlug(headingSlug(plain) || 'section', headingIds)}"`;
       return `<h${depth}${id}>${inline}</h${depth}>\n`;
     },
+    // Tables with two or more columns read as comparisons: the first
+    // cell of each body row is its row header (`<th scope="row">`), an
+    // empty corner cell gets an accessible name, and every data cell
+    // carries its column's label in `data-label` so the stylesheet can
+    // stack the table on narrow screens. The wrapper is a focusable,
+    // named region so a keyboard can scroll a wide table.
     table(token: {
       header: Array<{ tokens: unknown[] }>;
       rows: Array<Array<{ tokens: unknown[] }>>;
     }) {
-      const head = token.header
-        .map((cell) => `<th>${this.parser.parseInline(cell.tokens)}</th>`)
+      const comparison = token.header.length > 1;
+      const headCells = token.header.map((cell) => this.parser.parseInline(cell.tokens));
+      const labels = headCells.map((html) => escapeAttribute(plainText(html)));
+      const head = headCells
+        .map((html, i) =>
+          i === 0 && comparison && !plainText(html)
+            ? `<th scope="col" aria-label="${escapeAttribute(TABLE_CORNER_LABEL)}"></th>`
+            : `<th scope="col">${html}</th>`,
+        )
         .join('');
       const body = token.rows
         .map(
           (row) =>
             `<tr>${row
-              .map((cell) => `<td>${this.parser.parseInline(cell.tokens)}</td>`)
+              .map((cell, i) => {
+                const html = this.parser.parseInline(cell.tokens);
+                if (i === 0 && comparison) return `<th scope="row">${html}</th>`;
+                return labels[i]
+                  ? `<td data-label="${labels[i]}">${html}</td>`
+                  : `<td>${html}</td>`;
+              })
               .join('')}</tr>`,
         )
         .join('');
-      return `<div class="grove-prose-table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>\n`;
+      const stacked = comparison ? ' grove-prose-table-stack' : '';
+      const name = comparison ? 'Comparison table' : 'Table';
+      return `<div class="grove-prose-table-wrap${stacked}" role="region" aria-label="${name}" tabindex="0"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>\n`;
     },
     // Fenced code blocks: route through Shiki instead of marked's
     // default `<pre><code class="language-…">…</code></pre>`. The
@@ -614,6 +654,31 @@ marked.use({
  * returns before any other caller can observe the counter.
  */
 const headingIds = new Map<string, number>();
+
+/** Accessible name for an empty top-left cell of a comparison table. */
+const TABLE_CORNER_LABEL = 'Feature';
+
+/** Text content of a rendered inline fragment, for labels. */
+function plainText(html: string): string {
+  return html
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function escapeAttribute(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
 
 // ── Shiki syntax highlighter ─────────────────────────────────────────
 //

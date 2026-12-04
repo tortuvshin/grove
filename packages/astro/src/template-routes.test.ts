@@ -264,7 +264,9 @@ describe('default Astro route configuration', () => {
     expect(listClient).toContain(
       'items = scope ? filterRecords(all, scope as IndexFilters) : all;',
     );
-    expect(listClient).toContain('withoutScope(filtersFromSearchParams(source), scope)');
+    expect(listClient).toContain(
+      'withoutScope(filtersFromSearchParams(source, sortDefaults), scope)',
+    );
     expect(listClient).toContain('const dataPrefix = `/');
   });
 

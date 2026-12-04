@@ -280,6 +280,102 @@ describe('getCollectionPageModel index policy', () => {
   });
 });
 
+describe('collection page: one name across title, meta and JSON-LD', () => {
+  const site = { name: 'Open Apps', siteUrl: 'https://example.com' };
+  const node = (jsonLd: unknown, type: string) =>
+    (jsonLd as Array<Record<string, unknown>>).find((n) => [n['@type']].flat().includes(type));
+
+  it('names the CollectionPage by the title without the site suffix', () => {
+    const model = getCollectionPageModel(collection, entries, [collection], site);
+    expect(model.seo.title).toBe('Top AI Agents — 2 items | Open Apps');
+    expect(node(model.seo.jsonLd, 'CollectionPage')).toMatchObject({
+      name: 'Top AI Agents — 2 items',
+      description: model.seo.description,
+    });
+  });
+
+  it('follows the seo.title and seo.description overrides', () => {
+    const overridden: Collection = {
+      ...collection,
+      seo: { index: true, title: 'Best AI Agent Frameworks', description: 'Four picks, compared.' },
+    };
+    const model = getCollectionPageModel(overridden, entries, [overridden], site);
+    expect(model.seo.title).toBe('Best AI Agent Frameworks');
+    expect(node(model.seo.jsonLd, 'CollectionPage')).toMatchObject({
+      name: 'Best AI Agent Frameworks',
+      description: 'Four picks, compared.',
+    });
+  });
+
+  it('keeps the meta description and JSON-LD description identical when truncated', () => {
+    const long: Collection = { ...collection, description: `${'A long sentence. '.repeat(20)}` };
+    const model = getCollectionPageModel(long, entries, [long], site);
+    expect(node(model.seo.jsonLd, 'CollectionPage')?.description).toBe(model.seo.description);
+    expect(model.seo.description.length).toBeLessThanOrEqual(160);
+  });
+});
+
+describe('collection intent', () => {
+  const hub: Collection = {
+    ...collection,
+    slug: 'notion-alternatives',
+    subject: 'notion',
+    query: { relatedTo: { subjects: ['notion'] } },
+  };
+  const handPicked: Collection = {
+    ...collection,
+    slug: 'picks',
+    query: {},
+    entries: [{ slug: 'dify' }],
+  };
+
+  it('classifies hubs, hand-picked lists and live views', () => {
+    const model = getCollectionIndexModel([hub, handPicked, collection], entries);
+    expect(model.collections.map((c) => [c.slug, c.intent])).toEqual([
+      ['notion-alternatives', 'alternatives'],
+      ['picks', 'curated'],
+      ['top-ai-agents', 'live'],
+    ]);
+    const tiles = getCollectionTiles([hub, handPicked, collection], entries);
+    expect(tiles.map((t) => t.intent)).toEqual(['alternatives', 'curated', 'live']);
+    expect(getCollectionPageModel(hub, entries, [hub]).collection.intent).toBe('alternatives');
+  });
+
+  it('counts a list with curator notes as curated, even with a query', () => {
+    const noted: Collection = { ...collection, entries: [{ slug: 'dify', note: 'Why.' }] };
+    expect(getCollectionPageModel(noted, entries, [noted]).collection.intent).toBe('curated');
+  });
+
+  it('describes the index without build jargon, naming only the groups it has', () => {
+    const model = getCollectionIndexModel([handPicked, collection], entries, {
+      name: 'Open Apps',
+      blueprintConfig: { labelPlural: 'apps' },
+    });
+    expect(model.seo?.description).toBe(
+      '2 collections of apps on Open Apps: hand-picked shortlists and live rankings.',
+    );
+    expect(model.seo?.description).not.toMatch(/generated|source files/);
+  });
+
+  it('takes title and description overrides on the index', () => {
+    const model = getCollectionIndexModel(
+      [collection],
+      entries,
+      { name: 'Open Apps', siteUrl: 'https://example.com' },
+      { title: 'Open Source App Collections', description: 'Lists worth reading.' },
+    );
+    expect(model.seo?.title).toBe('Open Source App Collections');
+    expect(model.seo?.description).toBe('Lists worth reading.');
+    const page = ((model.seo?.jsonLd ?? []) as Array<Record<string, unknown>>).find((n) =>
+      [n['@type']].flat().includes('CollectionPage'),
+    );
+    expect(page).toMatchObject({
+      name: 'Open Source App Collections',
+      description: 'Lists worth reading.',
+    });
+  });
+});
+
 describe('getCollectionIndexModel', () => {
   it('counts entries per collection', () => {
     const model = getCollectionIndexModel([collection, otherCollection], entries);
@@ -455,6 +551,9 @@ describe('similar records', () => {
     entry('same-cat-stack', { category: 'notes', stack: 'flutter', stars: 1 }),
     entry('same-cat', { category: 'notes', stack: 'rust', stars: 90_000 }),
     entry('same-cat-tags', { category: 'notes', tags: ['markdown', 'sync'] }),
+    entry('tags-elsewhere', { category: 'games', tags: ['markdown', 'sync'] }),
+    entry('tag-and-cat', { category: 'notes', tags: ['sync'] }),
+    entry('tag-and-stack', { category: 'games', stack: 'flutter', tags: ['markdown'] }),
     entry('stack-only', { category: 'games', stack: 'flutter' }),
     entry('one-tag', { category: 'games', tags: ['markdown'] }),
     entry('platforms-only', { category: 'games', platform: ['android', 'ios', 'linux', 'web'] }),
@@ -469,16 +568,19 @@ describe('similar records', () => {
     platforms: ['android', 'ios', 'linux', 'web'],
   };
 
-  it('scores by category, stack, tags and platforms, never by stars', () => {
+  it('ranks by tags, then stack and platforms, then category, never by stars', () => {
     const picks = pickSimilarRecords(self, stream, { eligible: (slug) => slug !== 'vetoed' });
-    // same-cat-stack 5, same-cat-tags 5, same-cat 3, stack-only 2, platforms-only 2;
-    // one-tag (1) is under the minimum; quiet (noindex) and vetoed are left out.
-    expect(picks.map((p) => p.slug).sort()).toEqual(
-      ['platforms-only', 'same-cat', 'same-cat-stack', 'same-cat-tags', 'stack-only'].sort(),
-    );
-    const top = picks.slice(0, 2).map((p) => p.slug);
-    expect(top.sort()).toEqual(['same-cat-stack', 'same-cat-tags']);
-    expect(picks[2]?.slug).toBe('same-cat');
+    // Two shared tags lead (same category breaks their tie); one tag plus
+    // the stack beats one tag plus the category; category + stack alone
+    // comes last. Weak matches — category only, stack only, one tag only,
+    // platforms only — are left out; quiet (noindex) and vetoed too.
+    expect(picks.map((p) => p.slug)).toEqual([
+      'same-cat-tags',
+      'tags-elsewhere',
+      'tag-and-stack',
+      'tag-and-cat',
+      'same-cat-stack',
+    ]);
     // Deterministic: the same input always gives the same order.
     const reversed = pickSimilarRecords(self, [...stream].reverse(), {
       eligible: (s) => s !== 'vetoed',
@@ -503,6 +605,14 @@ describe('similar records', () => {
     expect(model.similarRecords?.records[0]).toMatchObject({
       url: expect.stringMatching(/^\/apps\//),
     });
+  });
+
+  it('shows nothing rather than weak matches', () => {
+    const model = getRecordContextModel(
+      { slug: 'lonely', category: 'notes', stack: 'go', tags: ['unique'] },
+      { collections: [], entries: stream, plural: 'apps' },
+    );
+    expect(model.similarRecords).toBeUndefined();
   });
 
   it('labels by stack when fewer than three picks share the category', () => {
