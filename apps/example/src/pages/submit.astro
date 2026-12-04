@@ -20,6 +20,7 @@ const {
   platformOptions,
   licenseOptions,
   taxonomy,
+  seo,
 } = getSubmissionPageModel(siteConfig);
 const goodSubmissions = [
   ...(copy.good?.length
@@ -44,9 +45,9 @@ const pleaseAvoid = [
 
 // Shared control styling.
 const control =
-  'min-h-10 w-full rounded-[var(--radius)] border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/35';
+  'min-h-10 w-full rounded-[var(--radius)] border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:border-ring';
 const labelText = 'text-sm font-medium text-foreground';
-const hint = 'text-2xs leading-relaxed text-muted-foreground';
+const hint = 'text-xs leading-relaxed text-muted-foreground';
 const steps = [
   { id: 'repo', title: 'Repository', text: 'Paste the GitHub URL' },
   { id: 'details', title: 'Details', text: 'Say what it is and who it is for' },
@@ -57,14 +58,16 @@ const steps = [
 <BaseLayout
   title={title}
   description={description}
+  image={seo.image}
   noindex
+  robots={seo.robots}
   site={siteConfig}
   submitHref="/submit/"
 >
   <div class="border-b border-border bg-surface-sunken/60">
     <Container>
       <section class="py-10 sm:py-14">
-        <p class="m-0 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <p class="m-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           {copy.eyebrow ?? `${singular} submission`}
         </p>
         <h1 class="m-0 mt-2 text-[2rem] font-semibold leading-tight tracking-tight text-foreground sm:text-[2.5rem]">
@@ -73,7 +76,7 @@ const steps = [
         <p class="m-0 mt-3 max-w-[62ch] text-[1rem] leading-relaxed text-muted-foreground">
           {copy.description ?? description}
         </p>
-        <ul class="m-0 mt-5 flex list-none flex-wrap gap-2 p-0 text-2xs">
+        <ul class="m-0 mt-5 flex list-none flex-wrap gap-2 p-0 text-xs">
           {["No account on this site", "Reviewed by a person", "Credited on the page", "README badge for maintainers"].map((item) => (
             <li class="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 font-medium text-foreground">
               <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true" fill="currentColor" class="text-success"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z" /></svg>
@@ -91,7 +94,7 @@ const steps = [
               </span>
               <span class="min-w-0">
                 <span class="block text-sm font-semibold text-foreground">{step.title}</span>
-                <span class="block truncate text-2xs text-muted-foreground">{step.text}</span>
+                <span class="block truncate text-xs text-muted-foreground">{step.text}</span>
               </span>
             </li>
           ))}
@@ -120,8 +123,8 @@ const steps = [
             <img id="repo-avatar" src="data:," alt="" width="40" height="40" class="h-10 w-10 shrink-0 rounded-lg border border-border object-cover" />
             <div class="min-w-0 flex-1">
               <p id="repo-name" class="m-0 truncate text-sm font-semibold text-foreground"></p>
-              <p id="repo-description" class="m-0 mt-0.5 line-clamp-2 text-2xs text-muted-foreground"></p>
-              <p id="repo-facts" class="m-0 mt-1.5 flex flex-wrap gap-x-3 text-2xs text-muted-foreground"></p>
+              <p id="repo-description" class="m-0 mt-0.5 line-clamp-2 text-xs text-muted-foreground"></p>
+              <p id="repo-facts" class="m-0 mt-1.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground"></p>
             </div>
           </div>
         </section>
@@ -131,7 +134,7 @@ const steps = [
           <h2 id="step-details" class="m-0 flex items-center gap-2 text-[1.0625rem] font-semibold text-foreground">
             <span class="text-muted-foreground">2.</span> About the {singular}
           </h2>
-          <p class="m-0 mt-1 text-2xs text-muted-foreground">Filled from GitHub where possible — edit anything that reads like a README.</p>
+          <p class="m-0 mt-1 text-xs text-muted-foreground">Filled from GitHub where possible — edit anything that reads like a README.</p>
 
           <div class="mt-5 grid gap-5">
             <div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-[minmax(0,1fr)_14rem]">
@@ -251,11 +254,11 @@ const steps = [
               <span id="preview-initials" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-dashed border-border text-sm font-semibold text-muted-foreground">?</span>
               <div class="min-w-0">
                 <p id="preview-name" class="m-0 truncate text-[0.9375rem] font-semibold text-foreground">{`Your ${singular}`}</p>
-                <p id="preview-meta" class="m-0 mt-0.5 text-2xs text-muted-foreground">Category · Stack</p>
+                <p id="preview-meta" class="m-0 mt-0.5 text-xs text-muted-foreground">Category · Stack</p>
               </div>
             </div>
             <p id="preview-description" class="m-0 mt-3 line-clamp-3 text-sm leading-relaxed text-muted-foreground">The description appears here.</p>
-            <p id="preview-credit" hidden class="m-0 mt-3 text-2xs text-muted-foreground"></p>
+            <p id="preview-credit" hidden class="m-0 mt-3 text-xs text-muted-foreground"></p>
           </div>
 
           <ul id="submit-checklist" class="m-0 mt-4 flex list-none flex-col gap-1.5 p-0 text-sm" aria-label="Before you open the pull request">
@@ -282,10 +285,10 @@ const steps = [
             </a>
             <button id="copy-yaml" type="button" disabled class={buttonClass("ghost", "sm", "w-full justify-center pointer-events-none opacity-50")}>Copy the file instead</button>
           </div>
-          <p id="submit-status" class="m-0 mt-3 min-h-5 text-2xs text-muted-foreground" aria-live="polite"></p>
+          <p id="submit-status" class="m-0 mt-3 min-h-5 text-xs text-muted-foreground" aria-live="polite"></p>
 
           <details class="group mt-2 border-t border-border pt-3">
-            <summary class="flex cursor-pointer list-none items-center justify-between text-2xs font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+            <summary class="flex cursor-pointer list-none items-center justify-between text-xs font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
               <span>Show the file <span id="record-path" class="font-mono"></span></span>
               <span aria-hidden="true" class="transition-transform group-open:rotate-45">+</span>
             </summary>
@@ -295,7 +298,7 @@ const steps = [
 
         <section class="rounded-[var(--radius-lg)] border border-border bg-card p-5">
           <h2 class="m-0 text-sm font-semibold text-foreground">What happens next</h2>
-          <ol class="m-0 mt-3 flex list-none flex-col gap-3 p-0 text-2xs leading-relaxed text-muted-foreground">
+          <ol class="m-0 mt-3 flex list-none flex-col gap-3 p-0 text-xs leading-relaxed text-muted-foreground">
             {[
               ["GitHub opens with the file ready.", "Commit it to a fork and open the pull request — one record file."],
               ["Checks run on the pull request.", "Schema, taxonomy and duplicate checks — fix anything they flag."],
@@ -303,7 +306,7 @@ const steps = [
               ["The page goes live and credits you.", "It shows “Submitted by @you”, and maintainers get a README badge."],
             ].map(([head, text], i) => (
               <li class="flex gap-3">
-                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary text-[10px] font-semibold text-secondary-foreground">{i + 1}</span>
+                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">{i + 1}</span>
                 <span><strong class="font-semibold text-foreground">{head}</strong> {text}</span>
               </li>
             ))}
@@ -315,15 +318,15 @@ const steps = [
             Is it a good fit?
             <span aria-hidden="true" class="text-muted-foreground transition-transform group-open:rotate-45">+</span>
           </summary>
-          <div class="grid gap-4 border-t border-border px-5 pb-5 pt-4 text-2xs sm:grid-cols-2 lg:grid-cols-1">
+          <div class="grid gap-4 border-t border-border px-5 pb-5 pt-4 text-xs sm:grid-cols-2 lg:grid-cols-1">
             <div>
-              <p class="m-0 font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Good fit</p>
+              <p class="m-0 font-semibold uppercase tracking-wider text-success-fg">Good fit</p>
               <ul class="m-0 mt-2 list-none space-y-1.5 p-0 text-foreground">
                 {goodSubmissions.map((item) => <li class="flex gap-2"><span class="text-success">✓</span><span>{item}</span></li>)}
               </ul>
             </div>
             <div>
-              <p class="m-0 font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">Not a fit</p>
+              <p class="m-0 font-semibold uppercase tracking-wider text-warning-fg">Not a fit</p>
               <ul class="m-0 mt-2 list-none space-y-1.5 p-0 text-foreground">
                 {pleaseAvoid.map((item) => <li class="flex gap-2"><span class="text-warning">×</span><span>{item}</span></li>)}
               </ul>

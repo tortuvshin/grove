@@ -4,8 +4,10 @@ import siteConfig from '@grove/generated/site-config.json';
 import {
   getCollectionIndexModel,
   getCollectionTiles,
+  indexSlug,
   loadCollections,
   recordsToCollectionEntries,
+  seoName,
 } from '@grove-dev/astro/server';
 import { runCollection } from '@grove-dev/core';
 import CollectionDirectory from '../../components/grove/collection-directory.astro';
@@ -25,7 +27,7 @@ const seo = model.seo;
 ---
 <BaseLayout
   title={seo?.title ?? "Collections"}
-  description={seo?.description ?? "Curated and generated directories of related items."}
+  description={seo?.description ?? "Side-by-side alternatives, hand-picked shortlists and live rankings."}
   image={seo?.image}
   jsonLd={seo?.jsonLd}
   site={siteConfig}
@@ -34,5 +36,8 @@ const seo = model.seo;
     tiles={tiles}
     covered={covered}
     itemsLabel={siteConfig.blueprintConfig?.labelPlural ?? "items"}
+    title={seo ? seoName(seo.title, siteConfig.name) : undefined}
+    browseHref={`/${indexSlug()}/`}
+    submitHref="/submit/"
   />
 </BaseLayout>

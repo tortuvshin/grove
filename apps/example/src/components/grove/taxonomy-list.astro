@@ -1,7 +1,8 @@
 ---
-import { indexSlug, itemLabel, itemLabelPlural } from '@grove-dev/astro/server';
+import { itemLabel, itemLabelPlural } from '@grove-dev/astro/server';
 import { formatCount } from '@grove-dev/core';
 import type { DirectoryScope } from '../../lib/live-filters.ts';
+import Breadcrumb from '../ui/breadcrumb.astro';
 import EmptyState from '../ui/empty-state.astro';
 /**
  * TaxonomyList.astro
@@ -9,19 +10,28 @@ import EmptyState from '../ui/empty-state.astro';
  * Shared body for the three taxonomy pages — `stacks/[name].astro`,
  * `categories/[name].astro`, `licenses/[name].astro`. The pages
  * differ only in the heading copy and the scope; everything else — the
- * hero, the list, the empty state, the back link — lives here.
+ * trail, the hero, the list, the empty state, the next steps — lives
+ * here.
+ *
+ * Top to bottom: the visible breadcrumb (the page model's
+ * `breadcrumbs`, the same trail as its BreadcrumbList JSON-LD), the
+ * heading and lede, the `intro` slot (an editorial guide reads before
+ * the list it explains), the list, the default slot (kept for pages
+ * written before `intro` existed) and a next-step row, so a term page
+ * never dead-ends.
  *
  * The list is the browse engine (`DirectoryBrowseView`) with an
  * immutable `scope`, so a stack or category page has the same search,
- * facets, sort and chips as the directory. Those live in this page's
- * own query string (`/stacks/flutter/?platform=ios`); the scoped group
- * is never a facet, a chip or a parameter. The canonical URL stays the
+ * facets and sort as the directory. Those live in this page's own
+ * query string (`/stacks/flutter/?platform=ios`); the scoped group is
+ * never a facet, a chip or a parameter. The canonical URL stays the
  * bare page path, because `Seo` builds it from the pathname.
  */
 import DirectoryBrowseView from './directory-browse-view.astro';
+import NextSteps from './next-steps.astro';
 
 interface Props {
-  /** Eyebrow label above the heading ("Stack", "Category", "License"). */
+  /** Eyebrow label above the heading ("Stack", "Category", "License"). Shown when there is no breadcrumb. */
   eyebrow: string;
   /** Display name shown in the heading and intro copy. */
   displayName: string;
@@ -29,6 +39,11 @@ interface Props {
   heading?: string;
   /** Lede copy under the heading. */
   lede: string;
+  /**
+   * Visible trail, e.g. `model.breadcrumbs` from `getTaxonomyPageModel`
+   * (Home › Categories › Productivity). Omit to show the eyebrow instead.
+   */
+  breadcrumbs?: ReadonlyArray<{ href?: string; name: string }>;
   /**
    * Noun pair for the heading and count label. Defaults to the
    * blueprint's singular/plural labels so irregular plurals render
@@ -48,13 +63,14 @@ interface Props {
    */
   pathPrefix: string;
   /**
-   * Index route for the back link. Defaults to the configured directory
-   * route (`routes.directory` in `grove.config.ts`), so a site that
-   * browses at `/apps` links to `/apps`, not `/projects`.
+   * First next step's link. Defaults to the configured directory route
+   * (`routes.directory` in `grove.config.ts`).
    */
   backHref?: string;
-  /** Back-link label. */
+  /** First next step's label. Default "Browse all {plural}". */
   backLabel?: string;
+  /** Render the next-step row. Default `true`. */
+  nextSteps?: boolean;
 }
 
 const {
@@ -62,28 +78,39 @@ const {
   displayName,
   heading,
   lede,
+  breadcrumbs,
   itemNoun = { singular: itemLabel(), plural: itemLabelPlural() },
   scope,
   count,
   pathPrefix,
-  backHref = `/${indexSlug()}/`,
-  backLabel = `← Back to all ${itemLabelPlural()}`,
+  backHref,
+  backLabel,
+  nextSteps = true,
 } = Astro.props;
+const showTrail = Boolean(breadcrumbs && breadcrumbs.length > 1);
 ---
 
 <section class="bg-background">
-  <div class="mx-auto w-full max-w-container px-5 pt-12 pb-8 sm:px-7 sm:pt-16">
-    <p class="m-0 text-2xs font-medium uppercase tracking-wider text-ink-500 dark:text-ink-400">{eyebrow}</p>
-    <h1 class="m-0 mt-2 text-[1.875rem] font-semibold tracking-tight text-ink-900 sm:text-[2.125rem] dark:text-ink-100">
+  <div class="mx-auto w-full max-w-container px-5 pt-10 pb-8 sm:px-7 sm:pt-14">
+    {showTrail ? (
+      <Breadcrumb items={breadcrumbs ?? []} />
+    ) : (
+      <p class="m-0 text-xs font-medium uppercase tracking-wider text-ink-500 dark:text-ink-400">{eyebrow}</p>
+    )}
+    <h1 class="m-0 mt-3 text-[1.875rem] font-semibold tracking-tight text-ink-900 sm:text-[2.125rem] dark:text-ink-100">
       {heading ?? `${displayName} ${itemNoun.plural}`}
     </h1>
     <p class="m-0 mt-3 max-w-2xl text-[0.9375rem] leading-relaxed text-ink-500 dark:text-ink-400">{lede}</p>
   </div>
 </section>
 
+{/* Editorial guide for the term (e.g. a license page's plain-language
+    summary): above the list it introduces. */}
+<slot name="intro" />
+
 {count === 0 ? (
   <section class="mx-auto w-full max-w-container px-5 sm:px-7">
-    <p class="m-0 text-2xs font-medium uppercase tracking-wider text-ink-500 dark:text-ink-400">
+    <p class="m-0 text-xs font-medium uppercase tracking-wider text-ink-500 dark:text-ink-400">
       {formatCount(count, itemNoun)}
     </p>
     <EmptyState class="mt-4" title={`No ${itemNoun.plural} yet in ${displayName}.`} />
@@ -92,13 +119,9 @@ const {
   <DirectoryBrowseView scope={scope} pathPrefix={pathPrefix} />
 )}
 
-{/* Optional editorial guide for the term (e.g. licence pages). */}
+{/* Legacy position for a guide passed without `slot="intro"`. */}
 <slot />
 
-<section class="mx-auto w-full max-w-container px-5 pb-12 sm:px-7 sm:pb-16">
-  <p class="m-0 text-2xs text-ink-500 dark:text-ink-400">
-    <a href={backHref} class="text-inherit no-underline hover:underline">
-      {backLabel}
-    </a>
-  </p>
-</section>
+{nextSteps && (
+  <NextSteps browseHref={backHref} browseLabel={backLabel} class="pt-4" />
+)}

@@ -37,6 +37,7 @@ const model = getTaxonomyPageModel('categories', name, displayName, siteConfig);
     displayName={displayName}
     heading={model.heading}
     lede={model.lede ?? `Browse ${itemLabelPlural()} in this directory in the ${displayName} category.`}
+    breadcrumbs={model.breadcrumbs}
     scope={{ categories: [name] }}
     count={model.records.length}
     pathPrefix={`/categories/${name}`}

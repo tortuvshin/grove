@@ -23,13 +23,7 @@
  * the base route. Taxonomy pages render the same view with a `scope`.
  */
 import siteConfig from '@grove/generated/site-config.json';
-import {
-  getDirectoryIndexModel,
-  itemLabel,
-  itemLabelPlural,
-  seoTitle,
-  titleCaseFirst,
-} from '@grove-dev/astro/server';
+import { getDirectoryIndexModel, itemLabel, itemLabelPlural } from '@grove-dev/astro/server';
 import { formatCount } from '@grove-dev/core';
 import BaseLayout from '../../layouts/base-layout.astro';
 import Button from '../ui/button.astro';
@@ -50,14 +44,10 @@ const { total, page, pageHeading, seo } = getDirectoryIndexModel(
   { page: routePage },
 );
 
-// Page 2+ gets a distinct title. Every page carries its own
-// CollectionPage + ItemList JSON-LD naming exactly the cards it renders.
-// The per-page description is built inside `getDirectoryIndexModel` so
-// it fits inside the 160-char cap; this view just forwards `seo.title`.
-const title =
-  page > 1
-    ? seoTitle(`Browse ${titleCaseFirst(itemLabelPlural())} — Page ${page}`, siteConfig.name)
-    : seo.title;
+// The model builds every page's title, description and JSON-LD: page
+// 2+ gets a distinct ", page N" title, and each page's CollectionPage +
+// ItemList names exactly the cards it renders, in the rendered order.
+const title = seo.title;
 const description = seo.description;
 ---
 
@@ -72,23 +62,36 @@ const description = seo.description;
 >
   <DirectoryBrowseView routePage={routePage}>
     <Fragment slot="header">
-      <PageHeader
-        eyebrow={slug}
-        title={pageHeading ?? `Browse ${slug}`}
-        description={`Search, filter, and explore ${formatCount(total, { singular: itemLabel(), plural: itemLabelPlural() })} in this directory.`}
-      />
+      {page > 1 ? (
+        /* Page 2..n: a compact heading. The reader arrived by paging
+           (or from search on this page), so the intro and the lens
+           tabs would only push the results down; the search and sort
+           row right below still reaches every view. */
+        <h1 class="m-0 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+          {pageHeading}
+        </h1>
+      ) : (
+        <Fragment>
+          <PageHeader
+            eyebrow={slug}
+            title={pageHeading ?? `Browse ${slug}`}
+            description={`Search, filter, and explore ${formatCount(total, { singular: itemLabel(), plural: itemLabelPlural() })} in this directory.`}
+          />
 
-      {/* Curated views. Real links (not a JS-driven control) — the
-          same server-and-client filter pipeline (@grove-dev/core's
-          filtersFromSearchParams/filterRecords) already understands
-          `?lens=`, so this works with JS disabled too. */}
-      <SmartLensTabs
-        currentParams={Astro.url.searchParams}
-        pathPrefix={`/${slug}`}
-        lensIds={["all", "hot", "new", "mature"]}
-        allLabel={`All ${itemLabelPlural()}`}
-        class="mt-6"
-      />
+          {/* Curated views. Real links (not a JS-driven control) — the
+              same server-and-client filter pipeline (@grove-dev/core's
+              filtersFromSearchParams/filterRecords) already understands
+              `?lens=`, so this works with JS disabled too. Tabs only
+              narrow the list; every ordering lives in the sort control. */}
+          <SmartLensTabs
+            currentParams={Astro.url.searchParams}
+            pathPrefix={`/${slug}`}
+            lensIds={["all", "hot", "mature"]}
+            allLabel={`All ${itemLabelPlural()}`}
+            class="mt-6"
+          />
+        </Fragment>
+      )}
     </Fragment>
   </DirectoryBrowseView>
 
@@ -99,7 +102,7 @@ const description = seo.description;
           {`Know a real ${itemLabel()} that belongs here?`}
         </h2>
         <p class="m-0 max-w-2xl text-sm text-ink-500 dark:text-ink-400">
-          {`Open a pull request with a YAML file. We review every submission against the bar — no marketing, no tutorials.`}
+          {`Send it in for review. We check every submission against the bar — no marketing, no tutorials.`}
         </p>
         <Button href="/submit/" variant="primary" size="sm" class="mt-2">
           {`Submit ${itemLabel()}`}

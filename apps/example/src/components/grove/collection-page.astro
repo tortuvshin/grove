@@ -11,9 +11,14 @@ import type { CollectionPageModel, CollectionTile as Tile } from '@grove-dev/ast
  * verdict (`editorial.introduction`, falling back to the description),
  * faces of the entries, the count and the review date.
  *
- * Entries: editor's picks render as numbered cards with the note, tags,
- * stars / last push / licence and Website (with `ref`) and Source
- * links; live views render as a two-column grid of ranked cards. A
+ * A long verdict shows its opening sentences and folds the rest, so the
+ * picks start on the first screen.
+ *
+ * Entries: editor's picks render as compact numbered cards — stars /
+ * last push / every license, the verdict (the note's first sentence),
+ * "Best for" and the top caveat (warning tone) from the record, the rest
+ * of the note folded, then Website (with `ref`) and Source links; live
+ * views render as a two-column grid of ranked cards. A
  * sticky rail on wide screens holds the page outline and a submit
  * prompt. Below: the Markdown body (`bodyHtml`), "How we picked"
  * (`selectionNote`), the FAQ and related collections — as cards when
@@ -27,6 +32,7 @@ import { formatCount, withRef } from '@grove-dev/core';
 import Container from '../../layouts/container.astro';
 import SectionHeader from '../../layouts/section-header.astro';
 import { buttonClass } from '../../lib/classnames.ts';
+import Breadcrumb from '../ui/breadcrumb.astro';
 import EmptyState from '../ui/empty-state.astro';
 import CollectionTile from './collection-tile.astro';
 import Avatar from './entry-avatar.astro';
@@ -55,6 +61,10 @@ interface Props {
   relatedTiles?: Tile[];
   /** Where the rail's "Know one that fits?" prompt points. Empty hides it. */
   submitHref?: string;
+  /** Labels on an editor's-pick card (defaults: "Best for", "Watch out", "More notes"). */
+  pickLabels?: { bestFor?: string; caveat?: string; more?: string };
+  /** Characters of the verdict shown before "Read more" folds the rest (default 220). */
+  leadMax?: number;
   class?: string;
 }
 
@@ -70,14 +80,44 @@ const {
   countNoun = { singular: 'item', plural: 'items' },
   relatedTiles = [],
   submitHref = '/submit/',
+  pickLabels = {},
+  leadMax = 220,
   class: className = '',
 } = Astro.props;
+
+const labels = {
+  bestFor: pickLabels.bestFor ?? 'Best for',
+  caveat: pickLabels.caveat ?? 'Watch out',
+  more: pickLabels.more ?? 'More notes',
+};
+/** Opening sentences up to `max` characters (at least one), and the rest. */
+const splitLead = (text: string, max: number) => {
+  const clean = text.trim().replace(/\s+/g, ' ');
+  if (clean.length <= max) return { lead: clean, rest: '' };
+  // A sentence ends at . ! or ? followed by a space ("v1.2" stays whole).
+  const sentences = clean.split(/(?<=[.!?])\s+/);
+  let count = 1;
+  while (count < sentences.length && sentences.slice(0, count + 1).join(' ').length <= max) count++;
+  return { lead: sentences.slice(0, count).join(' '), rest: sentences.slice(count).join(' ') };
+};
 
 const Heading = `h${level}` as 'h1' | 'h2';
 const editorial = model.entries.some((entry) => entry.note);
 const finalTitle = title ?? model.collection.title;
 const verdict = description ?? model.collection.introduction ?? model.collection.description;
-const finalEyebrow = eyebrow ?? (editorial ? "Editor's picks" : 'Live view');
+const verdictParts = verdict ? splitLead(verdict, leadMax) : { lead: '', rest: '' };
+// The kind label says what the reader gets: a person's picks, a
+// comparison, a hand-made list, or a ranking that moves on its own.
+const finalEyebrow =
+  eyebrow ??
+  (editorial
+    ? "Editor's picks"
+    : model.collection.intent === 'alternatives'
+      ? 'Alternatives'
+      : model.collection.intent === 'curated'
+        ? 'Curated list'
+        : 'Live view');
+const isLive = !editorial && model.collection.intent === 'live';
 const countText = formatCount(model.total, countNoun);
 const reviewedText = model.collection.lastReviewedAt
   ? new Date(model.collection.lastReviewedAt).toLocaleDateString('en', {
@@ -103,18 +143,32 @@ const jumpLinks = [
 <section id={id} class={className}>
   <div class="border-b border-border bg-surface-sunken/60">
     <Container>
-      <header class="max-w-[76ch] py-10 sm:py-14">
-        <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-2xs text-muted-foreground">
-          <a href="/collections/" class="text-muted-foreground no-underline hover:text-foreground hover:underline">Collections</a>
-          <span aria-hidden="true">/</span>
+      <header class="max-w-[76ch] py-8 sm:py-10">
+        {/* Same trail as the BreadcrumbList JSON-LD: Home › Collections › this page. */}
+        <Breadcrumb
+          items={model.breadcrumbs ?? [
+            { href: '/', name: 'Home' },
+            { href: '/collections/', name: 'Collections' },
+            { name: model.collection.title },
+          ]}
+        />
+        <p class="m-0 mt-3 text-xs">
           {editorial ? (
-            <span class="inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 font-semibold text-emerald-700 dark:text-emerald-300">{finalEyebrow}</span>
+            <span class="inline-flex items-center rounded-full bg-success-subtle px-2 py-0.5 font-semibold text-success-fg">{finalEyebrow}</span>
           ) : (
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2 py-0.5 font-semibold text-secondary-foreground"><span class="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true"></span>{finalEyebrow}</span>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2 py-0.5 font-semibold text-secondary-foreground">{isLive && <span class="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true"></span>}{finalEyebrow}</span>
           )}
-        </nav>
-        <Heading class="m-0 mt-4 text-[2rem] font-semibold leading-[1.1] tracking-tight text-foreground sm:text-[2.625rem]">{finalTitle}</Heading>
-        {verdict && <p class="m-0 mt-4 text-[1.0625rem] leading-relaxed text-foreground sm:text-[1.125rem]">{verdict}</p>}
+        </p>
+        <Heading class="m-0 mt-2 text-[2rem] font-semibold leading-[1.1] tracking-tight text-foreground sm:text-[2.625rem]">{finalTitle}</Heading>
+        {verdictParts.lead && <p class="m-0 mt-4 text-[1.0625rem] leading-relaxed text-foreground sm:text-[1.125rem]">{verdictParts.lead}</p>}
+        {verdictParts.rest && (
+          <details class="group mt-2">
+            <summary class="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-medium text-muted-foreground underline decoration-border underline-offset-2 hover:text-foreground focus-visible:rounded-[var(--radius)] [&::-webkit-details-marker]:hidden">
+              <span class="group-open:hidden">Read more</span><span class="hidden group-open:inline">Show less</span>
+            </summary>
+            <p class="m-0 text-[1.0625rem] leading-relaxed text-foreground sm:text-[1.125rem]">{verdictParts.rest}</p>
+          </details>
+        )}
         <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
           {faces.length > 0 && (
             <span class="flex -space-x-2" aria-hidden="true">
@@ -145,7 +199,7 @@ const jumpLinks = [
 
         <slot name="intro" />
 
-        <section id="entries" aria-labelledby="entries-heading" class="scroll-mt-20">
+        <section id="entries" aria-labelledby="entries-heading">
           <h2 id="entries-heading" class="m-0 mb-4 text-[1.375rem] font-semibold tracking-tight text-foreground">
             {editorial ? `The ${countText}` : `All ${countText}, ranked`}
           </h2>
@@ -153,27 +207,51 @@ const jumpLinks = [
           {model.isEmpty ? (
             <EmptyState
               title={emptyLabel}
-              description="No records currently match this collection's query. The collection fills automatically as matching records are added."
+              description="Nothing matches this list yet. It fills in on its own as matching entries are added."
             />
           ) : editorial ? (
             <ol class="m-0 flex list-none flex-col gap-4 p-0">
               {model.entries.map((entry, i) => {
                 const website = withRef(entry.homepageHref, outbound);
+                const note = splitLead(entry.note ?? entry.description, 160);
+                const bestFor = entry.bestFor?.[0];
+                const caveat = entry.caveats?.[0];
                 return (
-                  <li id={`pick-${entry.slug}`} class="m-0 scroll-mt-20 rounded-[var(--radius-lg)] border border-border bg-card p-5 sm:p-6">
-                    <div class="flex items-start gap-4">
+                  <li id={`pick-${entry.slug}`} class="m-0 rounded-[var(--radius-lg)] border border-border bg-card p-4 sm:p-5">
+                    <div class="flex items-start gap-3 sm:gap-4">
                       <Avatar src={entry.avatarUrl} title={entry.title} size="lg" />
                       <div class="min-w-0 flex-1">
                         <h3 class="m-0 flex flex-wrap items-baseline gap-x-2 text-[1.1875rem] font-semibold leading-snug text-foreground">
                           <span class="tabular-nums text-muted-foreground">{i + 1}.</span>
                           <a href={entry.url} class="text-foreground no-underline hover:underline">{entry.title}</a>
                         </h3>
-                        <Metrics stars={entry.stars} pushedAt={entry.pushedAt} license={entry.licenses?.[0]} />
+                        <Metrics stars={entry.stars} pushedAt={entry.pushedAt} licenses={entry.licenses} />
                       </div>
                     </div>
-                    <p class="m-0 mt-4 max-w-[72ch] text-[0.9375rem] leading-relaxed text-foreground">{entry.note ?? entry.description}</p>
-                    <Chips items={(entry.tags ?? []).slice(0, 4)} />
-                    <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+                    {note.lead && <p class="m-0 mt-3 max-w-[72ch] text-[0.9375rem] leading-relaxed text-foreground">{note.lead}</p>}
+                    {(bestFor || caveat) && (
+                      <dl class="m-0 mt-3 flex max-w-[72ch] flex-col gap-2 text-sm leading-relaxed">
+                        {bestFor && (
+                          <div class="flex flex-wrap gap-x-2">
+                            <dt class="font-semibold text-foreground">{labels.bestFor}</dt>
+                            <dd class="m-0 text-muted-foreground">{bestFor}</dd>
+                          </div>
+                        )}
+                        {caveat && (
+                          <div class="rounded-[var(--radius)] border border-warning-border bg-warning-subtle px-3 py-2 text-warning-fg">
+                            <dt class="font-semibold">{labels.caveat}</dt>
+                            <dd class="m-0">{caveat}</dd>
+                          </div>
+                        )}
+                      </dl>
+                    )}
+                    {note.rest && (
+                      <details class="mt-2 max-w-[72ch]">
+                        <summary class="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:rounded-[var(--radius)]">{labels.more}</summary>
+                        <p class="m-0 text-[0.9375rem] leading-relaxed text-foreground">{note.rest}</p>
+                      </details>
+                    )}
+                    <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
                       {website && (
                         <a href={website} rel="noopener" target="_blank" class={buttonClass('secondary', 'sm')} data-event="homepage_click" data-event-source="collection_pick" data-event-item={entry.slug}>
                           Website<span class="sr-only"> of {entry.title}</span>
@@ -193,21 +271,21 @@ const jumpLinks = [
           ) : (
             <ol class="m-0 grid list-none grid-cols-1 gap-3 p-0 md:grid-cols-2">
               {model.entries.map((entry, i) => (
-                <li id={`pick-${entry.slug}`} class="group relative m-0 flex scroll-mt-20 flex-col rounded-[var(--radius-lg)] border border-border bg-card p-4 transition-[border-color,box-shadow] focus-within:border-ring hover:border-ink-300 hover:shadow-md dark:hover:border-ink-700">
+                <li id={`pick-${entry.slug}`} class="group relative m-0 flex flex-col rounded-[var(--radius-lg)] border border-border bg-card p-4 transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/35 hover:border-ink-300 hover:shadow-md dark:hover:border-ink-700">
                   <div class="flex items-start gap-3">
                     <Avatar src={entry.avatarUrl} title={entry.title} />
                     <div class="min-w-0 flex-1">
                       <h3 class="m-0 text-[1rem] font-semibold leading-snug text-foreground">
-                        <a href={entry.url} class="text-foreground no-underline outline-none after:absolute after:inset-0 after:content-[''] group-hover:underline">{entry.title}</a>
+                        <a href={entry.url} class="text-foreground no-underline after:absolute after:inset-0 after:content-[''] focus-visible:underline focus-visible:outline-none group-hover:underline">{entry.title}</a>
                       </h3>
-                      {entry.stack && <p class="m-0 mt-0.5 text-2xs text-muted-foreground">{entry.stack}</p>}
+                      {entry.stack && <p class="m-0 mt-0.5 text-xs text-muted-foreground">{entry.stack}</p>}
                     </div>
-                    <span class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-2xs font-semibold tabular-nums text-secondary-foreground" aria-label={`Rank ${i + 1}`}>#{i + 1}</span>
+                    <span class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold tabular-nums text-secondary-foreground" aria-label={`Rank ${i + 1}`}>#{i + 1}</span>
                   </div>
                   <p class="m-0 mt-3 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{entry.description}</p>
                   <Chips items={(entry.tags ?? []).slice(0, 3)} />
                   <div class="mt-auto pt-3">
-                    <Metrics stars={entry.stars} pushedAt={entry.pushedAt} license={entry.licenses?.[0]} bordered />
+                    <Metrics stars={entry.stars} pushedAt={entry.pushedAt} licenses={entry.licenses} bordered />
                   </div>
                 </li>
               ))}
@@ -218,8 +296,8 @@ const jumpLinks = [
         {bodyHtml && <div class="grove-prose mt-12 max-w-[76ch]" set:html={bodyHtml} />}
 
         {model.collection.selectionNote && (
-          <details id="how-we-picked" class="group mt-12 max-w-[76ch] scroll-mt-20 rounded-[var(--radius-lg)] border border-border bg-surface-sunken">
-            <summary class="flex cursor-pointer list-none items-center justify-between gap-3 rounded-[var(--radius-lg)] px-4 py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/35 [&::-webkit-details-marker]:hidden">
+          <details id="how-we-picked" class="group mt-12 max-w-[76ch] rounded-[var(--radius-lg)] border border-border bg-surface-sunken">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-3 rounded-[var(--radius-lg)] px-4 py-3 [&::-webkit-details-marker]:hidden">
               <h2 class="m-0 text-[1rem] font-semibold text-foreground">How we picked</h2>
               <span aria-hidden="true" class="text-muted-foreground transition-transform group-open:rotate-45">+</span>
             </summary>
@@ -230,7 +308,7 @@ const jumpLinks = [
         )}
 
         {model.faq.length > 0 && (
-          <section id="faq" class="mt-12 max-w-[76ch] scroll-mt-20">
+          <section id="faq" class="mt-12 max-w-[76ch]">
             <h2 class="m-0 mb-4 text-[1.375rem] font-semibold tracking-tight text-foreground">Frequently asked questions</h2>
             <dl class="m-0 flex flex-col gap-5">
               {model.faq.map((item) => (
@@ -248,7 +326,7 @@ const jumpLinks = [
         <div class="sticky top-20 flex flex-col gap-4">
           {jumpLinks.length > 1 && (
             <nav aria-label="On this page" class="rounded-[var(--radius-lg)] border border-border bg-card p-3">
-              <p class="m-0 px-2 text-2xs font-medium uppercase tracking-wider text-muted-foreground">On this page</p>
+              <p class="m-0 px-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">On this page</p>
               <ul class="m-0 mt-2 flex list-none flex-col p-0">
                 {jumpLinks.map((link) => (
                   <li class="m-0"><a href={link.href} class="block rounded-[var(--radius)] px-2 py-1.5 text-sm text-foreground no-underline hover:bg-accent">{link.label}</a></li>
@@ -259,7 +337,7 @@ const jumpLinks = [
           {submitHref && (
             <div class="rounded-[var(--radius-lg)] border border-dashed border-border p-4">
               <p class="m-0 text-sm font-semibold text-foreground">Know one that fits?</p>
-              <p class="m-0 mt-1 text-2xs leading-relaxed text-muted-foreground">Submit it with one pull request. The page credits you.</p>
+              <p class="m-0 mt-1 text-xs leading-relaxed text-muted-foreground">Submit it with one pull request. The page credits you.</p>
               <a href={submitHref} class={buttonClass('secondary', 'sm', 'mt-3 w-full justify-center')}>Submit {countNoun.singular === 'item' ? 'an entry' : `a ${countNoun.singular}`}</a>
             </div>
           )}
@@ -268,7 +346,7 @@ const jumpLinks = [
     </div>
 
     {model.related.length > 0 && (
-      <section id="related" data-pagefind-ignore class="scroll-mt-20 border-t border-border pb-16 pt-10">
+      <section id="related" data-pagefind-ignore class="border-t border-border pb-16 pt-10">
         <SectionHeader eyebrow="Related" title="Related collections" level={2} />
         {relatedTiles.length > 0 ? (
           <ul class="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">

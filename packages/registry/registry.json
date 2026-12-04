@@ -7,12 +7,17 @@
       "name": "ui",
       "type": "registry:ui",
       "title": "UI primitives",
-      "description": "Grove's stateless presentation primitives — button, badge, empty-state, filter-drawer, page-header, search-field — plus the classnames builders that keep server-rendered and client-rebuilt controls byte-identical.",
+      "description": "Grove's stateless presentation primitives — button, badge, breadcrumb, empty-state, filter-drawer, page-header, search-field — plus the classnames builders that keep server-rendered and client-rebuilt controls byte-identical.",
       "files": [
         {
           "path": "default/components/ui/badge.astro",
           "type": "registry:ui",
           "target": "~/src/components/ui/badge.astro"
+        },
+        {
+          "path": "default/components/ui/breadcrumb.astro",
+          "type": "registry:ui",
+          "target": "~/src/components/ui/breadcrumb.astro"
         },
         {
           "path": "default/components/ui/button.astro",
@@ -172,9 +177,19 @@
           "target": "~/src/pages/stacks/[name].astro"
         },
         {
+          "path": "default/pages/licenses/index.astro",
+          "type": "registry:page",
+          "target": "~/src/pages/licenses/index.astro"
+        },
+        {
           "path": "default/pages/licenses/[name].astro",
           "type": "registry:page",
           "target": "~/src/pages/licenses/[name].astro"
+        },
+        {
+          "path": "default/components/grove/next-steps.astro",
+          "type": "registry:component",
+          "target": "~/src/components/grove/next-steps.astro"
         },
         {
           "path": "default/components/grove/taxonomy-list.astro",
@@ -412,6 +427,11 @@
           "path": "default/pages/[slug]/[recordSlug].astro",
           "type": "registry:page",
           "target": "~/src/pages/[slug]/[recordSlug].astro"
+        },
+        {
+          "path": "default/components/grove/record-layout.astro",
+          "type": "registry:component",
+          "target": "~/src/components/grove/record-layout.astro"
         },
         {
           "path": "default/components/grove/record-header.astro",

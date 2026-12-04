@@ -2,13 +2,16 @@
 /**
  * CollectionDirectory — the /collections/ page.
  *
- * A short header with the two kinds of collection as a legend, one
- * featured editor's-picks collection with its first picks, then every
- * other collection as a card. Tiles come from `getCollectionTiles`.
- * The featured slot goes to the most recently reviewed non-empty
- * collection with curator notes; with none, every tile is in the grid.
+ * A short header, one featured editor's-picks collection with its first
+ * picks, then every other collection grouped by what the reader came
+ * for, each group under its own H2: alternatives (comparison hubs),
+ * curated lists, live views. Empty groups are left out. A closing row
+ * points on to the full list and the submit page. Tiles come from
+ * `getCollectionTiles`. The featured slot goes to the most recently
+ * reviewed non-empty collection with curator notes; with none, every
+ * tile is in its group.
  */
-import type { CollectionTile as Tile } from '@grove-dev/astro/server';
+import type { CollectionIntent, CollectionTile as Tile } from '@grove-dev/astro/server';
 import { formatStars } from '@grove-dev/core';
 import Container from '../../layouts/container.astro';
 import { buttonClass } from '../../lib/classnames.ts';
@@ -22,6 +25,12 @@ interface Props {
   itemsLabel?: string;
   title?: string;
   description?: string;
+  /** Heading and one-line description per group; each key is optional. */
+  groups?: Partial<Record<CollectionIntent, { title?: string; description?: string }>>;
+  /** "Browse all" link in the closing row. Omit to hide it. */
+  browseHref?: string;
+  /** Submit link in the closing row. Omit to hide it. */
+  submitHref?: string;
 }
 
 const {
@@ -29,13 +38,38 @@ const {
   covered,
   itemsLabel = 'items',
   title = 'Collections',
-  description = 'Shortlists for a question you already have, and live views that re-rank as the directory changes.',
+  description = 'Side-by-side alternatives, hand-picked shortlists and live rankings.',
+  groups = {},
+  browseHref,
+  submitHref,
 } = Astro.props;
 
 const featured = tiles
   .filter((t) => t.editorial && !t.isEmpty && t.reviewedAt)
   .sort((a, b) => Date.parse(b.reviewedAt ?? '') - Date.parse(a.reviewedAt ?? ''))[0];
 const rest = tiles.filter((t) => t !== featured);
+const GROUP_DEFAULTS: Record<CollectionIntent, { title: string; description: string }> = {
+  alternatives: {
+    title: 'Alternatives',
+    description: 'Alternatives to something you already use, compared side by side.',
+  },
+  curated: {
+    title: 'Curated lists',
+    description: 'Shortlists a person put together for one question.',
+  },
+  live: {
+    title: 'Live views',
+    description: 'Rankings that update on their own as the directory changes.',
+  },
+};
+const sections = (['alternatives', 'curated', 'live'] as const)
+  .map((intent) => ({
+    intent,
+    title: groups[intent]?.title ?? GROUP_DEFAULTS[intent].title,
+    description: groups[intent]?.description ?? GROUP_DEFAULTS[intent].description,
+    tiles: rest.filter((tile) => tile.intent === intent),
+  }))
+  .filter((section) => section.tiles.length > 0);
 const reviewedText = (date?: string) =>
   date
     ? new Date(date).toLocaleDateString('en', {
@@ -47,28 +81,23 @@ const reviewedText = (date?: string) =>
     : undefined;
 ---
 
-<section class="border-b border-border pb-10 pt-12 sm:pb-12 sm:pt-16">
+<section class="border-b border-border pb-6 pt-8 sm:pb-8 sm:pt-10">
   <Container>
-    <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-      <div class="max-w-[60ch]">
-        <p class="m-0 text-2xs font-medium uppercase tracking-wider text-muted-foreground">
-          {tiles.length} collections{typeof covered === 'number' && covered > 0 ? ` · ${covered} ${itemsLabel} covered` : ''}
-        </p>
-        <h1 class="m-0 mt-2 text-[2rem] font-semibold leading-tight tracking-tight text-foreground sm:text-[2.625rem]">{title}</h1>
-        <p class="m-0 mt-3 text-[1.0625rem] leading-relaxed text-muted-foreground">{description}</p>
-      </div>
-      <dl class="m-0 grid gap-2 text-sm sm:grid-cols-2 lg:w-[30rem]">
-        <div class="rounded-[var(--radius-lg)] border border-border bg-card p-3">
-          <dt class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2 py-0.5 text-2xs font-semibold text-emerald-700 dark:text-emerald-300">Editor's picks</dt>
-          <dd class="m-0 mt-2 text-2xs leading-relaxed text-muted-foreground">A person chose each entry and wrote down why. Dated reviews.</dd>
-        </div>
-        <div class="rounded-[var(--radius-lg)] border border-border bg-card p-3">
-          <dt class="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2 py-0.5 text-2xs font-semibold text-secondary-foreground">
-            <span class="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true"></span>Live view
-          </dt>
-          <dd class="m-0 mt-2 text-2xs leading-relaxed text-muted-foreground">Fixed rules over the directory, re-ranked on every sync.</dd>
-        </div>
-      </dl>
+    <div class="max-w-[60ch]">
+      <p class="m-0 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        {tiles.length} {tiles.length === 1 ? 'collection' : 'collections'}{typeof covered === 'number' && covered > 0 ? ` · ${covered} ${itemsLabel}` : ''}
+      </p>
+      <h1 class="m-0 mt-2 text-[2rem] font-semibold leading-tight tracking-tight text-foreground sm:text-[2.625rem]">{title}</h1>
+      {description && <p class="m-0 mt-3 text-[1.0625rem] leading-relaxed text-muted-foreground">{description}</p>}
+      {sections.length > 1 && (
+        <nav aria-label="Collection groups" class="mt-4">
+          <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
+            {sections.map((section) => (
+              <li class="m-0"><a href={`#${section.intent}`} class={buttonClass('outline', 'sm')}>{section.title} <span class="tabular-nums text-muted-foreground">{section.tiles.length}</span></a></li>
+            ))}
+          </ul>
+        </nav>
+      )}
     </div>
   </Container>
 </section>
@@ -82,12 +111,12 @@ const reviewedText = (date?: string) =>
 )}
 
 {featured && (
-  <section aria-labelledby="featured-heading" class="pt-10 sm:pt-12">
+  <section aria-labelledby="featured-heading" class="pt-8 sm:pt-10">
     <Container>
       <article class="grid overflow-hidden rounded-[var(--radius-lg)] border border-border bg-card lg:grid-cols-2">
         <div class="flex min-w-0 flex-col p-6 sm:p-8">
-          <p class="m-0 flex items-center gap-2 text-2xs font-medium uppercase tracking-wider text-muted-foreground">
-            <span class="inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 font-semibold normal-case tracking-normal text-emerald-700 dark:text-emerald-300">Featured</span>
+          <p class="m-0 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <span class="inline-flex items-center rounded-full bg-success-subtle px-2 py-0.5 font-semibold normal-case tracking-normal text-success-fg">Featured</span>
             Editor's picks
           </p>
           <h2 id="featured-heading" class="m-0 mt-4 text-[1.625rem] font-semibold leading-tight tracking-tight text-foreground sm:text-[2rem]">
@@ -96,7 +125,7 @@ const reviewedText = (date?: string) =>
           {featured.takeaway && <p class="m-0 mt-4 max-w-[58ch] text-[0.9375rem] leading-relaxed text-foreground">{featured.takeaway}</p>}
           <div class="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-6">
             <a href={featured.url} class={buttonClass('primary', 'md')} data-event="collection_card_click" data-event-source="collection_featured" data-event-item={featured.slug}>See the picks →</a>
-            <span class="text-2xs text-muted-foreground">
+            <span class="text-xs text-muted-foreground">
               {featured.countLabel}
               {reviewedText(featured.reviewedAt) && <> · Reviewed <time datetime={featured.reviewedAt}>{reviewedText(featured.reviewedAt)}</time></>}
             </span>
@@ -104,7 +133,7 @@ const reviewedText = (date?: string) =>
         </div>
         {featured.examples.length > 0 && (
           <div class="min-w-0 border-t border-border bg-surface-sunken p-4 sm:p-6 lg:border-l lg:border-t-0">
-            <h3 class="m-0 px-2 text-2xs font-medium uppercase tracking-wider text-muted-foreground">Quick picks</h3>
+            <h3 class="m-0 px-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">Quick picks</h3>
             <ol class="m-0 mt-2 flex list-none flex-col p-0">
               {featured.examples.map((ex, i) => (
                 <li class="m-0">
@@ -117,7 +146,7 @@ const reviewedText = (date?: string) =>
                     <span class="min-w-0 flex-1">
                       <span class="flex items-baseline justify-between gap-3">
                         <span class="text-[0.9375rem] font-semibold text-foreground group-hover:underline">{ex.title}</span>
-                        {typeof ex.stars === 'number' && ex.stars > 0 && <span class="shrink-0 text-2xs tabular-nums text-muted-foreground">★ {formatStars(ex.stars)}</span>}
+                        {typeof ex.stars === 'number' && ex.stars > 0 && <span class="shrink-0 text-xs tabular-nums text-muted-foreground">★ {formatStars(ex.stars)}</span>}
                       </span>
                       {ex.note && <span class="mt-0.5 line-clamp-2 block text-sm leading-snug text-muted-foreground">{ex.note}</span>}
                     </span>
@@ -132,15 +161,31 @@ const reviewedText = (date?: string) =>
   </section>
 )}
 
-{rest.length > 0 && (
-  <section aria-labelledby="all-collections" class="pb-16 pt-12">
+{sections.map((section) => (
+  <section id={section.intent} aria-labelledby={`${section.intent}-heading`} class="pt-12">
     <Container>
-      <h2 id="all-collections" class="m-0 mb-4 text-[1.25rem] font-semibold tracking-tight text-foreground">
-        {featured ? 'More collections' : 'All collections'}
+      <h2 id={`${section.intent}-heading`} class="m-0 text-[1.375rem] font-semibold tracking-tight text-foreground">
+        {section.title}
       </h2>
-      <ul class="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
-        {rest.map((tile) => <li class="m-0 p-0"><CollectionTile tile={tile} /></li>)}
+      {section.description && <p class="m-0 mt-1 text-sm leading-relaxed text-muted-foreground">{section.description}</p>}
+      <ul class="m-0 mt-4 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
+        {section.tiles.map((tile) => <li class="m-0 p-0"><CollectionTile tile={tile} /></li>)}
       </ul>
     </Container>
   </section>
+))}
+
+{(browseHref || submitHref) && tiles.length > 0 && (
+  <section aria-label="Next steps" class="pb-16 pt-12">
+    <Container>
+      <div class="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-dashed border-border p-5 sm:flex-row sm:items-center sm:justify-between">
+        <p class="m-0 text-sm text-muted-foreground">Not finding the list you need?</p>
+        <div class="flex flex-wrap gap-2">
+          {browseHref && <a href={browseHref} class={buttonClass('secondary', 'sm', 'max-sm:min-h-11')}>Browse all {itemsLabel}</a>}
+          {submitHref && <a href={submitHref} class={buttonClass('ghost', 'sm', 'max-sm:min-h-11')}>Suggest an addition</a>}
+        </div>
+      </div>
+    </Container>
+  </section>
 )}
+{!(browseHref || submitHref) && <div class="pb-16"></div>}

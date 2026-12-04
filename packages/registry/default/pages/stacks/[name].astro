@@ -37,6 +37,7 @@ const model = getTaxonomyPageModel('stacks', name, displayName, siteConfig);
     displayName={displayName}
     heading={model.heading}
     lede={model.lede ?? `Browse ${itemLabelPlural()} in this directory built with ${displayName}.`}
+    breadcrumbs={model.breadcrumbs}
     scope={{ stacks: [name] }}
     count={model.records.length}
     pathPrefix={`/stacks/${name}`}

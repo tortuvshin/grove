@@ -1,10 +1,20 @@
 ---
 /**
- * Detail page — thin consumer wiring up the package's
- * RecordHeader, EditorialSummary, TableOfContents, MarkdownBody,
- * and RecordSidebar components. All rendering logic, prose
- * styling, sidebar visibility, and activity-badge rules live in
- * `@grove-dev/astro`; this file only composes them.
+ * Detail page — thin consumer: loads the record and its context, then
+ * renders `RecordLayout`. Rendering rules (activity badge, review
+ * state, verdict, install order, facts) live in `@grove-dev/astro`;
+ * the layout composes the components.
+ *
+ * Change the page by filling `RecordLayout`'s slots rather than
+ * forking the components:
+ *
+ *   <RecordLayout detail={detail} context={context}>
+ *     <RecordHeader slot="header" detail={detail} factsHiddenFrom="lg">
+ *       <a slot="actions" href="/compare/">Compare</a>
+ *     </RecordHeader>
+ *     <aside slot="rail">…</aside>
+ *     <section slot="afterBody">…</section>
+ *   </RecordLayout>
  */
 import records from '@grove/generated/records.json';
 import siteConfig from '@grove/generated/site-config.json';
@@ -15,13 +25,7 @@ import {
   recordDetailPaths,
   recordsToCollectionEntries,
 } from '@grove-dev/astro/server';
-import EditorialSummary from '../../components/grove/editorial-summary.astro';
-import MarkdownBody from '../../components/grove/markdown-body.astro';
-import RecordHeader from '../../components/grove/record-header.astro';
-import RecordRelations from '../../components/grove/record-relations.astro';
-import RecordSidebar from '../../components/grove/record-sidebar.astro';
-import RelatedRecords from '../../components/grove/related-records.astro';
-import TableOfContents from '../../components/grove/table-of-contents.astro';
+import RecordLayout from '../../components/grove/record-layout.astro';
 import BaseLayout from '../../layouts/base-layout.astro';
 
 export function getStaticPaths() {
@@ -38,7 +42,8 @@ if (!detail) return Astro.redirect(`/${dirSlug}/`);
 const { record, itemSingular, seo } = detail;
 
 // Where this page links out to: subject hubs, sibling records, similar
-// records by category and stack, and the collections the record appears in.
+// records by tags, stack and category, and the collections the record
+// appears in.
 const context = getRecordContextModel(record, {
   collections: await loadCollections(process.cwd()),
   entries: recordsToCollectionEntries(
@@ -65,39 +70,5 @@ const context = getRecordContextModel(record, {
   submitHref="/submit/"
   submitLabel={`Submit ${itemSingular}`}
 >
-  <article class="py-8 sm:py-10">
-    <div class="mx-auto w-full max-w-container px-5 sm:px-7">
-      <RecordHeader detail={detail} />
-      <RecordRelations relations={context.relations} />
-
-      <div
-        class="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-12"
-      >
-        {/* Reading column: editorial context, then the article —
-            no TOC panel pushing the body down. */}
-        <div class="min-w-0">
-          <EditorialSummary
-            bestFor={detail.bestFor}
-            caveats={detail.caveats}
-            whyListed={detail.whyListed}
-          />
-          <MarkdownBody
-            recordSlug={record.slug}
-            fallback={record.content ? "This record doesn't have notes yet." : undefined}
-          />
-        </div>
-        {/* Right rail: the TOC and nothing else. */}
-        <div class="min-w-0 lg:sticky lg:top-20 lg:max-h-[calc(100vh-5rem)] lg:self-start lg:overflow-y-auto">
-          <TableOfContents items={detail.toc} />
-        </div>
-      </div>
-
-      <RelatedRecords context={context} />
-
-      {/* Metadata panels — full width below the article. */}
-      <section class="mt-12 border-t border-border pt-8" aria-label="Project details">
-        <RecordSidebar detail={detail} sticky={false} layout="grid" />
-      </section>
-    </div>
-  </article>
+  <RecordLayout detail={detail} context={context} />
 </BaseLayout>

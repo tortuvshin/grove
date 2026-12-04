@@ -17,11 +17,11 @@
  *     SoftwareSourceCode on record pages, CollectionPage/ItemList/BreadcrumbList on
  *     collection and taxonomy pages, ...)
  *
- * Noindex is opt-in via the `noindex` prop. By default everything is
- * indexable; noindex targets today are /submit, /404, and /empty.
- * `robots` sets the exact value instead — page models pass
- * `noindex,follow` for pages the index policy (`seo.*IndexPolicy`)
- * excludes, so their links are still followed.
+ * Noindex is opt-in via the `noindex` prop and renders
+ * `noindex,follow`, so links on the page are still followed. By
+ * default everything is indexable; noindex targets today are /submit,
+ * /404, and /empty. `robots` sets the exact value instead. The 404 page
+ * emits no canonical link (`canonical` overrides that).
  *
  * Any URL with a query string (`?q=`, `?sort=`, facet filters) is a
  * filtered view of a static page: the server sends the base page's
@@ -61,10 +61,15 @@ interface Props {
   imageAlt?: string;
   /** og:type. Default: "website". Use "article" for blog posts / changelog. */
   type?: 'website' | 'article' | 'profile';
-  /** Set true to add noindex,nofollow. */
+  /** Set true to add `noindex,follow` — kept out of the index, links still followed. */
   noindex?: boolean;
-  /** Exact robots meta value (e.g. "noindex,follow"); wins over `noindex`. */
+  /** Exact robots meta value (e.g. "noindex,nofollow"); wins over `noindex`. */
   robots?: string;
+  /**
+   * Emit `<link rel="canonical">`. Default: on, except on the 404 page —
+   * a canonical there would claim every missing URL is a real page.
+   */
+  canonical?: boolean;
   /** Extra JSON-LD payload (object) — typically SoftwareSourceCode on item pages. */
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
@@ -79,9 +84,14 @@ const {
   noindex = false,
   robots,
   jsonLd,
+  canonical: canonicalProp,
 } = Astro.props;
+// A noindex page still passes its links on: `nofollow` would also stop
+// crawlers at the records and lists it links to.
 const robotsContent =
-  robots ?? (noindex ? 'noindex,nofollow' : 'index,follow,max-image-preview:large');
+  robots ?? (noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large');
+const isNotFoundPage = /^\/404(?:\.html|\/)?$/.test(Astro.url.pathname);
+const emitCanonical = canonicalProp ?? !isNotFoundPage;
 
 // `Astro.site` is required for canonical / OG / Twitter / JSON-LD URLs to
 // resolve to the consumer's domain. Failing the build (rather than silently
@@ -151,7 +161,7 @@ const perPageLdJson = perPageNodes ? JSON.stringify(perPageNodes) : null;
 <!-- Primary meta -->
 <title>{title}</title>
 <meta name="description" content={description} />
-<link rel="canonical" href={canonical} />
+{emitCanonical && <link rel="canonical" href={canonical} />}
 <meta name="robots" content={robotsContent} />
 <!-- Filtered / parameter URLs: noindex the variant, canonical stays the base page. -->
 <script is:inline data-grove-param-robots>

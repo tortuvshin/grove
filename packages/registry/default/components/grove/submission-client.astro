@@ -107,7 +107,7 @@ const {
       status.textContent = text;
       // Status tokens (danger/warning/success) so the submit states use
       // the same semantic roles as the rest of the system.
-      status.className = `mt-3 min-h-5 whitespace-pre-line text-2xs ${tone === "error" ? "text-danger" : tone === "warn" ? "text-warning" : tone === "success" ? "text-success" : "text-muted-foreground"}`;
+      status.className = `mt-3 min-h-5 whitespace-pre-line text-xs ${tone === "error" ? "text-danger" : tone === "warn" ? "text-warning" : tone === "success" ? "text-success" : "text-muted-foreground"}`;
     };
     const generateYaml = () => {
       if (!repository) return "";
