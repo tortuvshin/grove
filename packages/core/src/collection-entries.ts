@@ -40,6 +40,8 @@ export interface CollectionSourceRecord {
   lastCommitAt?: string | null;
   scores?: { curation?: number; activity?: number };
   relations?: Array<{ type: string; to: string }>;
+  bestFor?: string[];
+  caveats?: string[];
   health?: { status?: string; visibility?: string };
   seo?: { index?: boolean };
   github?: {
@@ -153,6 +155,8 @@ export function toCollectionEntries(
         ? { relations: r.relations.map(({ type, to }) => ({ type, to })) }
         : {}),
       ...(r.seo?.index === false ? { noindex: true } : {}),
+      ...(r.bestFor?.length ? { bestFor: r.bestFor } : {}),
+      ...(r.caveats?.length ? { caveats: r.caveats } : {}),
     });
   }
   return out;

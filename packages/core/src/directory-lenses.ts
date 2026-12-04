@@ -149,15 +149,47 @@ export function lensById(id: string | null | undefined): LensDef | undefined {
  * deep-link uses the underlying filter key (e.g. ?label=hot) rather
  * than the abstract lens id (?lens=hot).
  */
-export function isLensActive(lensId: LensId, sp: URLSearchParams): boolean {
+/**
+ * Which lenses a page shows as tabs. Passing it lets the tab logic
+ * treat the sort as the sort control's business: a sort the tabs do
+ * not own neither switches "All" off nor gets dropped by a tab click.
+ * Omitted: every lens in `LENSES` (the historical behaviour).
+ */
+export interface LensTabOptions {
+  tabs?: readonly string[] | undefined;
+}
+
+/**
+ * A lens that only reorders the whole directory (`toParams` sets
+ * `sort` and nothing else), as opposed to one that narrows it.
+ * Ordering belongs in the sort control; these stay for deep links.
+ */
+export function isOrderingLens(def: LensDef | undefined): boolean {
+  if (!def) return false;
+  const keys = Object.keys(def.toParams());
+  return keys.length > 0 && keys.every((key) => key === 'sort');
+}
+
+function tabbedLenses(options?: LensTabOptions): LensDef[] {
+  if (!options?.tabs) return LENSES;
+  return options.tabs.map((id) => lensById(id)).filter((def): def is LensDef => Boolean(def));
+}
+
+export function isLensActive(
+  lensId: LensId,
+  sp: URLSearchParams,
+  options?: LensTabOptions,
+): boolean {
   if (lensId === 'all') {
     // "All" is the fallback view: active only when no lens-shaped filter
     // is present AND no other lens claims the current params. Without the
     // second check a sort-based lens (e.g. ?sort=recently-updated) would
     // light up its own tab and "All" at the same time, since sorting
-    // touches none of the lens/label/status keys.
+    // touches none of the lens/label/status keys. With `tabs`, only the
+    // lenses on screen can claim the params: a sort picked in the sort
+    // control is not a tab and leaves "All" current.
     if (lensFromSearchParams(sp) || sp.get('label') || sp.get('status')) return false;
-    return !LENSES.some((l) => l.id !== 'all' && matchesLensParams(l, sp));
+    return !tabbedLenses(options).some((l) => l.id !== 'all' && matchesLensParams(l, sp));
   }
   const def = lensById(lensId);
   if (!def) return false;
@@ -219,20 +251,28 @@ export function lensFromSearchParams(sp: URLSearchParams): LensId | null {
  * filters — q/stack/platform/category/license/tag — are preserved, so
  * switching view keeps whatever the visitor narrowed down to.
  *
- * `sort` is reset because lenses own the ordering: a stale
- * `?sort=recently-added` left over from another tab would otherwise
- * keep that tab active alongside the one just clicked.
+ * Without `options.tabs`, `sort` is reset because lenses may own the
+ * ordering: a stale `?sort=recently-added` left over from another tab
+ * would otherwise keep that tab active alongside the one just clicked.
+ * With `options.tabs`, the sort is kept unless one of the tabbed
+ * ordering lenses owns it, so a visitor who picked "Most starred" in
+ * the sort control keeps that order when switching to "Trending".
  */
 export function hrefForLens(
   lensId: LensId | null | undefined,
   current: URLSearchParams,
   pathPrefix = '/items',
+  options?: LensTabOptions,
 ): string {
   const sp = new URLSearchParams(current);
   sp.delete('lens');
   sp.delete('label');
   sp.delete('status');
-  sp.delete('sort');
+  const currentSort = sp.get('sort');
+  const sortOwnedByTab =
+    currentSort !== null &&
+    tabbedLenses(options).some((def) => isOrderingLens(def) && def.toParams().sort === currentSort);
+  if (!options?.tabs || sortOwnedByTab) sp.delete('sort');
   sp.delete('page');
   if (lensId && lensId !== 'all') {
     const def = lensById(lensId);

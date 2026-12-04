@@ -96,6 +96,14 @@ describe('taxonomyTermIndexable', () => {
     expect(taxonomyTermIndexable({ count: 2 }, 'editorial')).toBe(false);
     expect(taxonomyTermIndexable({ count: 2, description: 'Copy.' }, 'editorial')).toBe(true);
   });
+
+  it('keeps terms under seo.taxonomyMinCount out of the index', () => {
+    expect(taxonomyTermIndexable({ count: 2, minCount: 3 })).toBe(false);
+    expect(taxonomyTermIndexable({ count: 3, minCount: 3 })).toBe(true);
+    expect(
+      taxonomyTermIndexable({ count: 2, description: 'Copy.', minCount: 3 }, 'editorial'),
+    ).toBe(false);
+  });
 });
 
 describe('hasEditorialBody', () => {
@@ -124,10 +132,33 @@ describe('seo config', () => {
       recordIndexPolicy: 'all',
       collectionIndexPolicy: 'all',
       taxonomyIndexPolicy: 'all',
+      taxonomyMinCount: 1,
       staticPaths: ['about/', 'contributors/'],
       retiredBrands: [],
       robots: { disallow: [] },
     });
+  });
+
+  it('defaults browse.defaultSort and every card option to the pre-option behaviour', () => {
+    const config = groveConfigSchema.parse({ site: { name: 'Demo' } });
+    expect(config.browse.defaultSort).toBe('recently-updated');
+    expect(config.card).toEqual({
+      signals: [],
+      updated: 'always',
+      staleAfterDays: 180,
+      maxPlatforms: 5,
+      ownerAvatar: true,
+    });
+    expect(
+      groveConfigSchema.safeParse({ site: { name: 'Demo' }, browse: { defaultSort: 'nope' } })
+        .success,
+    ).toBe(false);
+    expect(
+      groveConfigSchema.safeParse({
+        site: { name: 'Demo' },
+        card: { signals: ['license', 'license'] },
+      }).success,
+    ).toBe(false);
   });
 
   it('rejects an unknown policy', () => {

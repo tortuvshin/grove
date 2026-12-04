@@ -321,9 +321,12 @@ export async function generate(cwd = process.cwd(), config?: GroveConfig): Promi
     // Index policy — page models read it from here (see index-policy.ts).
     seo: cfg.seo,
     browse: cfg.browse,
+    // Listing-card display (signal row, update line, avatar fallback).
+    card: cfg.card,
     theme: cfg.theme,
     integrations: cfg.integrations,
     contributors: cfg.contributors,
+    recordPage: cfg.recordPage,
     taxonomy,
     stats: {
       totalRecords: indexRecords.length,

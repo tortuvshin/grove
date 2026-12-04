@@ -108,6 +108,8 @@ export {
   mediaCandidateSchema,
   recordCandidatesSchema,
 } from './candidate-schema.js';
+// ── Listing cards: the `card.signals` row and the stale-date rule ────
+export * from './card-signals.js';
 export type {
   CollectionSourceRecord,
   ToCollectionEntriesOptions,
@@ -201,6 +203,8 @@ export {
 } from './directory-filter-keys.js';
 export * from './directory-format.js';
 export * from './directory-lenses.js';
+// ── Listing cards: license line and license families ───────────────
+export * from './directory-licenses.js';
 export * from './directory-repo.js';
 export * from './directory-scores.js';
 export * from './directory-search.js';
@@ -376,6 +380,7 @@ export type {
   SiteInput,
   SoftwareApplicationInput,
   SoftwareSourceCodeInput,
+  SoftwareTargetProductInput,
   TwitterMetadata,
 } from './page-document.js';
 // ── PageDocument: unified page-level contract + JSON-LD registry ────
@@ -436,6 +441,22 @@ export type {
 // One YAML record (plus its body) as one Markdown record, as
 // `grove migrate markdown-records` writes it.
 export { MARKDOWN_RECORD_FIELD_ORDER, yamlRecordToMarkdown } from './record-markdown.js';
+export type {
+  CurationLabelOptions,
+  InstallChannel,
+  InstallChannelInput,
+  InstallChannelOptions,
+  LicenseModel,
+  LicenseSummary,
+} from './record-page.js';
+// ── Record page: curation labels, install channels, license line ─────
+export {
+  curationLabelDisplay,
+  DEFAULT_CURATION_LABELS,
+  installChannels,
+  licenseSummary,
+  normalizeChannelType,
+} from './record-page.js';
 export type { FindRelatedOptions } from './related.js';
 export { findRelated } from './related.js';
 export type {
@@ -476,6 +497,7 @@ export type {
   ProjectRecord,
   ProjectType,
   ReadmeConfig,
+  RecordPageConfig,
   Relation,
   RelationType,
   Resource,
@@ -512,6 +534,7 @@ export {
   projectTypeSchema,
   RECORD_INDEX_POLICIES,
   readmeConfigSchema,
+  recordPageSchema,
   recordsFileSchema,
   recordVisibility,
   relationEvidenceSchema,

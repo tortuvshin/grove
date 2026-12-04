@@ -1,7 +1,14 @@
 import { parse, stringify } from 'yaml';
 import { z } from 'zod';
 import { type CandidateReview, candidateReviewSchema } from './candidate-schema.js';
+import {
+  CARD_SIGNALS,
+  CARD_UPDATED_MODES,
+  DEFAULT_CARD_MAX_PLATFORMS,
+  DEFAULT_CARD_STALE_AFTER_DAYS,
+} from './card-signals.js';
 import { DEFAULT_FACETS, FACET_IDS } from './directory-facets.js';
+import { INDEX_SORT_IDS } from './directory-search.js';
 
 // ──────────────────────────────────────────────────────────────────────
 // Blueprints and kinds
@@ -490,6 +497,13 @@ export const projectRecordSchema = resourceBaseSchema.extend({
   // authored when a record is curated; otherwise derived from the
   // GitHub sync's `license.spdx_id` field at build time.
   licenses: z.array(z.string()).default([]),
+  /**
+   * How the licenses apply, when one license id does not tell the whole
+   * story: `open-core` (an open core with closed or paid parts) or
+   * `multi-license` (different parts under different licenses). The
+   * record page shows it beside the license.
+   */
+  licenseModel: z.enum(['open-core', 'multi-license']).optional(),
   difficulty: z.enum(['beginner', 'intermediate', 'advanced']).optional(),
   codebaseSize: z.enum(['small', 'medium', 'large', 'huge']).optional(),
   // Canonical repo URL. Distinct from `links.github`, which is the
@@ -532,6 +546,11 @@ export const projectRecordSchema = resourceBaseSchema.extend({
               label: z.string().optional(),
               url: z.string().url(),
               verified: z.boolean().optional(),
+              /**
+               * The main install button. Without one, the record page
+               * ranks verified channels by type (see `installChannels`).
+               */
+              primary: z.boolean().optional(),
               notes: z.string().optional(),
             })
             .passthrough(),
@@ -722,6 +741,21 @@ export function normalizeGithubIntegration(
   };
 }
 
+/**
+ * A CSS `font-family` value. It is written into the `<html>` style
+ * attribute, so characters that could end the declaration (`;`, braces,
+ * angle brackets) are rejected.
+ */
+const fontStackSchema = (key: string) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .regex(
+      /^[^;{}<>\\]+$/,
+      `theme.fonts.${key} must be a CSS font-family list such as "Inter, sans-serif"`,
+    );
+
 export const themeSchema = z.object({
   /**
    * Optional brand color. When unset (the default), buttons and
@@ -735,6 +769,20 @@ export const themeSchema = z.object({
   radius: z.enum(['none', 'soft', 'round']).default('soft'),
   density: z.enum(['compact', 'comfortable', 'spacious']).default('comfortable'),
   containerWidth: z.string().default('72rem'),
+  /**
+   * Optional font stacks (CSS `font-family` values). Each one replaces
+   * the matching default stack: `sans` for body text, `display` for
+   * headings and the hero (falls back to `sans`), `mono` for code and
+   * numbers. Grove does not load font files — add the `@font-face` or
+   * stylesheet link yourself, then name the family here.
+   */
+  fonts: z
+    .object({
+      sans: fontStackSchema('sans').optional(),
+      display: fontStackSchema('display').optional(),
+      mono: fontStackSchema('mono').optional(),
+    })
+    .optional(),
 });
 
 // ──────────────────────────────────────────────────────────────────────
@@ -819,6 +867,13 @@ const seoConfigSchema = z
      */
     taxonomyIndexPolicy: z.enum(LISTING_INDEX_POLICIES).default('all'),
     /**
+     * Fewest visible records a category, stack or license page needs to
+     * be offered to search engines. A thinner term still renders and
+     * links onwards, with `noindex,follow`, and stays out of the
+     * sitemap. Default 1 (every non-empty term).
+     */
+    taxonomyMinCount: z.number().int().min(1).default(1),
+    /**
      * Site-relative static routes listed in the sitemap besides records,
      * collections and taxonomy pages — the scaffold's `about/` and
      * `contributors/` by default. Set it when a site renames or adds a
@@ -845,6 +900,59 @@ const seoConfigSchema = z
       .prefault({}),
   })
   .prefault({});
+
+/**
+ * Record (detail) page copy and behavior. Every key is optional; the
+ * defaults are what the page shows without a `recordPage` block.
+ */
+export const recordPageSchema = z
+  .object({
+    /**
+     * Visitor-facing copy for `curation.labels` ids, merged over the
+     * defaults (`new` → "New", `hot` → "Trending", `mature` →
+     * "Established", `featured` → "Featured"). `false` hides a label.
+     * "Trending" never shows on an archived or stale repository.
+     */
+    curationLabels: z.record(z.string(), z.union([z.string().min(1), z.literal(false)])).optional(),
+    /** Copy for a record whose `curation.reviewed` is not `true`. */
+    unreviewed: z
+      .object({
+        /** Note shown in the header. */
+        label: z.string().min(1).default('Listed, not yet reviewed'),
+        /** Optional link on the note, e.g. `/about/#reviews`. */
+        href: z.string().min(1).optional(),
+        /** Heading of the notes block (best for, why listed, caveats). */
+        notesTitle: z.string().min(1).default('Listing notes'),
+      })
+      .prefault({}),
+    /** Heading of the notes block on a reviewed record. */
+    reviewedNotesTitle: z.string().min(1).default('Editorial summary'),
+    /**
+     * Caveats shown in the header verdict before an "and N more" link to
+     * the full list in the notes block. `0` keeps caveats out of the
+     * header.
+     */
+    headerCaveats: z.number().int().min(0).default(1),
+    install: z
+      .object({
+        /**
+         * Rank channels that install on the visitor's own device
+         * (stores, package managers, downloads) above a hosted web app.
+         */
+        preferLocal: z.boolean().default(true),
+      })
+      .prefault({}),
+    /**
+     * Describe the app the code builds as a nested `SoftwareApplication`
+     * (`targetProduct`: operating systems from `platforms`, category)
+     * in the record's JSON-LD. Off by default: the node carries no price
+     * or rating, which some validators report as incomplete.
+     */
+    softwareApplication: z.boolean().default(false),
+  })
+  .prefault({});
+
+export type RecordPageConfig = z.infer<typeof recordPageSchema>;
 
 export const groveConfigSchema = z.object({
   blueprint: blueprintSchema.default('project-directory'),
@@ -993,9 +1101,53 @@ export const groveConfigSchema = z.object({
           message: 'browse.facets contains duplicate entries',
         })
         .default([...DEFAULT_FACETS]),
+      /**
+       * The order the browse list and every taxonomy page use when the
+       * URL names none — and the order of their ItemList JSON-LD.
+       * Default `recently-updated`. `best-overall` puts reviewed, kept
+       * records first, then stars.
+       */
+      defaultSort: z.enum(INDEX_SORT_IDS).default('recently-updated'),
     })
     // `.prefault` (not `.default`) so `{}` is parsed through the inner
     // schema and the facets default applies.
+    .prefault({}),
+
+  /**
+   * Listing cards (browse, taxonomy pages, home sections, collections).
+   * Every default renders the card as before this block existed.
+   */
+  card: z
+    .object({
+      /**
+       * Decision facts shown as one compact row under the description,
+       * in this fixed order: `license` ("MIT + AGPL-3.0"), `platforms`
+       * (icons), `reviewed` (a tick for `curation.reviewed`), `replaces`
+       * ("Replaces X" from `alternative-to` relations). Default none.
+       */
+      signals: z
+        .array(z.enum(CARD_SIGNALS))
+        .refine((signals) => new Set(signals).size === signals.length, {
+          message: 'card.signals contains duplicate entries',
+        })
+        .default([]),
+      /**
+       * When the card shows "Updated N ago": `always` (default),
+       * `stale` (only past `staleAfterDays`, as a warning) or `never`.
+       */
+      updated: z.enum(CARD_UPDATED_MODES).default('always'),
+      /** Days without a push before a card's date counts as stale. Default 180. */
+      staleAfterDays: z.number().int().positive().default(DEFAULT_CARD_STALE_AFTER_DAYS),
+      /** Most platform icons the `platforms` signal shows before "+N". Default 5. */
+      maxPlatforms: z.number().int().positive().default(DEFAULT_CARD_MAX_PLATFORMS),
+      /**
+       * Fall back to the GitHub owner's avatar when a record has no
+       * `logoUrl`. Set `false` when owner avatars are mostly personal
+       * photos or GitHub's generated placeholders: cards then show an
+       * initials tile instead. Default `true`.
+       */
+      ownerAvatar: z.boolean().default(true),
+    })
     .prefault({}),
 
   /**
@@ -1059,6 +1211,9 @@ export const groveConfigSchema = z.object({
       path: z.string().min(1).optional(),
     })
     .default({ showContributionCount: true }),
+
+  /** Record (detail) page copy and behavior — see `recordPageSchema`. */
+  recordPage: recordPageSchema,
 
   /**
    * Optional Lighthouse audit manifest consumed by `grove audit`.

@@ -393,6 +393,37 @@ describe('JSON-LD schemas', () => {
     );
   });
 
+  it('softwareSourceCodeSchema nests the app as targetProduct and falls back to a license URL', () => {
+    const node = softwareSourceCodeSchema({
+      url: 'https://e.x/a/',
+      name: 'A',
+      description: 'x',
+      license: 'NOASSERTION',
+      licenseUrl: 'https://spdx.org/licenses/MPL-2.0.html',
+      targetProduct: {
+        name: 'A',
+        operatingSystem: ['Linux', 'macOS', 'Linux'],
+        applicationCategory: 'Notes',
+      },
+    });
+    expect(node['@type']).toBe('SoftwareSourceCode');
+    expect(node.license).toBe('https://spdx.org/licenses/MPL-2.0.html');
+    expect(node.targetProduct).toEqual({
+      '@type': 'SoftwareApplication',
+      name: 'A',
+      operatingSystem: 'Linux, macOS',
+      applicationCategory: 'Notes',
+    });
+    // Nothing to say about the app: no node.
+    const empty = softwareSourceCodeSchema({
+      url: 'https://e.x/a/',
+      name: 'A',
+      description: 'x',
+      targetProduct: { name: 'A', operatingSystem: [] },
+    });
+    expect(empty).not.toHaveProperty('targetProduct');
+  });
+
   it('itemPageSchema links the page to the site, its subject and its breadcrumb', () => {
     const node = itemPageSchema({
       url: 'https://example.com/apps/a/',

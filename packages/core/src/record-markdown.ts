@@ -44,6 +44,7 @@ export const MARKDOWN_RECORD_FIELD_ORDER = {
     'sourceDescription',
     'platforms',
     'licenses',
+    'licenseModel',
     'links',
     'distribution',
     'logoUrl',

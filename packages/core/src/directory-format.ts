@@ -96,14 +96,25 @@ export function formatCount(count: number, noun: { singular: string; plural: str
  * Format an ISO date as a localized short date (e.g. "Jan 5, 2026").
  * Returns the original string for unparseable input, or "—" when
  * no value is provided.
+ *
+ * `locale` is a BCP-47 tag (`site.locale`; default `en-US`). The date is
+ * read in UTC, so a date-only value such as `2026-01-05` shows as the
+ * 5th everywhere, whatever the build machine's time zone. An unknown
+ * locale falls back to `en-US`.
  */
-export function formatDate(iso: string | null | undefined): string {
+export function formatDate(iso: string | null | undefined, locale = 'en-US'): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.valueOf())) return iso;
-  return d.toLocaleDateString('en-US', {
+  const options: Intl.DateTimeFormatOptions = {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
-  });
+    timeZone: 'UTC',
+  };
+  try {
+    return d.toLocaleDateString(locale || 'en-US', options);
+  } catch {
+    return d.toLocaleDateString('en-US', options);
+  }
 }

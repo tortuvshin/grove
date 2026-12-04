@@ -44,12 +44,15 @@ export interface SitemapInput {
     lastReviewedAt?: string;
   }>;
   /** Taxonomy route ids (matching the scaffold's getStaticPaths params).
-   *  Emits /categories/, /stacks/ indexes plus each detail URL.
-   *  Licenses have detail pages only (the scaffold has no licenses index). */
+   *  Emits /categories/, /stacks/ indexes plus each detail URL; the
+   *  /licenses/ index only when `licenseIndex` says the site has one. */
   taxonomies?: {
     categories?: string[];
     stacks?: string[];
     licenses?: string[];
+    /** The site renders a `/licenses/` index page. Default `false`:
+     *  sites scaffolded before the page existed have detail pages only. */
+    licenseIndex?: boolean;
   };
   /** Additional indexable static routes (site-relative, e.g. "about/").
    *  Defaults to the scaffold's about + contributors pages. Noindex
@@ -163,17 +166,17 @@ export async function buildSitemap(
     }
   }
 
-  // Taxonomy landing pages. Categories and stacks have index pages in
-  // the scaffold; licenses only have detail pages.
+  // Taxonomy landing pages: each kind's index page plus each detail
+  // URL. `/licenses/` (licenses grouped by family) is listed only when
+  // the site renders it.
   const tax = input.taxonomies;
   if (tax) {
-    for (const facet of ['categories', 'stacks'] as const) {
+    for (const facet of ['categories', 'stacks', 'licenses'] as const) {
       const ids = tax[facet];
       if (!ids?.length) continue;
-      entries.push({ loc: `${siteUrl}/${facet}/` });
+      if (facet !== 'licenses' || tax.licenseIndex) entries.push({ loc: `${siteUrl}/${facet}/` });
       for (const id of ids) entries.push({ loc: `${siteUrl}/${facet}/${id}/` });
     }
-    for (const id of tax.licenses ?? []) entries.push({ loc: `${siteUrl}/licenses/${id}/` });
   }
 
   for (const path of input.staticPaths ?? ['about/', 'contributors/']) {

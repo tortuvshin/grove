@@ -117,6 +117,31 @@ describe('theme.primaryColor validation', () => {
   });
 });
 
+describe('theme.fonts', () => {
+  it('is optional — the default system stacks stay in place', () => {
+    const config = defineConfig({ site: { name: 'Directory' } });
+    expect(config.theme.fonts).toBeUndefined();
+  });
+
+  it('accepts font-family lists, quoted family names included', () => {
+    const config = defineConfig({
+      site: { name: 'Directory' },
+      theme: { fonts: { sans: '"Inter Variable", Inter, sans-serif', mono: 'JetBrains Mono' } },
+    });
+    expect(config.theme.fonts?.sans).toBe('"Inter Variable", Inter, sans-serif');
+    expect(config.theme.fonts?.display).toBeUndefined();
+    expect(config.theme.fonts?.mono).toBe('JetBrains Mono');
+  });
+
+  it('rejects values that could break out of the style attribute', () => {
+    for (const sans of ['Inter; color: red', 'Inter}', '</style>']) {
+      expect(() =>
+        defineConfig({ site: { name: 'Directory' }, theme: { fonts: { sans } } }),
+      ).toThrow(/font-family/);
+    }
+  });
+});
+
 describe('press, outbound and nav menus', () => {
   it('accepts press mentions, outbound settings and nav menus', () => {
     const config = defineConfig({

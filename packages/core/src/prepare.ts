@@ -187,7 +187,11 @@ export async function prepareDirectory(cwd = process.cwd()): Promise<PrepareDire
   // rule `getTaxonomyPageModel` applies to the page itself.
   const termIndexable = (t: { count?: number; description?: string }) =>
     taxonomyTermIndexable(
-      { count: t.count ?? 0, description: t.description },
+      {
+        count: t.count ?? 0,
+        description: t.description,
+        minCount: config.seo.taxonomyMinCount,
+      },
       config.seo.taxonomyIndexPolicy,
     );
   // An empty collection renders noindex (there is nothing to rank for),
@@ -226,6 +230,12 @@ export async function prepareDirectory(cwd = process.cwd()): Promise<PrepareDire
         categories: (sitePayload.taxonomy?.categories ?? []).filter(termIndexable).map((t) => t.id),
         stacks: (sitePayload.taxonomy?.stacks ?? []).filter(termIndexable).map((t) => t.id),
         licenses: (sitePayload.taxonomy?.licenses ?? []).filter(termIndexable).map((t) => t.id),
+        // The registry ships a `/licenses/` index; a site scaffolded
+        // before it has detail pages only, and the sitemap must not
+        // list a URL that 404s.
+        licenseIndex: ['index.astro', 'index.md', 'index.mdx'].some((file) =>
+          existsSync(join(root, 'src', 'pages', 'licenses', file)),
+        ),
       },
       staticPaths: config.seo.staticPaths,
     },

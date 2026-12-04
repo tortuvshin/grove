@@ -208,6 +208,10 @@ export interface CollectionEntry {
   avatarUrl?: string;
   /** Relation targets from the record, matched by `query.relatedTo`. */
   relations?: Array<{ type: string; to: string }>;
+  /** Who the record suits, from the record's `bestFor` (in file order). */
+  bestFor?: string[];
+  /** The record's `caveats`, most important first (in file order). */
+  caveats?: string[];
   /** The curator's note for this record in the collection being run. */
   note?: string;
   /** True when the collection pins this record above the ranking. */

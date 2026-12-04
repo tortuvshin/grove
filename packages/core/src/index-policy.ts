@@ -28,6 +28,7 @@ export interface IndexPolicyConfig {
   recordIndexPolicy?: RecordIndexPolicy;
   collectionIndexPolicy?: ListingIndexPolicy;
   taxonomyIndexPolicy?: ListingIndexPolicy;
+  taxonomyMinCount?: number;
 }
 
 /** Robots value for a page the policy keeps out of the index. `follow`
@@ -108,6 +109,11 @@ export interface TaxonomyTermIndexInput {
   description?: string | undefined;
   /** Visible records in the term; an empty term is never indexable. */
   count: number;
+  /**
+   * `seo.taxonomyMinCount`: fewest records an indexable term needs.
+   * Default 1. A thinner term renders `noindex,follow`.
+   */
+  minCount?: number | undefined;
 }
 
 export function taxonomyTermIndexable(
@@ -115,6 +121,7 @@ export function taxonomyTermIndexable(
   policy: ListingIndexPolicy = 'all',
 ): boolean {
   if (input.count === 0) return false;
+  if (input.count < Math.max(1, input.minCount ?? 1)) return false;
   if (policy === 'all') return true;
   return Boolean(input.description?.trim());
 }

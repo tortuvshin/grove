@@ -90,6 +90,7 @@ interface GeneratedSiteConfig {
     recordIndexPolicy?: RecordIndexPolicy;
     collectionIndexPolicy?: ListingIndexPolicy;
     taxonomyIndexPolicy?: ListingIndexPolicy;
+    taxonomyMinCount?: number;
   };
   blueprintConfig?: { routeSlug?: string };
   taxonomy?: Record<string, Array<{ id: string; count?: number; description?: string }>>;
@@ -249,10 +250,18 @@ export async function checkBuiltSite(
       const count = term.count ?? 0;
       // A term no record uses gets no page at all.
       if (count === 0) continue;
-      const index = taxonomyTermIndexable({ count, description: term.description }, taxonomyPolicy);
+      const minCount = site.seo?.taxonomyMinCount ?? 1;
+      const index = taxonomyTermIndexable(
+        { count, description: term.description, minCount },
+        taxonomyPolicy,
+      );
       expectations.set(`/${kind}/${term.id}/`, {
         type: kind,
-        why: index ? 'meets policy' : `${taxonomyPolicy}: no description`,
+        why: index
+          ? 'meets policy'
+          : count < minCount
+            ? `taxonomyMinCount: ${count} < ${minCount}`
+            : `${taxonomyPolicy}: no description`,
         expected: index ? 'index' : 'policy-noindex',
       });
     }

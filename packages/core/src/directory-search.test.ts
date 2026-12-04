@@ -1,16 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { lensDisplay } from './directory-display.js';
-import { hrefForLens, isLensActive, LENSES, PRIMARY_LENSES } from './directory-lenses.js';
+import {
+  hrefForLens,
+  isLensActive,
+  isOrderingLens,
+  LENSES,
+  PRIMARY_LENSES,
+} from './directory-lenses.js';
 import {
   activeFilterChips,
   applySort,
   buildFacets,
   directoryHref,
+  effectiveSort,
   filterRecords,
   filtersFromSearchParams,
   hrefForClearedFilters,
   hrefForFilters,
   hrefForPage,
+  isIndexSort,
   pagePathHref,
 } from './directory-search.js';
 import type { IndexRecord } from './schema.js';
@@ -486,5 +494,85 @@ describe('active filter chips', () => {
       { pathPrefix: '/apps' },
     );
     expect(chip.href).toBe('/apps/');
+  });
+
+  it('drops the configured default sort from removal links', () => {
+    const [chip] = activeFilterChips(
+      { stacks: ['react-native'], sort: 'best-overall' },
+      { pathPrefix: '/apps', defaultSort: 'best-overall' },
+    );
+    expect(chip.href).toBe('/apps/');
+  });
+});
+
+describe('configurable default sort (browse.defaultSort)', () => {
+  it('keeps the built-in default when none is configured', () => {
+    expect(effectiveSort({})).toBe('recently-updated');
+    expect(hrefForFilters({ sort: 'recently-updated' }, '/apps')).toBe('/apps/');
+  });
+
+  it('uses the configured default and leaves it out of URLs', () => {
+    const defaults = { defaultSort: 'best-overall' as const };
+    expect(effectiveSort({}, 'best-overall')).toBe('best-overall');
+    expect(hrefForFilters({ sort: 'best-overall' }, '/apps', defaults)).toBe('/apps/');
+    // The old default is now an explicit choice and must survive.
+    expect(hrefForFilters({ sort: 'recently-updated' }, '/apps', defaults)).toBe(
+      '/apps/?sort=recently-updated',
+    );
+    expect(hrefForClearedFilters({ sort: 'best-overall', q: 'x' }, '/apps', defaults)).toBe(
+      '/apps/',
+    );
+  });
+
+  it('reads ?sort=<default> as the default view', () => {
+    const sp = new URLSearchParams('sort=best-overall');
+    expect(filtersFromSearchParams(sp, { defaultSort: 'best-overall' }).sort).toBeUndefined();
+    expect(filtersFromSearchParams(sp).sort).toBe('best-overall');
+  });
+
+  it('validates sort ids', () => {
+    expect(isIndexSort('best-overall')).toBe(true);
+    expect(isIndexSort('most-mature')).toBe(false);
+    expect(isIndexSort(undefined)).toBe(false);
+  });
+});
+
+describe('stable sort order', () => {
+  it('breaks ties by name so pages never reshuffle', () => {
+    const tied = [record('zeta'), record('alpha'), record('mid')];
+    for (const sort of ['best-overall', 'most-starred', 'recently-updated'] as const) {
+      expect(applySort(tied, sort).map((r) => r.slug)).toEqual(['alpha', 'mid', 'zeta']);
+    }
+  });
+});
+
+describe('lens tabs with a sort control', () => {
+  const tabs = { tabs: ['all', 'hot', 'mature'] };
+
+  it('keeps "All" current under a sort the tabs do not own', () => {
+    const sp = new URLSearchParams('sort=recently-updated');
+    expect(isLensActive('all', sp, tabs)).toBe(true);
+    // Without `tabs` the ordering lens still claims the params.
+    expect(isLensActive('all', sp)).toBe(false);
+  });
+
+  it('keeps the chosen sort when switching tabs', () => {
+    const sp = new URLSearchParams('sort=most-starred&label=hot');
+    expect(hrefForLens('mature', sp, '/apps', tabs)).toBe('/apps/?sort=most-starred&label=mature');
+    expect(hrefForLens('all', sp, '/apps', tabs)).toBe('/apps/?sort=most-starred');
+    // Legacy behaviour without `tabs`: lenses reset the sort.
+    expect(hrefForLens('mature', sp, '/apps')).toBe('/apps/?label=mature');
+  });
+
+  it('drops a sort owned by a tabbed ordering lens', () => {
+    const sp = new URLSearchParams('sort=recently-added');
+    expect(hrefForLens('hot', sp, '/apps', { tabs: ['all', 'new', 'hot'] })).toBe(
+      '/apps/?label=hot',
+    );
+  });
+
+  it('tells ordering lenses from filtering ones', () => {
+    expect(isOrderingLens(LENSES.find((l) => l.id === 'new'))).toBe(true);
+    expect(isOrderingLens(LENSES.find((l) => l.id === 'hot'))).toBe(false);
   });
 });

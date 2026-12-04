@@ -25,4 +25,5 @@ export {
   isDirectoryFilterGroupKey,
 } from './directory-filter-keys.js';
 export * from './directory-lenses.js';
+export * from './directory-licenses.js';
 export * from './directory-search.js';

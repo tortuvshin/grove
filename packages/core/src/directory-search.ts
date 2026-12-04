@@ -18,7 +18,10 @@ export type IndexFilters = {
   statuses?: string[];
   /** A curated lens (e.g. "good-to-learn", "production-like"). Single value. */
   lens?: string;
-  /** Sort order. Single value, defaults to "recently-updated". */
+  /**
+   * Sort order. Single value. When absent the directory's default
+   * applies: `browse.defaultSort`, else "recently-updated".
+   */
   sort?: IndexSort | undefined;
   /** 1-based page number. */
   page?: number | undefined;
@@ -35,7 +38,33 @@ export const SORT_OPTIONS = [
 
 export type IndexSort = (typeof SORT_OPTIONS)[number]['value'];
 
-const DEFAULT_SORT: IndexSort = 'recently-updated';
+/** Sort ids accepted by `browse.defaultSort` (validated by zod). */
+export const INDEX_SORT_IDS = SORT_OPTIONS.map((option) => option.value) as [
+  IndexSort,
+  ...IndexSort[],
+];
+
+/** The built-in default order, used when `browse.defaultSort` is unset. */
+export const DEFAULT_INDEX_SORT: IndexSort = 'recently-updated';
+const DEFAULT_SORT: IndexSort = DEFAULT_INDEX_SORT;
+
+/** True for a value `applySort` understands. */
+export function isIndexSort(value: unknown): value is IndexSort {
+  return typeof value === 'string' && (INDEX_SORT_IDS as readonly string[]).includes(value);
+}
+
+/**
+ * The directory's default order. Every URL builder drops a `sort` equal
+ * to it, so the canonical URL of the default view never carries one.
+ * Omitted: the built-in "recently-updated".
+ */
+export interface SortDefaults {
+  defaultSort?: IndexSort | undefined;
+}
+
+function defaultSortOf(options?: SortDefaults): IndexSort {
+  return options?.defaultSort ?? DEFAULT_SORT;
+}
 const DEFAULT_PAGE = 1;
 const DEFAULT_PAGE_SIZE = 20;
 
@@ -57,15 +86,19 @@ const KEYS = {
  * Read filters from a URLSearchParams (or anything URLSearchParams-shaped,
  * e.g. the result of `new URL(req.url).searchParams`).
  */
-export function filtersFromSearchParams(sp: URLSearchParams): IndexFilters {
+export function filtersFromSearchParams(sp: URLSearchParams, options?: SortDefaults): IndexFilters {
   const rawSort = sp.get(KEYS.sort);
   // Backwards-compat: old "most-mature" sort now maps to "best-overall".
   const normalizedSort = rawSort === 'most-mature' ? 'best-overall' : rawSort;
-  const sort: IndexSort | undefined =
-    normalizedSort &&
-    (SORT_OPTIONS as readonly { value: string }[]).some((o) => o.value === normalizedSort)
-      ? (normalizedSort as IndexSort)
-      : undefined;
+  const parsedSort: IndexSort | undefined = isIndexSort(normalizedSort)
+    ? normalizedSort
+    : undefined;
+  // `?sort=<the configured default>` is the default view: dropping it
+  // here keeps it on the prerendered pages instead of a client view.
+  const sort =
+    options?.defaultSort !== undefined && parsedSort === options.defaultSort
+      ? undefined
+      : parsedSort;
   const rawPage = Number(sp.get(KEYS.page));
   const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : undefined;
   const q = sp.get(KEYS.q);
@@ -93,7 +126,7 @@ export function filtersFromSearchParams(sp: URLSearchParams): IndexFilters {
  * Undefined / empty values are dropped. Defaults (sort, page 1, comfortable
  * density) are also dropped to keep URLs short and canonical.
  */
-export function searchParamsFromFilters(f: IndexFilters): URLSearchParams {
+export function searchParamsFromFilters(f: IndexFilters, options?: SortDefaults): URLSearchParams {
   const sp = new URLSearchParams();
   if (f.q) sp.set(KEYS.q, f.q);
   for (const v of f.stacks ?? []) sp.append(KEYS.stacks, v);
@@ -104,7 +137,7 @@ export function searchParamsFromFilters(f: IndexFilters): URLSearchParams {
   for (const v of f.licenses ?? []) sp.append(KEYS.licenses, v);
   if (f.statuses?.length) sp.set(KEYS.statuses, f.statuses.join(','));
   if (f.lens) sp.set(KEYS.lens, f.lens);
-  if (f.sort && f.sort !== DEFAULT_SORT) sp.set(KEYS.sort, f.sort);
+  if (f.sort && f.sort !== defaultSortOf(options)) sp.set(KEYS.sort, f.sort);
   if (f.page && f.page !== DEFAULT_PAGE) sp.set(KEYS.page, String(f.page));
   return sp;
 }
@@ -172,26 +205,24 @@ function recordAddedAt(record: IndexRecord): string | null {
 export function applySort(items: IndexRecord[], sort: IndexSort): IndexRecord[] {
   const arr = items.slice();
   const ts = (s?: string | null): number => (s ? new Date(s).valueOf() : 0);
+  // Every order ends on name, then slug: records that tie on the sort
+  // key keep one position across builds, so `/page/N/` documents and
+  // their ItemList JSON-LD do not reshuffle between deploys.
+  const byName = (a: IndexRecord, b: IndexRecord) =>
+    recordName(a).localeCompare(recordName(b)) || a.slug.localeCompare(b.slug);
   switch (sort) {
     case 'most-starred':
-      arr.sort((a, b) => projectStars(b) - projectStars(a));
+      arr.sort((a, b) => projectStars(b) - projectStars(a) || byName(a, b));
       break;
     // Date sorts break ties by name. Without it every record missing
     // the key shares score 0 and the tail comes out in whatever order
     // the index happened to be built in — stable, but arbitrary, and
     // it reads as a bug to anyone paging that far.
     case 'recently-updated':
-      arr.sort(
-        (a, b) =>
-          ts(recordUpdatedAt(b)) - ts(recordUpdatedAt(a)) ||
-          recordName(a).localeCompare(recordName(b)),
-      );
+      arr.sort((a, b) => ts(recordUpdatedAt(b)) - ts(recordUpdatedAt(a)) || byName(a, b));
       break;
     case 'recently-added':
-      arr.sort(
-        (a, b) =>
-          ts(recordAddedAt(b)) - ts(recordAddedAt(a)) || recordName(a).localeCompare(recordName(b)),
-      );
+      arr.sort((a, b) => ts(recordAddedAt(b)) - ts(recordAddedAt(a)) || byName(a, b));
       break;
     case 'best-overall': {
       const reviewed = (a: IndexRecord) => (a.curation?.reviewed ? 1 : 0);
@@ -201,12 +232,12 @@ export function applySort(items: IndexRecord[], sort: IndexSort): IndexRecord[] 
         if (reviewedDelta !== 0) return reviewedDelta;
         const visibleDelta = visible(b) - visible(a);
         if (visibleDelta !== 0) return visibleDelta;
-        return projectStars(b) - projectStars(a);
+        return projectStars(b) - projectStars(a) || byName(a, b);
       });
       break;
     }
     case 'alphabetical':
-      arr.sort((a, b) => recordName(a).localeCompare(recordName(b)));
+      arr.sort(byName);
       break;
   }
   return arr;
@@ -243,9 +274,12 @@ export function paginationPageList(active: number, count: number): Array<number 
   return result;
 }
 
-/** Resolve the effective sort from a filters object, applying default. */
-export function effectiveSort(f: IndexFilters): IndexSort {
-  return f.sort ?? DEFAULT_SORT;
+/**
+ * Resolve the effective sort from a filters object, applying the
+ * directory's default (`browse.defaultSort`, else "recently-updated").
+ */
+export function effectiveSort(f: IndexFilters, defaultSort?: IndexSort): IndexSort {
+  return f.sort ?? defaultSort ?? DEFAULT_SORT;
 }
 
 /** Resolve the effective page from a filters object, applying default. */
@@ -391,8 +425,8 @@ export function directoryHref(pathPrefix: string, params?: URLSearchParams | str
 }
 
 /** Serialize filters back to a browsable URL under `pathPrefix`. */
-export function hrefForFilters(f: IndexFilters, pathPrefix = ''): string {
-  return directoryHref(pathPrefix, searchParamsFromFilters(f));
+export function hrefForFilters(f: IndexFilters, pathPrefix = '', options?: SortDefaults): string {
+  return directoryHref(pathPrefix, searchParamsFromFilters(f, options));
 }
 
 /**
@@ -400,13 +434,22 @@ export function hrefForFilters(f: IndexFilters, pathPrefix = ''): string {
  * definition for the server render and the client rebuild — they had
  * drifted as two hand-rolled copies.
  */
-export function hrefForPage(f: IndexFilters, page: number, pathPrefix = ''): string {
-  return hrefForFilters({ ...f, page }, pathPrefix);
+export function hrefForPage(
+  f: IndexFilters,
+  page: number,
+  pathPrefix = '',
+  options?: SortDefaults,
+): string {
+  return hrefForFilters({ ...f, page }, pathPrefix, options);
 }
 
 /** URL that drops every filter but keeps the chosen sort. */
-export function hrefForClearedFilters(f: IndexFilters, pathPrefix = ''): string {
-  return hrefForFilters({ sort: f.sort }, pathPrefix);
+export function hrefForClearedFilters(
+  f: IndexFilters,
+  pathPrefix = '',
+  options?: SortDefaults,
+): string {
+  return hrefForFilters({ sort: f.sort }, pathPrefix, options);
 }
 
 /**
@@ -464,9 +507,9 @@ const CHIP_PREFIX: Partial<Record<keyof IndexFilters, string>> = {
  */
 export function activeFilterChips(
   f: IndexFilters,
-  context: { taxonomy?: TaxonomyNames; pathPrefix?: string } = {},
+  context: { taxonomy?: TaxonomyNames; pathPrefix?: string; defaultSort?: IndexSort } = {},
 ): FilterChip[] {
-  const { taxonomy, pathPrefix = '' } = context;
+  const { taxonomy, pathPrefix = '', defaultSort } = context;
   const out: Omit<FilterChip, 'href'>[] = [];
 
   const display = (key: keyof IndexFilters, value: string): string => {
@@ -513,7 +556,7 @@ export function activeFilterChips(
 
   return out.map((chip) => ({
     ...chip,
-    href: hrefForFilters(removeFilter(f, chip.key, chip.value), pathPrefix),
+    href: hrefForFilters(removeFilter(f, chip.key, chip.value), pathPrefix, { defaultSort }),
   }));
 }
 

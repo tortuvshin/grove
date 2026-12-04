@@ -485,7 +485,21 @@ export const SOFTWARE_SOURCE_CODE_FIELDS = [
   'dateModified',
   'author',
   'keywords',
+  'targetProduct',
 ] as const;
+
+/**
+ * The app a project's code builds, nested as `targetProduct` of its
+ * `SoftwareSourceCode` node. Only facts the record states: the
+ * platforms it runs on and its category.
+ */
+export interface SoftwareTargetProductInput {
+  name: string;
+  /** Platform names from the record, e.g. ["Linux", "macOS"]. */
+  operatingSystem?: string[];
+  /** The record's category name. */
+  applicationCategory?: string;
+}
 
 export interface SoftwareSourceCodeInput {
   /** Canonical page URL; the node's `@id` is `<url>#record`. */
@@ -498,6 +512,11 @@ export interface SoftwareSourceCodeInput {
   homepageUrl?: string;
   /** SPDX id as detected by GitHub. `NOASSERTION` / `OTHER` are dropped. */
   license?: string | null;
+  /**
+   * License URL to use when `license` gives none, e.g. the `url` of the
+   * record's first license in the site's license taxonomy.
+   */
+  licenseUrl?: string | null;
   /** Primary language as reported by GitHub. */
   programmingLanguage?: string | null;
   /** Repository creation date from GitHub. */
@@ -508,20 +527,39 @@ export interface SoftwareSourceCodeInput {
    *  (`User` → Person, `Organization` → Organization). */
   owner?: { login: string; type?: string | null; url?: string };
   keywords?: string[];
+  /**
+   * The app the code builds, as a nested `SoftwareApplication`. Left out
+   * when it has neither an operating system nor a category.
+   */
+  targetProduct?: SoftwareTargetProductInput;
 }
 
 /**
  * `SoftwareSourceCode` node (`<url>#record`) for a project record: the
  * code the page is about. Limited to `SOFTWARE_SOURCE_CODE_FIELDS`;
  * missing inputs are left out rather than filled with a default. No
- * `offers`, ratings, download links or operating systems — those belong
- * to `SoftwareApplication`, whose rich result needs a price or a rating
- * a directory cannot vouch for.
+ * `offers`, ratings or download links: a directory cannot vouch for a
+ * price or a rating. The app's operating systems and category, when the
+ * caller passes `targetProduct`, go on a nested `SoftwareApplication`,
+ * never on this node's own type.
  */
 export function softwareSourceCodeSchema(input: SoftwareSourceCodeInput): JsonLdNode {
   const sameAs = [...new Set([input.repoUrl, input.homepageUrl].filter(Boolean) as string[])];
-  const license = licenseUrl(input.license);
+  const license = licenseUrl(input.license) ?? (input.licenseUrl || undefined);
   const author = authorOf(input.owner);
+  const target = input.targetProduct;
+  const operatingSystem = [...new Set(target?.operatingSystem?.filter(Boolean) ?? [])];
+  const targetProduct =
+    target && (operatingSystem.length || target.applicationCategory)
+      ? {
+          '@type': 'SoftwareApplication',
+          name: target.name,
+          ...(operatingSystem.length ? { operatingSystem: operatingSystem.join(', ') } : {}),
+          ...(target.applicationCategory
+            ? { applicationCategory: target.applicationCategory }
+            : {}),
+        }
+      : undefined;
   return {
     '@context': 'https://schema.org',
     '@type': 'SoftwareSourceCode',
@@ -537,6 +575,7 @@ export function softwareSourceCodeSchema(input: SoftwareSourceCodeInput): JsonLd
     ...(input.dateModified ? { dateModified: input.dateModified } : {}),
     ...(author ? { author } : {}),
     ...(input.keywords?.length ? { keywords: input.keywords.join(', ') } : {}),
+    ...(targetProduct ? { targetProduct } : {}),
   };
 }
 

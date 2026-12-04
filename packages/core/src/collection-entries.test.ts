@@ -156,3 +156,19 @@ describe('toCollectionEntries — avatar and tags', () => {
     expect(bare?.avatarUrl).toBeUndefined();
   });
 });
+
+describe('toCollectionEntries — best for and caveats', () => {
+  it('carries the record bestFor and caveats in file order, and omits empty lists', () => {
+    const [full, empty] = toCollectionEntries(
+      [
+        { slug: 'a', bestFor: ['Teams', 'Solo'], caveats: ['No mobile app', 'Beta sync'] },
+        { slug: 'b', bestFor: [], caveats: [] },
+      ],
+      opts,
+    );
+    expect(full?.bestFor).toEqual(['Teams', 'Solo']);
+    expect(full?.caveats).toEqual(['No mobile app', 'Beta sync']);
+    expect(empty).not.toHaveProperty('bestFor');
+    expect(empty).not.toHaveProperty('caveats');
+  });
+});
