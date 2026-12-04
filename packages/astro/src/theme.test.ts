@@ -39,6 +39,10 @@ const baseLayoutMarkup = readFileSync(
   resolve(import.meta.dirname, '../../registry/default/layouts/base-layout.astro'),
   'utf8',
 );
+const headerMarkup = readFileSync(
+  resolve(import.meta.dirname, '../../registry/default/layouts/header.astro'),
+  'utf8',
+);
 const smartLensMarkup = readFileSync(
   resolve(import.meta.dirname, '../../registry/default/components/grove/smart-lens-tabs.astro'),
   'utf8',
@@ -119,12 +123,100 @@ describe('Astro theme contract', () => {
 
   it('uses the same system and mono font stacks as the docs', () => {
     expect(astroTheme).toMatch(
-      /--font-sans:\s*-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,/,
+      /--font-sans: var\(\s*--grove-font-sans,\s*-apple-system,\s*BlinkMacSystemFont,\s*"Segoe UI",\s*Roboto,/,
     );
     expect(astroTheme).toMatch(
-      /--font-mono:\s*ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,/,
+      /--font-mono: var\(\s*--grove-font-mono,\s*ui-monospace,\s*SFMono-Regular,\s*Menlo,\s*Monaco,\s*Consolas,/,
     );
     expect(astroTheme).toContain('font-family: var(--font-sans)');
+  });
+
+  it('lets theme.fonts swap each stack, with display falling back to sans', () => {
+    expect(astroTheme).toContain('--font-display: var(--grove-font-display, var(--font-sans))');
+    expect(baseLayoutMarkup).toContain("sans: '--grove-font-sans'");
+    expect(baseLayoutMarkup).toContain("display: '--grove-font-display'");
+    expect(baseLayoutMarkup).toContain("mono: '--grove-font-mono'");
+  });
+
+  it('keeps a real weight ladder: medium 500 < semibold 600 < bold 700', () => {
+    expect(astroTheme).toContain('--font-weight-medium: 500');
+    expect(astroTheme).toContain('--font-weight-semibold: 600');
+    expect(astroTheme).toContain('--font-weight-bold: 700');
+  });
+
+  it('exposes a semantic type scale', () => {
+    for (const step of ['display', 'h1', 'h2', 'h3', 'lead', 'small']) {
+      expect(astroTheme).toMatch(new RegExp(`--text-${step}: `));
+      expect(astroTheme).toMatch(new RegExp(`--text-${step}--line-height: `));
+    }
+  });
+
+  it('keeps the radius scale monotonic in the stylesheet and every preset', () => {
+    const rem = (token: string) => {
+      const match = astroTheme.match(
+        new RegExp(`--${token}: var\\(--grove-${token}, ([\\d.]+)rem\\)`),
+      );
+      expect(match, token).not.toBeNull();
+      return Number(match?.[1]);
+    };
+    const defaults = ['radius-sm', 'radius-md', 'radius', 'radius-lg', 'radius-xl'].map(rem);
+    expect(defaults).toEqual([...defaults].sort((a, b) => a - b));
+    expect(new Set(defaults).size).toBe(defaults.length);
+
+    const presets = [...baseLayoutMarkup.matchAll(/^\s+(none|soft|round): \[([^\]]+)\]/gm)];
+    expect(presets.map((m) => m[1])).toEqual(['none', 'soft', 'round']);
+    for (const [, name, list] of presets) {
+      const values = (list ?? '').split(',').map((v) => Number.parseFloat(v.replace(/['\s]/g, '')));
+      expect(values, name).toHaveLength(5);
+      expect(values, name).toEqual([...values].sort((a, b) => a - b));
+    }
+    // `soft` is the stylesheet default.
+    expect(
+      presets
+        .find((m) => m[1] === 'soft')?.[2]
+        ?.replace(/['\s]/g, '')
+        .split(','),
+    ).toEqual(defaults.map((v) => `${v}rem`));
+  });
+
+  it('defines one four-step ramp per status role in both themes', () => {
+    for (const role of ['success', 'warning', 'danger', 'info']) {
+      for (const step of ['subtle', 'border', 'fg']) {
+        expect(astroTheme).toContain(`--color-${role}-${step}: var(--grove-${role}-${step})`);
+        const definitions = astroTheme.match(new RegExp(`--grove-${role}-${step}:`, 'g')) ?? [];
+        expect(definitions.length, `${role}-${step}`).toBe(2);
+      }
+    }
+    // The activity tones read the ramps instead of their own palette,
+    // and the old badge palettes with duplicated steps are gone.
+    expect(astroTheme).toContain('color: var(--grove-success-fg)');
+    expect(astroTheme).not.toMatch(/\.dark \[data-activity-tone/);
+    expect(astroTheme).not.toMatch(/--color-(emerald|orange|blue|amber)-\d+:/);
+  });
+
+  it('draws one global focus outline and lets anchors move focus', () => {
+    expect(astroTheme).toMatch(
+      /:focus-visible \{\s*outline: 2px solid var\(--grove-foreground\);\s*outline-offset: 2px;/,
+    );
+    expect(astroTheme).toContain('scroll-padding-top:');
+    expect(astroTheme).toMatch(
+      /@media \(prefers-reduced-motion: no-preference\) \{\s*html \{\s*scroll-behavior: smooth;/,
+    );
+    expect(baseLayoutMarkup).toContain('<main id="main" tabindex="-1">');
+    expect(baseLayoutMarkup).toContain('focus({ preventScroll: true })');
+    for (const markup of [baseLayoutMarkup, themeToggleMarkup, headerMarkup]) {
+      expect(markup).not.toMatch(/(?<![\w-])outline-none/);
+    }
+  });
+
+  it('hides a prose H1 only when the page has its own H1', () => {
+    expect(astroTheme).not.toMatch(/^\.grove-prose > h1:first-child \{/m);
+    expect(astroTheme).toContain('body:has(h1:not(.grove-prose h1)) .grove-prose > h1:first-child');
+  });
+
+  it('keeps the theme-color meta in step with the resolved background', () => {
+    expect(baseLayoutMarkup).toContain('data-grove-theme-color');
+    expect(baseLayoutMarkup).toContain('getPropertyValue("--grove-background")');
   });
 
   it('does not duplicate package-owned foundation tokens in the scaffold', () => {
@@ -159,7 +251,6 @@ describe('Astro theme contract', () => {
     expect(tailwindMarkup).toContain('rounded-full');
     expect(tailwindMarkup).toContain('min-h-5');
     expect(tailwindMarkup).toContain('h-8');
-    expect(tailwindMarkup).toContain('focus-visible:ring-3');
     // No bespoke component-level classes (the legacy `.grove-card`
     // and `.grove-btn` selectors that survived V0). The package
     // does ship design-system selectors — `.grove-prose` for the

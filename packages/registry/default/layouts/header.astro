@@ -150,7 +150,7 @@ const starsLabel = typeof stars === 'number' ? compact(stars) : null;
   >
     <a
       href="/"
-      class="inline-flex min-w-0 shrink items-center gap-2 text-[0.95rem] font-semibold tracking-tight text-ink-900 dark:text-ink-100"
+      class="inline-flex min-w-0 shrink items-center gap-2 text-[0.95rem] font-semibold tracking-tight text-ink-900 pointer-coarse:min-h-11 dark:text-ink-100"
     >
       {site.logo ? (
         <img
@@ -177,7 +177,7 @@ const starsLabel = typeof stars === 'number' ? compact(stars) : null;
         {menus.map((menu) => {
           const current = isCurrent(menu);
           const itemClass = [
-            "relative inline-flex h-8 cursor-pointer list-none items-center gap-1 rounded-[var(--radius)] px-2.5 text-[0.875rem] font-medium no-underline outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/35 [&::-webkit-details-marker]:hidden",
+            "relative inline-flex h-8 cursor-pointer list-none items-center gap-1 rounded-[var(--radius)] px-2.5 text-[0.875rem] font-medium no-underline transition-colors hover:bg-accent hover:text-foreground pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden",
             current ? "text-foreground after:absolute after:inset-x-2.5 after:-bottom-[0.8125rem] after:h-0.5 after:rounded-full after:bg-foreground after:content-['']" : "text-muted-foreground",
           ].join(" ");
           return (
@@ -195,11 +195,11 @@ const starsLabel = typeof stars === 'number' ? compact(stars) : null;
                     {menu.groups ? (
                       menu.groups.map((group) => (
                         <div class="px-1 pb-1 pt-1.5">
-                          <p class="m-0 px-2 pb-1 text-2xs font-medium uppercase tracking-wide text-muted-foreground">{group.label}</p>
+                          <p class="m-0 px-2 pb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{group.label}</p>
                           <ul class:list={["m-0 grid list-none gap-0 p-0", group.items.length > 3 ? "grid-cols-2" : "grid-cols-1"]}>
                             {group.items.map((item) => (
                               <li>
-                                <a href={item.href} aria-current={pathname === item.href ? "page" : undefined} class="block truncate rounded-[var(--radius)] px-2 py-1.5 text-sm text-foreground no-underline outline-none hover:bg-accent focus-visible:bg-accent aria-[current=page]:bg-accent">{item.label}</a>
+                                <a href={item.href} aria-current={pathname === item.href ? "page" : undefined} class="block truncate rounded-[var(--radius)] px-2 py-1.5 text-sm text-foreground no-underline hover:bg-accent focus-visible:bg-accent aria-[current=page]:bg-accent pointer-coarse:py-3">{item.label}</a>
                               </li>
                             ))}
                           </ul>
@@ -209,16 +209,16 @@ const starsLabel = typeof stars === 'number' ? compact(stars) : null;
                       <ul class:list={["m-0 grid list-none gap-0.5 p-0", menu.children.length > 5 && "grid-cols-2"]}>
                         {menu.children.map((item) => (
                           <li>
-                            <a href={item.href} class="block rounded-[var(--radius)] px-3 py-2 no-underline outline-none hover:bg-accent focus-visible:bg-accent">
+                            <a href={item.href} class="block rounded-[var(--radius)] px-3 py-2 no-underline hover:bg-accent focus-visible:bg-accent pointer-coarse:min-h-11">
                               <span class="block text-sm font-medium text-foreground">{item.label}</span>
-                              {item.description && <span class="mt-0.5 line-clamp-2 block text-2xs leading-snug text-muted-foreground">{item.description}</span>}
+                              {item.description && <span class="mt-0.5 line-clamp-2 block text-xs leading-snug text-muted-foreground">{item.description}</span>}
                             </a>
                           </li>
                         ))}
                       </ul>
                     )}
                     {menu.footer && (
-                      <a href={menu.footer.href} class="mt-1 flex items-center justify-between rounded-[var(--radius)] border-t border-border px-3 pb-1 pt-2.5 text-sm font-medium text-foreground no-underline hover:underline">
+                      <a href={menu.footer.href} class="mt-1 flex items-center justify-between rounded-[var(--radius)] border-t border-border px-3 pb-1 pt-2.5 text-sm font-medium text-foreground no-underline hover:underline pointer-coarse:min-h-11">
                         {menu.footer.label}<span aria-hidden="true">→</span>
                       </a>
                     )}
@@ -235,19 +235,19 @@ const starsLabel = typeof stars === 'number' ? compact(stars) : null;
 
     <div class="ml-auto flex items-center gap-2">
       <details class="group relative md:hidden" data-nav-menu>
-        <summary class="inline-flex h-9 cursor-pointer list-none items-center justify-center gap-1.5 rounded-[var(--radius)] border border-border bg-secondary px-2.5 text-sm font-medium text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35 [&::-webkit-details-marker]:hidden">
+        <summary class="inline-flex h-11 cursor-pointer list-none items-center justify-center gap-1.5 rounded-[var(--radius)] border border-border bg-secondary px-3 text-sm font-medium text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"></path></svg>
           Menu
         </summary>
-        <nav aria-label="Mobile primary" class="fixed inset-x-3 top-[3.75rem] z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-[var(--radius-lg)] border border-border bg-popover p-3 shadow-lg">
-          <ul class="m-0 flex list-none flex-col gap-3 p-0">
+        <nav aria-label="Mobile primary" class="fixed inset-x-3 top-[4.25rem] z-50 max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-[var(--radius-lg)] border border-border bg-popover p-3 shadow-lg">
+          <ul class="m-0 flex list-none flex-col gap-2 p-0">
             {menus.map((menu) => (
               <li>
-                <a href={menu.href} aria-current={isCurrent(menu) ? "page" : undefined} class="block rounded-md px-2 py-1.5 text-sm font-semibold text-foreground no-underline hover:bg-accent aria-[current=page]:bg-accent">{menu.label}</a>
+                <a href={menu.href} aria-current={isCurrent(menu) ? "page" : undefined} class="block rounded-md px-2 py-3 text-sm font-semibold leading-5 text-foreground no-underline hover:bg-accent aria-[current=page]:bg-accent">{menu.label}</a>
                 {menu.children.length > 0 && (
-                  <ul class="m-0 mt-1 grid list-none grid-cols-2 gap-0.5 p-0">
+                  <ul class="m-0 grid list-none grid-cols-2 gap-0.5 p-0">
                     {menu.children.map((item) => (
-                      <li><a href={item.href} class="block truncate rounded-md px-2 py-1.5 text-sm text-muted-foreground no-underline hover:bg-accent hover:text-foreground">{item.label}</a></li>
+                      <li><a href={item.href} class="block truncate rounded-md px-2 py-3 text-sm leading-5 text-muted-foreground no-underline hover:bg-accent hover:text-foreground">{item.label}</a></li>
                     ))}
                   </ul>
                 )}
@@ -258,6 +258,25 @@ const starsLabel = typeof stars === 'number' ? compact(stars) : null;
                 <a href={submitHref} class={buttonClass("primary", "md", "w-full justify-center")}>{submitLabel ?? "Submit"}</a>
               </li>
             )}
+            {/* Below md the source link and theme toggle live here, so
+                the header row keeps room for the full site name. */}
+            <li class="flex items-center gap-2 border-t border-border pt-3">
+              {site.repoUrl && (
+                <a
+                  href={site.repoUrl}
+                  target="_blank"
+                  rel="noopener"
+                  class={buttonClass("secondary", "bare", "h-11 flex-1 px-3 text-sm")}
+                >
+                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor">
+                    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.22.48-2.69-1.07-2.69-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.67.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.19c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"></path>
+                  </svg>
+                  <span>{repoLabel} on GitHub</span>
+                  {starsLabel && <span class="font-mono text-muted-foreground">{starsLabel}</span>}
+                </a>
+              )}
+              <ThemeToggle size="lg" />
+            </li>
           </ul>
         </nav>
       </details>
@@ -265,7 +284,7 @@ const starsLabel = typeof stars === 'number' ? compact(stars) : null;
       {submitHref && (
         <a
           href={submitHref}
-          class={buttonClass("primary", "sm", "max-sm:!hidden")}
+          class={buttonClass("primary", "sm", "max-sm:!hidden pointer-coarse:min-h-11")}
         >
           <svg
             viewBox="0 0 16 16"
@@ -287,7 +306,7 @@ const starsLabel = typeof stars === 'number' ? compact(stars) : null;
           rel="noopener"
           aria-label={`${repoLabel} on GitHub${starsLabel ? ` — ${starsLabel} stars` : ""}`}
           title={`${repoLabel} on GitHub`}
-          class={buttonClass("secondary", "bare", "h-8 overflow-hidden p-0 text-sm")}
+          class={buttonClass("secondary", "bare", "h-8 overflow-hidden p-0 text-sm max-md:!hidden pointer-coarse:min-h-11")}
         >
           <span class="flex items-center gap-1.5 px-2.5 py-1.5 text-ink-900 dark:text-ink-100">
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor">
@@ -304,7 +323,7 @@ const starsLabel = typeof stars === 'number' ? compact(stars) : null;
         </a>
       )}
 
-      <ThemeToggle />
+      <ThemeToggle class="max-md:!hidden" />
     </div>
   </div>
 </header>
@@ -331,27 +350,6 @@ const starsLabel = typeof stars === 'number' ? compact(stars) : null;
     open.open = false;
     open.querySelector("summary")?.focus();
   });
-
-  // Smooth-scroll for in-page anchor links (Header nav + Hero CTA).
-  // Works on any <a href="#…"> that points to an existing element on
-  // the current page. External links (e.g. /about, /projects?…) are
-  // skipped because they don't start with "#". Modifier-clicks
-  // (Cmd/Ctrl/Shift/middle) let the browser handle the anchor
-  // normally so users can open the same section in a new tab.
-  document.addEventListener("click", (e) => {
-    if (e.defaultPrevented) return;
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    if (e.button !== 0) return;
-    const link = (e.target as HTMLElement).closest<HTMLAnchorElement>(
-      'a[href^="#"]',
-    );
-    if (!link) return;
-    const id = link.getAttribute("href")!;
-    if (id.length <= 1) return;
-    const target = document.querySelector(id);
-    if (!target) return;
-    e.preventDefault();
-    target.scrollIntoView({ behavior: "smooth", block: "start" });
-    history.replaceState(null, "", id);
-  });
+  // In-page anchor scrolling and focus live in base-layout.astro, so
+  // they work on pages that replace this header through its slot.
 </script>

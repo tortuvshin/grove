@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { buttonClass, chipClass, filterTriggerClass, lensTabClass } from './classnames.ts';
+import {
+  buttonClass,
+  chipClass,
+  filterTriggerClass,
+  lensTabClass,
+  PAGINATION_EXTRA,
+} from './classnames.ts';
 
 describe('button class builders', () => {
   it('keeps selection state on the selected tokens, never the brand primary', () => {
@@ -21,6 +27,23 @@ describe('button class builders', () => {
     expect(buttonClass('secondary', 'lg')).toContain('h-11');
     expect(filterTriggerClass(false)).toContain('max-sm:min-h-11');
     expect(lensTabClass(false)).toContain('max-sm:min-h-11');
+  });
+
+  it('leaves focus to the global :focus-visible outline', () => {
+    for (const cls of [
+      buttonClass('primary'),
+      buttonClass('secondary', 'bare'),
+      filterTriggerClass(false),
+      lensTabClass(true),
+      chipClass(),
+    ]) {
+      expect(cls).not.toContain('outline-none');
+      expect(cls).not.toContain('focus-visible:ring');
+    }
+  });
+
+  it('keeps control text at 12px or larger', () => {
+    expect(PAGINATION_EXTRA).not.toContain('text-2xs');
   });
 
   it('keeps the filter-trigger hook class through client reassignment', () => {
