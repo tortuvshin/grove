@@ -13,8 +13,63 @@ theme: {
   radius: "soft",            // "none" | "soft" | "round"
   density: "comfortable",    // "compact" | "comfortable" | "spacious"
   containerWidth: "72rem",   // max width of the content container
+  // fonts: {                // optional — each key replaces one stack
+  //   sans: '"Inter Variable", Inter, sans-serif',
+  //   display: '"Fraunces", Georgia, serif', // headings; falls back to sans
+  //   mono: '"JetBrains Mono", ui-monospace, monospace',
+  // },
 },
 ```
+
+## Fonts
+
+`theme.fonts` takes CSS `font-family` lists. `sans` sets body text, `display` sets `h1`–`h3` and the `text-display` hero size (it falls back to `sans`), and `mono` sets code and numbers. Leave a key out to keep the system stack.
+
+Grove does not download fonts. Load the files yourself — an `@font-face` rule in `src/styles/global.css`, or a stylesheet link in a page's `head` slot — then name the family here. Values containing `;`, `{`, `}`, `<`, `>` or `\` are rejected by `grove check`.
+
+## Type scale
+
+Text sizes are named by role, so a page title and a section heading stay consistent across templates. Each step sets its own line height, tracking and weight:
+
+| Utility | Size | Use |
+|---|---|---|
+| `text-display` | 36–56px (fluid) | the home hero |
+| `text-h1` | 28–36px (fluid) | page titles |
+| `text-h2` | 24px | section headings |
+| `text-h3` | 18px | card and sub-section titles |
+| `text-lead` | 17px | intro paragraphs |
+| `text-small` | 13px | meta lines |
+
+Running text never goes below 12px (`text-xs`). `text-2xs` (11px) still exists for uppercase micro-labels only.
+
+Weights follow one ladder: `font-medium` 500, `font-semibold` 600, `font-bold` 700.
+
+## Radius scale
+
+`theme.radius` picks a preset; every preset keeps the steps in order, `rounded-sm` < `rounded-md` < `var(--radius)` < `rounded-lg` < `rounded-xl`:
+
+| Preset | sm | md | default | lg | xl |
+|---|---|---|---|---|---|
+| `none` | 0 | 0 | 0 | 0 | 0 |
+| `soft` | 0.25rem | 0.375rem | 0.625rem | 0.75rem | 1rem |
+| `round` | 0.375rem | 0.5rem | 0.875rem | 1rem | 1.25rem |
+
+## Status colors
+
+Each status role — `success`, `warning`, `danger`, `info` — has one four-step ramp:
+
+| Utility | Step |
+|---|---|
+| `bg-<role>-subtle` | tinted background |
+| `border-<role>-border` | tinted outline |
+| `text-<role>-fg` | text on the subtle fill or the page (WCAG AA in both themes) |
+| `bg-<role>` + `text-<role>-foreground` | solid fill and its text |
+
+Use these for badges, pills and callouts instead of raw palette colors such as `text-emerald-700`, so light and dark stay in step from one place.
+
+## Focus and motion
+
+One global `:focus-visible` outline (2px in the foreground color, offset 2px) marks keyboard focus on every control, so components carry no focus classes of their own — avoid `outline-none`, which hides it. In-page links (the skip link, tables of contents) move focus to their target, land below the sticky header (`scroll-padding-top`), and scroll smoothly only when the visitor has not asked for reduced motion.
 
 Restart `pnpm dev` after editing `theme` — `grove.config.ts` is read once at server boot, not hot-reloaded. `astro build` picks up the change on its next run.
 
@@ -36,6 +91,7 @@ The runtime tokens live in the package stylesheet, keyed to the resolved theme:
   --grove-surface-raised: …;   /* cards */
   --grove-selected: …;         /* active filters, current page */
   --grove-success: …;          /* status roles: success/warning/danger/info */
+  --grove-success-subtle: …;   /* …each with -subtle, -border and -fg steps */
   --grove-border: …;
 }
 :root.dark {

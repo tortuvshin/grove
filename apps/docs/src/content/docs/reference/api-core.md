@@ -216,6 +216,22 @@ withRef("https://github.com/o/r", { ref });       // unchanged: forge
 
 `withRef(url, { ref, skipHosts })` (options type `OutboundOptions`) adds `ref` unless attribution is off, the host (or a parent domain) is in `DEFAULT_REF_SKIP_HOSTS` or `skipHosts`, or the URL already has `ref` / `utm_source`. `site-config.json` carries the resolved `outbound` block for components.
 
+## Record page helpers
+
+```ts
+import { curationLabelDisplay, installChannels, licenseSummary } from "@grove-dev/core";
+
+curationLabelDisplay(["hot", "mature"], { archived: true }); // → ["Established"]
+installChannels(record.distribution.channels, { repoUrl, preferLocal: true });
+licenseSummary({ names: ["MIT"], model: "open-core" }); // → { label: "MIT", qualifier: "open core", all: ["MIT"] }
+```
+
+Pure rules behind the record page (`packages/core/src/record-page.ts`), reusable by a site that renders its own page:
+
+- `curationLabelDisplay(ids, { names?, archived?, stale? })` maps `curation.labels` ids to visitor copy (`DEFAULT_CURATION_LABELS`: `hot` → "Trending", `mature` → "Established"), with `names` overrides (`false` hides one), and drops "Trending" on an archived or stale repository.
+- `installChannels(channels, { repoUrl?, preferLocal?, labelFor? })` returns verified channels only, never one pointing at the repository, as `{ type, url, label, action, platform?, host, primary }`: a `primary: true` channel first, then stores and package managers, downloads, self-hosting, a hosted web app (with `preferLocal: false` the web app ranks with the stores). `normalizeChannelType` maps aliases (`snap` → `snapcraft`, `docker` → `self-host`).
+- `licenseSummary({ names, model? })` returns the first license with a qualifier ("open core", "+N more", "multiple licenses"), or `null`.
+
 ## Licence placeholders
 
 `isDetectedLicense(spdxId)` is `false` for GitHub's placeholders (`NOASSERTION`, `OTHER`, `NONE`, `UNLICENSED`) and empty ids — use it before showing a licence as a fact. `licenseDisplay` turns the same placeholders into "License not detected".
@@ -356,7 +372,7 @@ Every named schema is exported. The complete list:
 | `decisionSchema`, `decisionsFileSchema`, `overrideSchema`, `overridesFileSchema` | `packages/core/src/schema.ts` |
 | `projectRecordSchema`, `resourceRecordSchema`, `entityRecordSchema` | `packages/core/src/schema.ts` |
 | `resourceSchema`, `recordsFileSchema` | `packages/core/src/schema.ts` |
-| `auditSchema`, `readmeConfigSchema` | `packages/core/src/schema.ts` |
+| `auditSchema`, `readmeConfigSchema`, `recordPageSchema` (`RecordPageConfig`) | `packages/core/src/schema.ts` |
 | `normalizeGithubIntegration` | `packages/core/src/schema.ts` |
 | `siteSchema`, `websiteId`, `organizationId`, `itemPageSchema`, `softwareSourceCodeSchema`, `SOFTWARE_SOURCE_CODE_FIELDS`, `collectionSchema`, `contentSchema`, `recordSchema`, `softwareApplicationSchema`, `SOFTWARE_APPLICATION_FIELDS` (the last three deprecated for applications) | `packages/core/src/page-document.ts` |
 

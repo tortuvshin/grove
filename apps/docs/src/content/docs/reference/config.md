@@ -116,6 +116,13 @@ export default defineConfig({
 
   browse: {
     facets: ["category", "stack", "platform", "tags"],
+    defaultSort: "recently-updated", // or "best-overall", ...
+  },
+
+  // Listing cards: an optional signal row and when to show the date.
+  card: {
+    signals: [],       // "license" | "platforms" | "reviewed" | "replaces"
+    updated: "always", // or "stale" | "never"
   },
 
   integrations: {
@@ -228,7 +235,8 @@ sitemap. See [SEO & social → Index policy](/outputs/seo/#index-policy).
 |---|---|---|---|
 | `recordIndexPolicy` | `"all" \| "editorial" \| "editorial-and-reviewed"` | `"all"` | Record detail pages. `editorial`: a non-empty Markdown body. `editorial-and-reviewed`: a body and `curation.reviewed: true`. |
 | `collectionIndexPolicy` | `"all" \| "editorial"` | `"all"` | Collection pages. `editorial`: an `editorial.introduction` or a Markdown `content` body. |
-| `taxonomyIndexPolicy` | `"all" \| "editorial"` | `"all"` | Category, stack and licence pages. `editorial`: the term has a `description` in `data/taxonomy/*.yml`. A licence page also renders an optional guide from `content/pages/licenses/<id>.md` under its list. |
+| `taxonomyIndexPolicy` | `"all" \| "editorial"` | `"all"` | Category, stack and licence pages. `editorial`: the term has a `description` in `data/taxonomy/*.yml`. A licence page also renders an optional guide from `content/pages/licenses/<id>.md` above its list. |
+| `taxonomyMinCount` | `number` | `1` | Fewest visible records a category, stack or license page needs to be indexed. A thinner term still renders, with `noindex,follow`, and stays out of the sitemap. |
 | `staticPaths` | `string[]` | `["about/", "contributors/"]` | Site-relative static pages listed in `sitemap.xml` besides records, collections and taxonomy pages. Set it when you rename or add a static page, e.g. `["about/", "community/"]`. Never list noindex routes such as `submit/`. |
 | `retiredBrands` | `string[]` | `[]` | Former names of the site. `grove seo` fails when one still appears in a title, `og:site_name` or page text. |
 | `robots.disallow` | `string[]` | `[]` | Site-relative paths written as `Disallow:` lines in the generated `robots.txt`, e.g. `["/admin/"]`. Do not list noindex pages such as `/submit/`: a crawler that may not fetch a page never sees its `noindex`. |
@@ -300,6 +308,49 @@ come from each record and stay a separate many-to-many facet; add
 > **Migration:** the former top-level `facets` key was replaced by
 > `browse.facets` in a clean break. A leftover top-level `facets` key fails
 > validation with a pointed error.
+
+### `browse.defaultSort`
+
+**Type:** `"recently-updated" | "most-starred" | "recently-added" | "best-overall" | "alphabetical"`
+**Default:** `"recently-updated"`
+
+The order the browse list and every category, stack and license page use
+when the URL names none. The prerendered `/<route>/page/<n>/` pages, their
+ItemList JSON-LD and the taxonomy pages' JSON-LD all follow it, so the
+structured data lists records in the order the cards show them. URLs leave
+the default out: `?sort=best-overall` on a site whose default is
+`best-overall` is the plain page. `best-overall` puts reviewed records first,
+then kept ones, then the most-starred; ties break by name in every order, so
+pages do not reshuffle between builds.
+
+```ts
+browse: { facets: ["category", "platform", "license"], defaultSort: "best-overall" },
+```
+
+### `card`
+
+**Type:** `object` (optional)
+**Default:** the card as it renders without this block
+
+How listing cards render: the browse list, taxonomy pages, home sections and
+any other card built with `buildProjectCardModel`. Every one of them reads
+the same config, so a record looks the same wherever a visitor finds it.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `signals` | `Array<"license" \| "platforms" \| "reviewed" \| "replaces">` | `[]` | One compact row under the description, always in this order. `license`: every license the record lists, e.g. "MIT + AGPL-3.0" (curated `licenses` first, then GitHub's detection; GitHub's `NOASSERTION` is never shown). `platforms`: platform icons. `reviewed`: a tick for `curation.reviewed`. `replaces`: "Replaces X" from `alternative-to` relations, named from `subjects.yml`. A signal with nothing to say is left out. |
+| `updated` | `"always" \| "stale" \| "never"` | `"always"` | When a card shows "Updated N ago". `stale` shows it only once the last update is older than `staleAfterDays`, as a warning. |
+| `staleAfterDays` | `number` | `180` | Days without a push before a card's date counts as stale. |
+| `maxPlatforms` | `number` | `5` | Platform icons shown before "+N". |
+| `ownerAvatar` | `boolean` | `true` | Fall back to the GitHub owner's avatar when a record has no `logoUrl`. Set `false` when owner avatars are mostly personal photos or GitHub's generated placeholders: cards then show an initials tile. |
+
+```ts
+card: {
+  signals: ["license", "platforms", "reviewed", "replaces"],
+  updated: "stale",
+  ownerAvatar: false,
+},
+```
 
 ### `footer`
 
@@ -399,6 +450,7 @@ suits a weekly sync. See
 | `radius` | `"none" \| "soft" \| "round"` | `"soft"` | Border-radius scale. `none` = sharp, `soft` = subtle, `round` = pill. |
 | `density` | `"compact" \| "comfortable" \| "spacious"` | `"comfortable"` | Vertical spacing density. |
 | `containerWidth` | `string` (CSS length) | `"72rem"` | Max width of the content container. |
+| `fonts` | `{ sans?, display?, mono? }` (CSS `font-family` lists) | *unset* | Replaces the default font stacks. `display` sets headings and falls back to `sans`. Grove does not load font files. See [Theme](/customize/theme/#fonts). |
 
 ### `contributors`
 
@@ -414,6 +466,37 @@ This only affects display; it doesn't gate the sync itself — that's
 `integrations.github.contributors`, which controls whether
 `grove sync contributors` runs at all. See
 [Sync contributors](/automation/sync-contributors/).
+
+### `recordPage`
+
+**Type:** `object` (optional)
+**Default:** every field below at its default
+
+Copy and behavior of the record (detail) page. See
+[Components → Record page](/customize/components/#record-page) for the
+slots that go with it.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `curationLabels` | `Record<string, string \| false>` | `{ new: "New", hot: "Trending", mature: "Established", featured: "Featured" }` | Visitor-facing copy for `curation.labels` ids, merged over the defaults. `false` hides a label. "Trending" (`hot`) is never shown on an archived repository or one with low activity. |
+| `unreviewed.label` | `string` | `"Listed, not yet reviewed"` | Note in the header of a record whose `curation.reviewed` is not `true`. |
+| `unreviewed.href` | `string` | *unset* | Optional link on that note, e.g. `"/about/#reviews"`. |
+| `unreviewed.notesTitle` | `string` | `"Listing notes"` | Heading of the notes block (best for, why listed, caveats) on an unreviewed record. |
+| `reviewedNotesTitle` | `string` | `"Editorial summary"` | The same heading on a reviewed record. |
+| `headerCaveats` | `number` | `1` | Caveats shown in the header verdict before an "and N more" link to the rest below. `0` keeps caveats out of the header. |
+| `install.preferLocal` | `boolean` | `true` | Rank install channels that run on the visitor's own device (stores, package managers, downloads, self-hosting) above a hosted web app. A channel marked `primary: true` always comes first. |
+| `softwareApplication` | `boolean` | `false` | Add the app the code builds to the record's JSON-LD as a nested `SoftwareApplication` (`targetProduct`, with `operatingSystem` from `platforms` and `applicationCategory` from the category). Off by default: the node has no price or rating, which some validators report as incomplete. |
+
+```ts
+recordPage: {
+  curationLabels: { mature: "Long-running" },
+  unreviewed: { href: "/about/#reviews" },
+  softwareApplication: true,
+},
+```
+
+Dates on the record page use `site.locale` and are read in UTC, so the
+build machine's time zone never moves a date.
 
 ### `audit`
 

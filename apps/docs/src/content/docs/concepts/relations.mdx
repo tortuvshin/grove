@@ -104,7 +104,7 @@ const context = getRecordContextModel(record, {
 
 `isRelatedEligible` is the place for a site-specific rule, such as leaving out records the record index policy keeps out of search.
 
-The scaffolded detail page renders them with `record-relations.astro` (a row of "Alternative to X" links under the header) and `related-records.astro` ("Other alternatives to X", the similar records — linked by name only — and "Featured in", which lists only indexable collections). `editorial-summary.astro` also renders the record's `whyListed`.
+The scaffolded detail page renders them with `record-relations.astro` (one line per relation type, "Alternative to X, Y", under the header, and a "Sources" disclosure that shows each relation's evidence type, quote, link and date checked) and `related-records.astro` ("Other alternatives to X", the similar records — linked by name only — and "Featured in", which lists only indexable collections). The header verdict and `editorial-summary.astro` also render the record's `whyListed`.
 
 ## Validation
 

@@ -15,8 +15,8 @@ about those — the per-page SEO and social tags live in
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="generator" content="Astro v7.x.y" /> <!-- Astro.generator -->
-    <meta name="theme-color" content="#0a0a0c" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" data-grove-theme-color />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" data-grove-theme-color />
     <link rel="icon" href="…" />
     <link rel="sitemap" href="/sitemap.xml" />
     <link rel="preconnect" href="https://avatars.githubusercontent.com" crossorigin="anonymous" />
@@ -25,9 +25,12 @@ about those — the per-page SEO and social tags live in
 
 A few of these are worth knowing about:
 
-- **`theme-color` is two tags, media-gated, and hardcoded.** `#0a0a0c` for
-  dark, `#fafafa` for light. `theme.primaryColor` does **not** change them.
-  To use your own, override the layout.
+- **`theme-color` follows the active theme.** The two media-gated tags
+  start at the default page backgrounds (`#0a0a0a` dark, `#ffffff` light).
+  The theme script then sets both to the resolved `--grove-background`, so
+  the browser chrome matches a theme picked with the toggle and any
+  background you override in `src/styles/global.css`.
+  `theme.primaryColor` does **not** change them.
 - **The favicon has a generated fallback.** With `site.favicon` set, that
   path is used. Without it, Grove emits an inline SVG data URI — a rounded
   square filled with `theme.primaryColor`, or `#18181b` when that is unset.
@@ -55,6 +58,7 @@ script tag is emitted at all.
 | `site.repoUrl` | JSON-LD `publisher.sameAs` |
 | `site.favicon` | `<link rel="icon">` |
 | `theme.primaryColor` | the generated favicon's fill, and the `--grove-theme-primary` CSS variables |
+| `theme.fonts` | the `--grove-font-sans` / `--grove-font-display` / `--grove-font-mono` variables on `<html>` |
 
 ## Not emitted
 
@@ -66,7 +70,7 @@ URL with no configuration.
 |---|---|
 | `manifest.json` + `<link rel="manifest">` | Installable PWA. Grove emits no manifest and no link tag. |
 | `apple-touch-icon` | iOS home-screen icon. No tag is emitted. |
-| `<meta name="color-scheme">` | Not emitted; the two media-gated `theme-color` tags cover the common case. |
+| `<meta name="color-scheme">` | Not emitted; the stylesheet sets `color-scheme` on `:root` per theme. |
 | `.well-known/security.txt` | Responsible disclosure contact. |
 | `humans.txt` | Credits. |
 | `feed.xml` / `feed.json` | RSS or JSON Feed. Grove has no feed generator — build one from `data/generated/records.json`. |

@@ -46,11 +46,11 @@ The registry groups its files into 12 feature-level items plus `default`, which 
 | `@grove/ui` | UI primitives — `button`, `badge`, `empty-state`, `filter-drawer`, `page-header`, `search-field` — plus `lib/classnames.ts`, the class builders that keep server-rendered and client-rebuilt controls byte-identical. |
 | `@grove/shell` | The document shell every page renders inside: `base-layout`, `header`, `footer`, `container`, `section-header`, `seo`, `theme-toggle`, `powered-by`, and `styles/system.css` (design tokens, light/dark theme, Tailwind theme). |
 | `@grove/project-card` | The canonical record card every listing surface renders through — `project-card`, `card-grid`, `card-icon`, the brand-mark `icon` component, and `lib/icon-kinds.ts` + `lib/icon-registry.ts`. |
-| `@grove/taxonomy` | Browse-by-category, -stack, and -license: `categories/`, `stacks/`, and `licenses/[name]` routes, the shared `taxonomy-list` body (the browse engine scoped to the term, so it depends on `@grove/browse`), and the `stack-grid` / `category-grid` the home page also renders. |
+| `@grove/taxonomy` | Browse-by-category, -stack, and -license: `categories/`, `stacks/`, and `licenses/` routes (the `/licenses/` index groups licenses into permissive, copyleft and network copyleft), the `next-steps` row, the shared `taxonomy-list` body (the browse engine scoped to the term, so it depends on `@grove/browse`), and the `stack-grid` / `category-grid` the home page also renders. |
 | `@grove/collections` | Collections: the `collections/` index and detail routes, `collection-directory` (the index page), `collection-page`, `collection-tile` (the card on the index and under "Related"), the entry parts `entry-avatar` / `entry-chips` / `entry-metrics`, and `collection-teaser` + `collection-index` + `collection-card` for the home-page teaser. `collection-row` still ships but no page uses it. |
 | `@grove/home` | The landing route (`pages/index.astro`) with `hero`, `hero-proof` (press mention, contributors and stars), `why-this-exists`, `pipeline-strip`, `record-section` (trending / new / established), `contributors-grid`, `original-collection`, and `final-cta`. |
 | `@grove/browse` | The list/discovery page and its paginated routes (`[slug]/index`, `[slug]/page/[page]`, `[slug]/page/cards`, `[slug]/page/records.json.ts`) with `directory-browse`, `directory-browse-view`, `directory-index-client`, `refine-panel`, `filter-group-menu`, `filter-options`, `smart-lens-tabs`, `index-row`, and `pagination`, plus `lib/live-filters.ts` (the tested URL, history-session, and label logic behind live filtering). |
-| `@grove/record` | The per-record route (`[slug]/[recordSlug]`) with `record-header`, `record-sidebar`, `editorial-summary`, `record-relations`, `related-records`, `table-of-contents`, `markdown-body`, `language-breakdown`, and `site/featured-badge`. |
+| `@grove/record` | The per-record route (`[slug]/[recordSlug]`) with `record-layout`, `record-header`, `record-sidebar`, `editorial-summary`, `record-relations`, `related-records`, `table-of-contents`, `markdown-body`, `language-breakdown`, and `site/featured-badge`. |
 | `@grove/submit` | `pages/submit.astro` and `submission-client` — a three-step form: fetch a repository, fill in the details (with the submitter's GitHub username), check a live preview and checklist, open one pull request. |
 | `@grove/about` | `pages/about.astro` — the narrative about route, overridable from `content/pages/about.md`. |
 | `@grove/contributors` | `pages/contributors.astro` — "Added by the community" (records per `submittedBy`) and the full contributor grid. |
@@ -65,13 +65,14 @@ Domain UI components rendered by Grove's pages. Each accepts a view-model-shaped
 
 | Component | Purpose |
 |---|---|
-| `project-card.astro` | The canonical record card — logo, name, owner/repo, description, stack/star/updated footer. Every listing surface renders through it. |
+| `project-card.astro` | The canonical record card — logo (or an initials tile), name, owner/repo, description, the optional `card.signals` row (license, platforms, reviewed, "Replaces X"), stack/star/updated footer. With `card.updated: "stale"` the date only shows as a warning once it is old. Every listing surface renders through it; see [`card`](/reference/config/#card). |
 | `card-grid.astro` | The responsive three-column grid host for card children. |
 | `index-row.astro` | Thin `project-card` adapter for the browse page. (`collection-row.astro`, the old collection-page adapter, is unused.) |
 | `card-icon.astro` | Small metadata glyphs (star, clock, curated check, arrow) shared by card components. |
-| `record-header.astro` | Identity header at the top of a record detail page (avatar, pills including "Submitted by @login", name, description, CTAs; the homepage link carries `ref`). |
-| `record-sidebar.astro` | Sticky right-hand column on the record detail page, ending with the Featured-on badge card. |
-| `record-relations.astro` / `related-records.astro` | "Alternative to …" relations and the related-records row on a record page. |
+| `record-layout.astro` | The record detail page body: header, relations, article with its right rail (Install and facts, then the table of contents), related records and metadata panels. Slots: `header`, `afterHeader`, `rail`, `afterBody`, default. See [Record page](#record-page). |
+| `record-header.astro` | Identity header at the top of a record detail page: logo, name, one pill row (activity, review state, category, curation labels, "Submitted by @login"), description, the main verified install and the other install options, source and homepage links (the homepage carries `ref`), a fact strip and the verdict. Slots: `badges`, `actions`, `verdict`, `media`, `facts`. |
+| `record-sidebar.astro` | Repository, freshness, ecosystem and source panels on the record detail page, ending with the Featured-on badge card. |
+| `record-relations.astro` / `related-records.astro` | "Alternative to Notion, Miro" with a "Sources" disclosure (evidence type, quote, link, date checked), and the related-records row on a record page. Similar records rank by shared tags, then stack and platforms, then category; weak matches are left out. |
 | `record-section.astro` | Generic lens-style section wrapper used on the home page. |
 | `hero.astro` | Home banner with stats, search, quick filters, and CTAs; `eyebrow` and `proof` slots. |
 | `hero-proof.astro` | `variant="pill"`: the newest `site.press` mention for the hero eyebrow. `variant="row"`: contributor faces, repository stars and the mention under the CTA. |
@@ -87,19 +88,20 @@ Domain UI components rendered by Grove's pages. Each accepts a view-model-shaped
 | `final-cta.astro` | End-of-page "Know an X that belongs here?" CTA. |
 | `markdown-body.astro` | Renders pre-sanitized record body HTML. |
 | `language-breakdown.astro` | Code-composition bar + legend for the record detail sidebar. |
-| `editorial-summary.astro` | "Best for" + "Consider before using" cards on the record detail page. |
-| `table-of-contents.astro` | Collapsible TOC with scroll-spy and smooth scroll. |
+| `editorial-summary.astro` | The notes block on the record detail page ("Why it's listed", "Best for", "Watch out for"): what the header verdict did not show. Titled "Editorial summary", or "Listing notes" on an unreviewed record. |
+| `table-of-contents.astro` | Collapsible TOC in `<nav aria-label>` with scroll-spy (`aria-current="location"`) and smooth scroll. |
 | `directory-index-client.astro` | Client controller for the browse page (filter, sort, paginate, chips). Filters apply live. With a `scope`, the record index is narrowed to it before anything else, and the scope never becomes a chip, a facet, or a URL parameter. Changes made while a popover or the drawer is open share one history entry, and the result count is announced through a debounced polite live region. |
 | `submission-client.astro` | Submit-form client — GitHub fetch, repository card, live preview, checklist and step states, record draft. |
 | `refine-panel.astro` | Facet dropdowns used by the browse page. Every change applies at once and the popover stays open. There is no Apply button. |
 | `filter-group-menu.astro` / `filter-options.astro` | Single facet dropdown + checkbox list. |
 | `pagination.astro` | Previous/Next + windowed page list. |
 | `powered-by.astro` | "Powered by Grove" inline SVG attribution. |
-| `smart-lens-tabs.astro` | Horizontal curated lens tabs (server-rendered). |
+| `smart-lens-tabs.astro` | Horizontal curated lens tabs (server-rendered). With `lensIds`, a sort chosen in the sort select keeps "All" current and survives a tab switch; tab filtering lenses, not orderings. |
 | `why-this-exists.astro` | Three-point "why" section with icons. |
 | `directory-browse.astro` | Browse page shared by the unfiltered and paginated routes: the page header, lens tabs and submit call to action around `directory-browse-view`. |
 | `directory-browse-view.astro` | The browse engine's body — search/sort, facets, active-filter chips, results grid, pagination, and the client controller. Takes an optional immutable `scope` (e.g. `{ stacks: ['flutter'] }`) and the `pathPrefix` its URLs live on, which is how taxonomy pages get filters in their own query string. A scoped list is one page long. |
-| `taxonomy-list.astro` | Shared body for the three taxonomy pages (`stacks/[name]`, `categories/[name]`, `licenses/[name]`) — heading, the scoped `directory-browse-view` (or an empty state for a term with no records), and the back link. |
+| `taxonomy-list.astro` | Shared body for the three taxonomy pages (`stacks/[name]`, `categories/[name]`, `licenses/[name]`) — the visible breadcrumb (`breadcrumbs` from `getTaxonomyPageModel`, matching its JSON-LD), heading, an `intro` slot above the list, the scoped `directory-browse-view` (or an empty state for a term with no records), and the `next-steps` row. |
+| `next-steps.astro` | "Keep exploring" row at the foot of index and term pages: browse all, collections (when the site has any), submit. Pass `items` to replace them. |
 | `pipeline-strip.astro` | Optional "how this site works" home-page section — source file → build → published outputs. Sample record is illustrative, not live data. |
 
 ## Primitives (`packages/registry/default/components/ui/`)
@@ -109,6 +111,7 @@ Stateless, presentation-only primitives. Use them in any consumer page or in you
 | Component | Purpose |
 |---|---|
 | `badge.astro` | Span-based status pill with six semantic variants. |
+| `breadcrumb.astro` | Visible trail (`<nav aria-label="Breadcrumb">`); the last item is the current page. Pass the same items as the page's BreadcrumbList JSON-LD. |
 | `button.astro` | `<a>` or `<button>` with class via `buttonClass()`. |
 | `empty-state.astro` | "Nothing here" block with optional recovery link. |
 | `filter-drawer.astro` | Mobile filter surface built on `<dialog>`, with a sticky "Show N results" button that closes the sheet and moves focus to the results. |
@@ -132,6 +135,59 @@ Stateless, presentation-only primitives. Use them in any consumer page or in you
 | `footer.astro` | Four-column grid + copyright bar. |
 | `section-header.astro` | Eyebrow + heading + description block. |
 | `seo.astro` | `<title>`, OG, Twitter, JSON-LD emission. |
+
+## Record page
+
+The record route only loads the models and renders `record-layout`.
+Change the page by filling slots instead of forking the components, so
+`grove update` keeps reaching them:
+
+```astro
+<RecordLayout detail={detail} context={context}>
+  {/* Your own header, with its slots filled. */}
+  <RecordHeader slot="header" detail={detail} factsHiddenFrom="lg">
+    <span slot="badges">Beta</span>
+    <a slot="actions" href="#compare">Compare</a>
+    <MyScreenshots slot="media" shots={detail.screenshots} />
+  </RecordHeader>
+  <MyNotice slot="afterHeader" />
+  <MyRailCard slot="rail" />
+  <MyComparison slot="afterBody" />
+</RecordLayout>
+```
+
+| Slot | Where |
+|---|---|
+| `RecordLayout` `header` | Replaces the default `RecordHeader`. If your header leaves out the verdict, pass `verdictInHeader={false}` so the notes block lists every note. |
+| `RecordLayout` `afterHeader` | After the header and relations, before the article. |
+| `RecordLayout` `rail` | In the right rail, after Install and the facts, before the table of contents. |
+| `RecordLayout` `afterBody` | After the article, before related records. |
+| `RecordHeader` `badges` / `actions` | Appended to the pill row / the action row. |
+| `RecordHeader` `verdict` / `media` / `facts` | Replace the verdict, the screenshots, the fact strip. |
+
+What the page shows comes from `getRecordDetailModel`:
+
+- **Status.** The activity pill pulses only while the repository is
+  active; an archived one gets a static warning pill. Curation labels
+  read as visitor copy ("Trending", "Established" — set them with
+  [`recordPage.curationLabels`](/reference/config/#recordpage)), and
+  "Trending" never shows on an archived or quiet repository.
+- **Review state.** A record whose `curation.reviewed` is not `true`
+  shows "Listed, not yet reviewed" and its notes are titled "Listing
+  notes" (`recordPage.unreviewed`).
+- **Verdict.** The header shows the first best-for lines, why it's
+  listed and the first caveat, with "and N more" linking to the rest in
+  the notes block. No line appears twice.
+- **Facts.** Stars, last commit, latest release, license (with an
+  "open core" or "+N more" qualifier from `licenseModel` and
+  `licenses`) and first commit. On large screens they sit in the rail
+  with the install links; below that, in the header.
+- **Install.** Only channels marked `verified: true`; never the
+  repository. A channel with `primary: true` leads; otherwise stores and
+  package managers, downloads, self-hosting, then a hosted web app
+  (`recordPage.install.preferLocal`).
+- **Table of contents.** Below `lg` it comes before the article as a
+  closed dropdown; on `lg` it sits in the rail after Install and facts.
 
 ## Overriding a component
 

@@ -20,8 +20,8 @@ silently ignored by every social platform. Set
 |---|---|
 | `<title>` | the page title you pass |
 | `<meta name="description">` | the page description you pass |
-| `<link rel="canonical">` | `Astro.site` + the current pathname |
-| `<meta name="robots">` | `index,follow,max-image-preview:large`; `noindex,nofollow` when the page opts out; `noindex,follow` when the [index policy](#index-policy) excludes it or the URL has a query string |
+| `<link rel="canonical">` | `Astro.site` + the current pathname; not emitted on the 404 page (pass `canonical` to `BaseLayout` to override) |
+| `<meta name="robots">` | `index,follow,max-image-preview:large`; `noindex,follow` when the page opts out (`noindex`), when the [index policy](#index-policy) excludes it, or when the URL has a query string. Pass `robots` for any other exact value |
 | `og:type` | `website` by default; pass `article` for post-like pages |
 | `og:url` | the canonical URL |
 | `og:title`, `og:description` | title, and description truncated to 200 characters |
@@ -109,6 +109,34 @@ order they render. `numberOfItems` is the total in the listing, so page 2
 of a 45-app directory lists 20 items, positions 21–40, of 45. The
 contributors page uses its own route: `contributors.path` in the config,
 or the path the page passes to `getContributorsPageModel(site, { path })`.
+
+### One name per page
+
+A page's `CollectionPage` (or `AboutPage`) `name` is its `<title>` without
+the ` | {site}` suffix, and its `description` is the meta description, so
+the title, the JSON-LD and the H1 carry one name rather than three. Page
+2 onwards of the browse list adds ", page N" to the name and the title,
+so no two pages of the list share a title.
+
+Each page model takes optional title and description overrides; the
+JSON-LD follows whatever wins. `title` is the full `<title>`, used
+verbatim (no site suffix is added, so leave it off for a title that should
+not carry the brand); `description` is normalized like any meta
+description. Omit both and nothing changes.
+
+| Page | Call |
+|---|---|
+| Browse list | `getDirectoryIndexModel(params, site, { page, title, description })` — the description applies to page 1 only |
+| Taxonomy term | `getTaxonomyPageModel(kind, id, name, site, { title, description })` |
+| `/categories/`, `/stacks/` | `getTaxonomyIndexSeo(kind, site, { title, description })` |
+| `/collections/` | `getCollectionIndexModel(collections, entries, site, { title, description })` |
+| Collection page | the collection's own `seo.title` and `seo.description` |
+| About | `getAboutPageSeo(site, { title, description })` |
+| Contributors | `getContributorsPageModel(site, { path, title, description })` — `name` is the H1 |
+| Submit | `getSubmissionPageModel(site, { title, description })` |
+
+The submit, 404 and empty pages are `noindex,follow` and use the PNG share
+card (`/og/default.png`) when the build produced one.
 
 ### Record detail pages
 

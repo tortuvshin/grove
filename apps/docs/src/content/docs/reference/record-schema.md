@@ -347,6 +347,7 @@ distribution:
 | `stacks` | `string[]` | `[]` | Full stack list |
 | `platforms` | `string[]` | `[]` | Free-form |
 | `licenses` | `string[]` | `[]` | SPDX identifiers, e.g. `[mit]`, `[apache-2.0]` |
+| `licenseModel` | `open-core` \| `multi-license` | — | Optional. How the licenses apply when one id does not tell the whole story; the record page shows it beside the license ("MIT · open core") |
 | `difficulty` | `beginner` \| `intermediate` \| `advanced` | — | Optional |
 | `codebaseSize` | `small` \| `medium` \| `large` \| `huge` | — | Optional |
 | `repoUrl` | URL | — | Canonical repo. `grove sync github` reads `repoUrl` first and falls back to `links.github` |
@@ -355,7 +356,7 @@ distribution:
 | `bestFor` | `string[]` | `[]` | Curator bullets |
 | `whyListed` | `string[]` | `[]` | Curator bullets |
 | `caveats` | `string[]` | `[]` | Curator bullets |
-| `distribution.channels` | array | `[]` | Each channel **requires** `type` and a valid `url`; `platform`, `label`, `verified`, `notes` optional |
+| `distribution.channels` | array | `[]` | Each channel **requires** `type` and a valid `url`; `platform`, `label`, `verified`, `primary`, `notes` optional. The record page shows only `verified: true` channels, never one that points at the repository; `primary: true` makes a channel the main install button |
 | `github` | object | — | Written by `grove sync github` — do not hand-edit |
 | `health` | object | — | See below |
 
