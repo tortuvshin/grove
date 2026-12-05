@@ -2,6 +2,7 @@
 import records from '@grove/generated/records.json';
 import siteConfig from '@grove/generated/site-config.json';
 import {
+  contributorsHref,
   getCollectionTeaserModel,
   getHomePageModel,
   loadCollections,
@@ -143,7 +144,7 @@ const collectionTeaser = getCollectionTeaserModel(allCollections, teaserEntries,
   <ContributorsGrid
     contributors={contributors}
     total={contributors.length || undefined}
-    viewAllHref={`/contributors/`}
+    viewAllHref={contributorsHref(siteConfig)}
     viewAllLabel="Meet the community"
     showContributionCount={siteConfig.contributors?.showContributionCount ?? true}
   />
