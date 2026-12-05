@@ -22,6 +22,26 @@ For the developer workflow that produces these entries, see
 
 ---
 
+## [1.8.0](https://github.com/tortuvshin/grove/compare/v1.7.0...v1.8.0) (2026-12-05)
+
+
+### Features
+
+* **astro:** page models for record layout, collection intent and per-page titles ([9d84b95](https://github.com/tortuvshin/grove/commit/9d84b954d9f094e6e7a7781211b9e8b122eef710))
+* **core:** browse default sort, card signals, record page config and theme fonts ([5b00a2b](https://github.com/tortuvshin/grove/commit/5b00a2beca8eebda1d1c0041bec172b3a06f0914))
+* **registry:** record layout, licenses index, breadcrumb and grouped collections ([c45ddbf](https://github.com/tortuvshin/grove/commit/c45ddbff4beaa6cf4cd774c67a71651153ceab1a))
+* **theme:** type scale, status colour ramps and one focus outline ([c75305b](https://github.com/tortuvshin/grove/commit/c75305baf10b42c2c03c358ba22cd3c892d64162))
+
+
+### Bug Fixes
+
+* **registry:** unreviewed badge type-checks in sites without strict null checks ([9ab6101](https://github.com/tortuvshin/grove/commit/9ab6101fd45ac875b71bddf1f14137bf876906db))
+
+
+### Documentation
+
+* theme fonts and tokens, record page, browse sort and collection options ([83e5cfc](https://github.com/tortuvshin/grove/commit/83e5cfc9ff450dae2fb3cfb065a19fcc51d785ae))
+
 ## [1.7.0](https://github.com/tortuvshin/grove/compare/v1.6.0...v1.7.0) (2026-12-02)
 
 
