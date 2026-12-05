@@ -34,6 +34,8 @@ export { loadCollections } from '@grove-dev/core';
 interface RouteHint {
   routeSlug?: string;
   blueprintConfig?: { routeSlug?: string };
+  /** `card.ownerAvatar: false` keeps the GitHub owner avatar off every entry. */
+  card?: { ownerAvatar?: boolean };
 }
 
 /**
@@ -43,14 +45,19 @@ interface RouteHint {
  * The projection itself is `toCollectionEntries` in `@grove-dev/core` —
  * shared with the OG-image pipeline so both count a collection the same
  * way. This wrapper only resolves the directory route slug from the
- * site payload, so an entry's `url` points at the consumer's detail page.
+ * site payload, so an entry's `url` points at the consumer's detail page,
+ * and applies `card.ownerAvatar`: with `false`, an entry's `avatarUrl` is
+ * the record's own logo or nothing (components show initials).
  */
 export function recordsToCollectionEntries(
   records: CollectionSourceRecord[],
   site: RouteHint,
 ): CollectionEntry[] {
   const routeSlug = site.routeSlug ?? site.blueprintConfig?.routeSlug ?? 'projects';
-  return toCollectionEntries(records, { routeSlug });
+  return toCollectionEntries(records, {
+    routeSlug,
+    ...(site.card?.ownerAvatar === false ? { ownerAvatar: false } : {}),
+  });
 }
 
 // ── Collection view-models ──────────────────────────────────────

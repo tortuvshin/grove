@@ -155,6 +155,18 @@ describe('toCollectionEntries — avatar and tags', () => {
     expect(withOwner?.tags).toEqual(['x', 'y']);
     expect(bare?.avatarUrl).toBeUndefined();
   });
+
+  it('keeps only the record logo with ownerAvatar: false', () => {
+    const [withLogo, withOwner] = toCollectionEntries(
+      [
+        { slug: 'a', logoUrl: 'https://cdn.example/a.png', repoUrl: 'https://github.com/o/a' },
+        { slug: 'b', repoUrl: 'https://github.com/owner/b' },
+      ],
+      { routeSlug: 'apps', ownerAvatar: false },
+    );
+    expect(withLogo?.avatarUrl).toBe('https://cdn.example/a.png');
+    expect(withOwner).not.toHaveProperty('avatarUrl');
+  });
 });
 
 describe('toCollectionEntries — best for and caveats', () => {

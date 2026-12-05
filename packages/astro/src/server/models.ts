@@ -68,6 +68,7 @@ import {
   totalPages,
   truncateWords,
   websiteId,
+  withIndefiniteArticle,
   withRef,
 } from '@grove-dev/core';
 import {
@@ -133,6 +134,10 @@ export interface DirectorySiteConfig {
     facets?: string[];
     /** `browse.defaultSort`: the order when the URL names none. */
     defaultSort?: string;
+    /** `browse.title`: the browse list's title before the site suffix. */
+    title?: string;
+    /** `browse.description`: the browse list's first-page meta description. */
+    description?: string;
   };
   /**
    * `card` from `grove.config.ts` — listing-card display. Plain strings:
@@ -494,12 +499,22 @@ export function getDirectoryIndexModel(
   const pagePath = pagePathHref(pathPrefix, page);
   const pageUrl = absoluteUrl(siteUrl, pagePath);
   const listUrl = absoluteUrl(siteUrl, `${pathPrefix}/`);
-  // The count tells a search result what the page holds; "Browse Apps"
-  // alone says nothing a snippet can use. `options.title` replaces it.
-  // Pages 2..n add ", page N" to the name so no two pages of the list
-  // share a title; the site suffix stays as page 1 has it.
+  // The title says what a visitor narrows the list by; "Browse Apps"
+  // alone says nothing a snippet can use. No count: it changes with
+  // every record, and a stale number in a search result reads as wrong.
+  // `options.title`, then `browse.title`, replace it. Pages 2..n add
+  // ", page N" to the name so no two pages of the list share a title;
+  // the site suffix stays as page 1 has it.
+  const titleFacets = defs
+    .filter((def) => def.id !== 'tags')
+    .slice(0, 2)
+    .map((def) => def.label);
+  const defaultTitle =
+    titleFacets.length > 0
+      ? `Browse ${pluralTitle} by ${titleFacets.join(' and ')}`
+      : `Browse All ${pluralTitle}`;
   const baseTitle =
-    options.title?.trim() || seoTitle(`Browse ${items.length} ${pluralTitle}`, siteName);
+    options.title?.trim() || seoTitle(site?.browse?.title?.trim() || defaultTitle, siteName);
   const baseName = seoName(baseTitle, siteName);
   const titleSuffix = baseTitle.slice(baseName.length);
   const pageName = page > 1 ? `${baseName}, page ${page}` : baseName;
@@ -512,9 +527,9 @@ export function getDirectoryIndexModel(
   // filters narrow it, so only page 1 mentions them (and only page 1
   // takes `options.description`, which would otherwise repeat).
   const pageDescription = seoDescription(
-    page > 1 ? undefined : options.description,
+    page > 1 ? undefined : options.description || site?.browse?.description,
     page > 1
-      ? `Page ${page} of ${pageCount} in the full list of ${items.length} ${plural} on ${where}, with each one's stack, platforms and license.`
+      ? `Page ${page} of the full list of ${plural} on ${where}, with each one's stack, platforms and license.`
       : `Every open-source ${singular} on ${where} in one list: search and filter by category, stack, platform and license.`,
   );
   const seo: PageSeo = {
@@ -613,6 +628,19 @@ export function getSubmissionsBySubmitter(
   return [...byLogin.values()].sort(
     (a, b) => b.items.length - a.items.length || a.login.localeCompare(b.login),
   );
+}
+
+/**
+ * Site-relative href of the contributors page: `contributors.path` from
+ * the config (`"community/"` → `/community/`), else `/contributors/`.
+ * Every link to the page uses it — the header's "Submitted by", the home
+ * proof row, the footer — so moving the page is one config line.
+ */
+export function contributorsHref(
+  site?: { contributors?: { path?: string; showContributionCount?: boolean } } | null,
+): string {
+  const path = (site?.contributors?.path ?? 'contributors/').replace(/^\/+|\/+$/g, '');
+  return path ? `/${path}/` : '/';
 }
 
 /**
@@ -851,7 +879,10 @@ export function getRecordDetailModel(
     return label === '—' ? null : label;
   };
   const lastFetchedLabel = dateLabel(github?.updated_at);
-  const reviewedAtLabel = dateLabel(record.curation?.reviewedAt);
+  // A review date only for a reviewed record: on an unreviewed one,
+  // `reviewedAt` is usually an import timestamp, not a person's review.
+  const reviewedAtLabel =
+    record.curation?.reviewed === true ? dateLabel(record.curation?.reviewedAt) : null;
   const addedAtLabel = dateLabel(record.addedAt);
   // The page's own dates — the same ones the sitemap and JSON-LD state.
   const dates = pageDates(record);
@@ -866,7 +897,12 @@ export function getRecordDetailModel(
   const isArchived = !!github?.archived;
   const isDisabled = !!github?.disabled;
   const ownerRepo = repoUrl ? getOwnerAndRepoFromRepoUrl(repoUrl) : null;
-  const avatarSrc = proj?.logoUrl ?? (ownerRepo ? getOwnerAvatarUrl(ownerRepo.owner, 80) : null);
+  // The record's own logo, else the GitHub owner's avatar — unless
+  // `card.ownerAvatar: false`, the same rule as the listing cards; the
+  // header then shows the initials.
+  const ownerAvatar = (site.card?.ownerAvatar ?? siteCardConfig.ownerAvatar) !== false;
+  const avatarSrc =
+    proj?.logoUrl ?? (ownerRepo && ownerAvatar ? getOwnerAvatarUrl(ownerRepo.owner, 80) : null);
   const rawScores = proj?.scores;
   const scores =
     rawScores && Object.values(rawScores).some((value) => typeof value === 'number')
@@ -1225,6 +1261,8 @@ export function getRecordDetailModel(
     // components can render the category pill without each consumer
     // having to destructure `record.category` themselves.
     category: record.category,
+    /** The category's taxonomy name ("Note-taking"), for the header pill. */
+    categoryLabel: categoryLabel ?? null,
     contentHtml,
     // Curated summary (Open Apps-written) takes priority over the
     // raw `description` (typically copied from GitHub). Fall back to
@@ -1318,13 +1356,13 @@ function recordFallbackSentence(input: {
   const listed = `listed on ${input.siteName}.`;
   if (input.kind === 'entity') {
     if (input.entityType === 'person') {
-      return `${input.name}${category ? `, a ${category.toLowerCase()} contributor` : ''} ${listed}`;
+      return `${input.name}${category ? `, ${withIndefiniteArticle(category.toLowerCase())} contributor` : ''} ${listed}`;
     }
     return `${input.name}, an open-source ${category ? `${category} ` : ''}organization ${listed}`;
   }
   if (input.kind === 'resource') {
     const type = input.resourceType ?? 'resource';
-    return `${input.name}, a ${type}${category ? ` in ${category}` : ''} ${listed}`;
+    return `${input.name}, ${withIndefiniteArticle(type)}${category ? ` in ${category}` : ''} ${listed}`;
   }
   return `${input.name}, an open-source ${category ? `${category} ` : ''}${input.singular} ${listed}`;
 }

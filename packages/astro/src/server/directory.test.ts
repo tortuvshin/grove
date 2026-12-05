@@ -12,7 +12,7 @@ vi.mock('@grove/generated/records.full.json', () => ({ default: { records: [] } 
 vi.mock('@grove/generated/records.index.json', () => ({ default: { records: [] } }));
 vi.mock('@grove/generated/site-config.json', () => ({ default: {} }));
 
-const { renderMarkdownToSafeHtml } = await import('./directory.js');
+const { renderMarkdownToSafeHtml, renderPageMarkdownToSafeHtml } = await import('./directory.js');
 
 describe('renderMarkdownToSafeHtml', () => {
   it('renders basic paragraphs', () => {
@@ -115,6 +115,25 @@ describe('renderMarkdownToSafeHtml', () => {
     expect(html).toContain('<td data-label="AFFiNE">MIT</td>');
     expect(html).toContain('grove-prose-table-stack');
     expect(html).toMatch(/role="region" aria-label="Comparison table" tabindex="0"/);
+  });
+
+  it('gives page bodies the same table wrapper and row headers', () => {
+    const md = `
+| | Ours | Theirs |
+|---|---|---|
+| License | MIT | GPL-3.0 |
+`;
+    const html = renderPageMarkdownToSafeHtml(md);
+    expect(html).toMatch(
+      /<div class="grove-prose-table-wrap grove-prose-table-stack" role="region" aria-label="Comparison table" tabindex="0"><table>/,
+    );
+    expect(html).toContain('<th scope="row">License</th>');
+    expect(html).toContain('<td data-label="Ours">MIT</td>');
+  });
+
+  it('keeps only the table-wrapper classes on a page body div', () => {
+    const html = renderPageMarkdownToSafeHtml('<div class="evil grove-prose-table-wrap">x</div>');
+    expect(html).toBe('<div class="grove-prose-table-wrap">x</div>');
   });
 
   it('keeps a one-column table plain, without row headers', () => {

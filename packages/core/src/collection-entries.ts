@@ -64,6 +64,13 @@ export interface ToCollectionEntriesOptions {
   routeSlug: string;
   /** Clock for the freshness signals. Defaults to `Date.now()`. */
   now?: number;
+  /**
+   * Fall back to the GitHub owner's avatar when a record has no
+   * `logoUrl` (`card.ownerAvatar`). Default `true`. With `false` an
+   * entry carries the record's own logo or no `avatarUrl` at all, and
+   * components show initials instead.
+   */
+  ownerAvatar?: boolean;
 }
 
 const DAY = 24 * 3600 * 1000;
@@ -128,7 +135,9 @@ export function toCollectionEntries(
 
     const avatarUrl =
       r.logoUrl ??
-      getOwnerAvatarUrl(getOwnerAndRepoFromRepoUrl(repoHref ?? '').owner, 80) ??
+      (options.ownerAvatar === false
+        ? undefined
+        : getOwnerAvatarUrl(getOwnerAndRepoFromRepoUrl(repoHref ?? '').owner, 80)) ??
       undefined;
 
     out.push({

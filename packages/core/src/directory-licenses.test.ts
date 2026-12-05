@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   groupLicensesByFamily,
+  licenseDisplayLabel,
   licenseFamily,
   licenseListLabel,
   recordLicenseIds,
@@ -16,8 +17,38 @@ describe('spdxDisplayId', () => {
     expect(spdxDisplayId('gpl-3.0-or-later')).toBe('GPL-3.0-or-later');
   });
 
-  it('passes unknown ids through unchanged', () => {
+  it('passes unknown ids with capitals through unchanged', () => {
     expect(spdxDisplayId('Elastic-2.0')).toBe('Elastic-2.0');
+  });
+
+  it('knows AAL, BSD and other common ids', () => {
+    expect(spdxDisplayId('aal')).toBe('AAL');
+    expect(spdxDisplayId('bsd')).toBe('BSD');
+    expect(spdxDisplayId('bsd-2-clause-patent')).toBe('BSD-2-Clause-Patent');
+    expect(spdxDisplayId('blueoak-1.0.0')).toBe('BlueOak-1.0.0');
+    expect(spdxDisplayId('lgpl-2.0-only')).toBe('LGPL-2.0-only');
+  });
+
+  it('upper-cases an unknown all-lowercase id instead of showing a slug', () => {
+    expect(spdxDisplayId('foo-1.0')).toBe('FOO-1.0');
+  });
+});
+
+describe('licenseDisplayLabel', () => {
+  const names = [
+    { id: 'mit', name: 'MIT License' },
+    { id: 'aal', name: 'Attribution Assurance License' },
+    { id: 'gpl-3.0' },
+  ];
+
+  it('uses the taxonomy name, matched case-insensitively', () => {
+    expect(licenseDisplayLabel('MIT', names)).toBe('MIT License');
+    expect(licenseDisplayLabel('aal', names)).toBe('Attribution Assurance License');
+  });
+
+  it('falls back to the SPDX spelling without a name', () => {
+    expect(licenseDisplayLabel('gpl-3.0', names)).toBe('GPL-3.0');
+    expect(licenseDisplayLabel('bsd')).toBe('BSD');
   });
 });
 
@@ -47,6 +78,12 @@ describe('recordLicenseIds', () => {
 describe('licenseListLabel', () => {
   it('joins several licenses with " + "', () => {
     expect(licenseListLabel(['mit', 'agpl-3.0'])).toBe('MIT + AGPL-3.0');
+  });
+
+  it('reads a license by its taxonomy name when it has one', () => {
+    expect(licenseListLabel(['mit', 'agpl-3.0'], [{ id: 'mit', name: 'MIT License' }])).toBe(
+      'MIT License + AGPL-3.0',
+    );
   });
 
   it('is null when nothing is known, never a placeholder', () => {

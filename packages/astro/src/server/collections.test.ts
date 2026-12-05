@@ -58,6 +58,21 @@ describe('recordsToCollectionEntries', () => {
     expect(entries.map((e) => e.slug)).toEqual(['a']);
   });
 
+  it('applies card.ownerAvatar: false — the record logo or no avatar at all', () => {
+    const records = [
+      { slug: 'own', name: 'Own', logoUrl: '/logos/own.svg', repoUrl: 'https://github.com/o/own' },
+      { slug: 'owner', name: 'Owner', repoUrl: 'https://github.com/someone/owner' },
+    ];
+    const withOwner = recordsToCollectionEntries(records as never, { routeSlug: 'apps' });
+    expect(withOwner[1]?.avatarUrl).toBe('https://github.com/someone.png?size=80');
+    const ownOnly = recordsToCollectionEntries(records as never, {
+      blueprintConfig: { routeSlug: 'apps' },
+      card: { ownerAvatar: false },
+    });
+    expect(ownOnly[0]?.avatarUrl).toBe('/logos/own.svg');
+    expect(ownOnly[1]?.avatarUrl).toBeUndefined();
+  });
+
   it('falls back to stacks[0] when stack is missing', () => {
     const records = [{ slug: 'x', name: 'X', stacks: ['node'] }];
     const entries = recordsToCollectionEntries(records as never, { routeSlug: 'projects' });

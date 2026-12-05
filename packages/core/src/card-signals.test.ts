@@ -45,6 +45,17 @@ describe('cardSignals', () => {
     expect(license?.label).toBe('MIT + AGPL-3.0');
   });
 
+  it('names a license from the taxonomy, and spells an unnamed one in capitals', () => {
+    const [license] = cardSignals(
+      { licenses: ['mit', 'aal', 'bsd'] },
+      { signals: ['license'] },
+      { licenses: [{ id: 'mit', name: 'MIT License' }] },
+    );
+    expect(license?.label).toBe('MIT License + AAL + BSD');
+    if (license?.id !== 'license') throw new Error('expected license');
+    expect(license.ids).toEqual(['MIT', 'AAL', 'BSD']);
+  });
+
   it('caps platform icons and counts the rest', () => {
     const [platforms] = cardSignals(record, { signals: ['platforms'], maxPlatforms: 5 }, names);
     expect(platforms?.id).toBe('platforms');

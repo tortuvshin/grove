@@ -92,6 +92,35 @@ export function formatCount(count: number, noun: { singular: string; plural: str
   return `${count} ${pluralize(count, noun.singular, noun.plural)}`;
 }
 
+/** Vowel letters that still take "a" ("a user", "a one-off", "a European"). */
+const A_BEFORE_VOWEL = /^(?:uni|use|usu|uti|ure|eu|ewe|one|once|ubiq)/i;
+/** Consonant letters that take "an" (a silent h). */
+const AN_BEFORE_CONSONANT = /^(?:hour|honest|honou?r|heir)/i;
+
+/**
+ * "a" or "an" for a noun, by its first sound as far as spelling shows
+ * it: `indefiniteArticle("app")` → "an", `("project")` → "a",
+ * `("user guide")` → "a", `("hour")` → "an". An all-capitals
+ * abbreviation reads letter by letter: `("API")` → "an", `("SDK")` → "an".
+ */
+export function indefiniteArticle(noun: string): 'a' | 'an' {
+  const word = noun.trim();
+  if (!word) return 'a';
+  const first = word.split(/[\s-]/)[0] ?? word;
+  if (first.length > 1 && first === first.toUpperCase() && /^[A-Z]/.test(first)) {
+    // Letter names that start with a vowel sound: A E F H I L M N O R S X.
+    return /^[AEFHILMNORSX]/.test(first) ? 'an' : 'a';
+  }
+  if (AN_BEFORE_CONSONANT.test(word)) return 'an';
+  if (/^[aeiou]/i.test(word)) return A_BEFORE_VOWEL.test(word) ? 'a' : 'an';
+  return 'a';
+}
+
+/** The noun with its indefinite article: `withIndefiniteArticle("app")` → "an app". */
+export function withIndefiniteArticle(noun: string): string {
+  return `${indefiniteArticle(noun)} ${noun.trim()}`;
+}
+
 /**
  * Format an ISO date as a localized short date (e.g. "Jan 5, 2026").
  * Returns the original string for unparseable input, or "—" when

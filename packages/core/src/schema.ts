@@ -1108,6 +1108,14 @@ export const groveConfigSchema = z.object({
        * records first, then stars.
        */
       defaultSort: z.enum(INDEX_SORT_IDS).default('recently-updated'),
+      /**
+       * `<title>` of the browse list (`/<route>/`) before the site
+       * suffix; pages 2+ add ", page N". Default "Browse <Items> by
+       * <first facets>". Leave counts out: they change with every record.
+       */
+      title: z.string().min(1).optional(),
+      /** Meta description of the browse list's first page. */
+      description: z.string().min(1).optional(),
     })
     // `.prefault` (not `.default`) so `{}` is parsed through the inner
     // schema and the facets default applies.

@@ -327,6 +327,24 @@ pages do not reshuffle between builds.
 browse: { facets: ["category", "platform", "license"], defaultSort: "best-overall" },
 ```
 
+### `browse.title` / `browse.description`
+
+**Type:** `string` (optional)
+**Default:** "Browse &lt;Items&gt; by &lt;first two facets&gt;" and a generated sentence
+
+The browse list's `<title>` (before the site suffix) and its first page's
+meta description. Pages 2 and on add ", page N" to the title and keep their
+own description ("Page 2 of the full list of apps on …"). The CollectionPage
+JSON-LD uses the same name and description. Leave record counts out: they
+change with every record, and the defaults never include one.
+
+```ts
+browse: {
+  title: "Open Source Apps by Category & Stack",
+  description: "Real open-source apps in one list. Filter by category, stack, platform and license.",
+},
+```
+
 ### `card`
 
 **Type:** `object` (optional)
@@ -338,11 +356,11 @@ the same config, so a record looks the same wherever a visitor finds it.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `signals` | `Array<"license" \| "platforms" \| "reviewed" \| "replaces">` | `[]` | One compact row under the description, always in this order. `license`: every license the record lists, e.g. "MIT + AGPL-3.0" (curated `licenses` first, then GitHub's detection; GitHub's `NOASSERTION` is never shown). `platforms`: platform icons. `reviewed`: a tick for `curation.reviewed`. `replaces`: "Replaces X" from `alternative-to` relations, named from `subjects.yml`. A signal with nothing to say is left out. |
+| `signals` | `Array<"license" \| "platforms" \| "reviewed" \| "replaces">` | `[]` | One compact row under the description, always in this order. `license`: every license the record lists, e.g. "MIT + AGPL-3.0" (curated `licenses` first, then GitHub's detection; GitHub's `NOASSERTION` is never shown). A license with a `name` in `data/taxonomy/licenses.yml` reads by that name ("MIT License"); one without reads by its SPDX spelling ("AAL", "BSD-3-Clause"). `platforms`: platform icons. `reviewed`: a tick for `curation.reviewed`. `replaces`: "Replaces X" from `alternative-to` relations, named from `subjects.yml`. A signal with nothing to say is left out. |
 | `updated` | `"always" \| "stale" \| "never"` | `"always"` | When a card shows "Updated N ago". `stale` shows it only once the last update is older than `staleAfterDays`, as a warning. |
 | `staleAfterDays` | `number` | `180` | Days without a push before a card's date counts as stale. |
 | `maxPlatforms` | `number` | `5` | Platform icons shown before "+N". |
-| `ownerAvatar` | `boolean` | `true` | Fall back to the GitHub owner's avatar when a record has no `logoUrl`. Set `false` when owner avatars are mostly personal photos or GitHub's generated placeholders: cards then show an initials tile. |
+| `ownerAvatar` | `boolean` | `true` | Fall back to the GitHub owner's avatar when a record has no `logoUrl`. Set `false` when owner avatars are mostly personal photos or GitHub's generated placeholders: cards, collection pages (entries from `recordsToCollectionEntries`) and the record page header then show the record's own logo or its initials. |
 
 ```ts
 card: {
@@ -460,7 +478,7 @@ suits a weekly sync. See
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `showContributionCount` | `boolean` | `true` | Whether each contributor tile on the contributors page shows its per-user commit/PR count (e.g. "12 contributions"). Set `false` for a quieter card on sites that don't want to surface contributor activity. |
-| `path` | `string` | `"contributors/"` | Site-relative route of the contributors page (e.g. `"community/"`). Its JSON-LD `@id`, URL and breadcrumb use it. Also list it in `seo.staticPaths`. |
+| `path` | `string` | `"contributors/"` | Site-relative route of the contributors page (e.g. `"community/"`). Its JSON-LD `@id`, URL and breadcrumb use it, and so does every link to it: the record header's "Submitted by", the home page's proof row and contributors grid, and the footer (`contributorsHref(site)` from `@grove-dev/astro/server`). Also list it in `seo.staticPaths`. |
 
 This only affects display; it doesn't gate the sync itself — that's
 `integrations.github.contributors`, which controls whether

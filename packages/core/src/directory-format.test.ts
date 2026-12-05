@@ -1,5 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { compact, formatCount, pluralize, truncateWords } from './directory-format.js';
+import {
+  compact,
+  formatCount,
+  indefiniteArticle,
+  pluralize,
+  truncateWords,
+  withIndefiniteArticle,
+} from './directory-format.js';
+
+describe('indefinite article', () => {
+  it('uses "an" before a vowel sound and "a" before a consonant sound', () => {
+    expect(withIndefiniteArticle('app')).toBe('an app');
+    expect(withIndefiniteArticle('entry')).toBe('an entry');
+    expect(withIndefiniteArticle('project')).toBe('a project');
+    expect(withIndefiniteArticle('tool')).toBe('a tool');
+  });
+
+  it('follows the sound, not the letter, for common exceptions', () => {
+    expect(indefiniteArticle('user guide')).toBe('a');
+    expect(indefiniteArticle('hour')).toBe('an');
+    expect(indefiniteArticle('one-off')).toBe('a');
+  });
+
+  it('reads an all-capitals abbreviation letter by letter', () => {
+    expect(indefiniteArticle('API')).toBe('an');
+    expect(indefiniteArticle('SDK')).toBe('an');
+    expect(indefiniteArticle('URL')).toBe('a');
+  });
+});
 
 describe('compact numbers', () => {
   it('keeps small numbers and abbreviates thousands', () => {

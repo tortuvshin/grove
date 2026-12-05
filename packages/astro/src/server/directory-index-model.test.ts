@@ -33,9 +33,8 @@ vi.mock('@grove/generated/records.full.json', () => ({ default: { records } }));
 vi.mock('@grove/generated/records.index.json', () => ({ default: { records } }));
 vi.mock('@grove/generated/site-config.json', () => ({ default: {} }));
 
-const { getContributorsPageModel, getDirectoryIndexModel, getTaxonomyPageModel } = await import(
-  './models.js'
-);
+const { contributorsHref, getContributorsPageModel, getDirectoryIndexModel, getTaxonomyPageModel } =
+  await import('./models.js');
 
 type Site = Parameters<typeof getDirectoryIndexModel>[1];
 const site = {
@@ -57,14 +56,35 @@ describe('getDirectoryIndexModel page copy', () => {
   it('gives page N its own title, so no two pages of the list share one', () => {
     const one = getDirectoryIndexModel(new URLSearchParams(), site, { page: 1 });
     const two = getDirectoryIndexModel(new URLSearchParams(), site, { page: 2 });
-    expect(one.seo.title).toBe('Browse 45 Apps | Open Apps');
-    expect(two.seo.title).toBe('Browse 45 Apps, page 2 | Open Apps');
+    expect(one.seo.title).toBe('Browse Apps by Category | Open Apps');
+    expect(two.seo.title).toBe('Browse Apps by Category, page 2 | Open Apps');
+  });
+
+  it('keeps record counts out of the title and every description', () => {
+    for (const page of [1, 2, 3]) {
+      const model = getDirectoryIndexModel(new URLSearchParams(), site, { page });
+      expect(model.seo.title).not.toMatch(/\b45\b/);
+      expect(model.seo.description).not.toMatch(/\b45\b/);
+    }
+  });
+
+  it('reads the title and first-page description from browse config', () => {
+    const configured = {
+      ...site,
+      browse: { title: 'Open Source Apps by Stack', description: 'Every app, one list.' },
+    } as Site;
+    const one = getDirectoryIndexModel(new URLSearchParams(), configured, { page: 1 });
+    const two = getDirectoryIndexModel(new URLSearchParams(), configured, { page: 2 });
+    expect(one.seo.title).toBe('Open Source Apps by Stack | Open Apps');
+    expect(one.seo.description).toBe('Every app, one list.');
+    expect(two.seo.title).toBe('Open Source Apps by Stack, page 2 | Open Apps');
+    expect(two.seo.description).toContain('Page 2 of the full list');
   });
 
   it('describes page N as a page of the full list, without claiming filters', () => {
     const model = getDirectoryIndexModel(new URLSearchParams(), site, { page: 2 });
     expect(model.seo.description).toBe(
-      "Page 2 of 3 in the full list of 45 apps on Open Apps, with each one's stack, platforms and license.",
+      "Page 2 of the full list of apps on Open Apps, with each one's stack, platforms and license.",
     );
     expect(model.seo.description).not.toContain('filter');
     expect(model.pageHeading).toBe('All apps, page 2 of 3');
@@ -122,6 +142,12 @@ describe('listing JSON-LD matches the cards on the page', () => {
     expect(list.itemListElement).toHaveLength(45);
   });
 
+  it('links the contributors page at its configured route', () => {
+    expect(contributorsHref(site)).toBe('/contributors/');
+    expect(contributorsHref({ contributors: { path: 'community/' } })).toBe('/community/');
+    expect(contributorsHref({ contributors: { path: '/people' } })).toBe('/people/');
+  });
+
   it('points the contributors page markup at its configured route', () => {
     const model = getContributorsPageModel({
       ...site,
@@ -144,12 +170,12 @@ describe('one name per page: title, meta description and JSON-LD agree', () => {
   it('names the browse list by its title, without the site suffix', () => {
     const model = getDirectoryIndexModel(new URLSearchParams(), site, { page: 1 });
     expect(page(model.seo.jsonLd)).toMatchObject({
-      name: 'Browse 45 Apps',
+      name: 'Browse Apps by Category',
       description: model.seo.description,
     });
     const two = getDirectoryIndexModel(new URLSearchParams(), site, { page: 2 });
     expect(page(two.seo.jsonLd)).toMatchObject({
-      name: 'Browse 45 Apps, page 2',
+      name: 'Browse Apps by Category, page 2',
       description: two.seo.description,
     });
   });
@@ -173,7 +199,7 @@ describe('one name per page: title, meta description and JSON-LD agree', () => {
       description: 'Every app, one list.',
     });
     expect(two.seo.title).toBe('All Open Source Apps, page 2');
-    expect(two.seo.description).toContain('Page 2 of 3');
+    expect(two.seo.description).toContain('Page 2 of the full list');
   });
 
   it('applies overrides to taxonomy, contributors and their JSON-LD', () => {

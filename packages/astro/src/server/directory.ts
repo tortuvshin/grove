@@ -128,6 +128,8 @@ export const siteCardNames = {
   platforms: (siteConfigRaw.taxonomy?.platforms ?? []) as Array<{ id: string; name: string }>,
   subjects: ((siteConfigRaw.taxonomy as Record<string, unknown> | undefined)?.subjects ??
     []) as Array<{ id: string; name: string }>,
+  licenses: ((siteConfigRaw.taxonomy as Record<string, unknown> | undefined)?.licenses ??
+    []) as Array<{ id: string; name?: string }>,
 };
 
 export function taxonomyLabel(
@@ -416,7 +418,10 @@ const PAGE_BODY_ALLOWLIST = [
   'pre',
   'blockquote',
   'img',
-  // Tables: comparison grids in guides (e.g. licence pages).
+  // Tables: comparison grids in guides (e.g. licence pages). `div` is
+  // only the scroll wrapper the renderer puts around a table — page
+  // bodies keep its two classes and nothing else (`PAGE_DIV_CLASSES`).
+  'div',
   'table',
   'thead',
   'tbody',
@@ -531,7 +536,7 @@ const INPUT_TRANSFORM = (tagName: string, attribs: Record<string, string>) => ({
  */
 export function renderMarkdownToSafeHtml(
   body: string,
-  options: { allowlist?: string[] } = {},
+  options: { allowlist?: string[]; allowedClasses?: Record<string, string[]> } = {},
 ): string {
   const allowlist = options.allowlist ?? RECORD_BODY_ALLOWLIST;
   // Reset the heading-ID collision counter for this body so IDs are
@@ -541,6 +546,7 @@ export function renderMarkdownToSafeHtml(
   return sanitizeHtml(rawHtml, {
     allowedTags: allowlist,
     allowedAttributes: COMMON_BODY_ATTRIBUTES,
+    ...(options.allowedClasses ? { allowedClasses: options.allowedClasses } : {}),
     // `allowedStyles` is required because the `span` and `pre` tags
     // accept `style` (for Shiki's CSS variables) — without it
     // sanitize-html would pass any `style` content through, including
@@ -879,11 +885,24 @@ export function getPageContentHtml(page: string): string | null {
   if (!path) return null;
 
   try {
-    const markdown = stripFrontmatter(readFileSync(path, 'utf8'));
-    return renderMarkdownToSafeHtml(markdown, {
-      allowlist: PAGE_BODY_ALLOWLIST,
-    });
+    return renderPageMarkdownToSafeHtml(stripFrontmatter(readFileSync(path, 'utf8')));
   } catch {
     return null;
   }
+}
+
+/** The only classes a page body keeps on a `div`: the table wrapper's. */
+const PAGE_DIV_CLASSES = ['grove-prose-table-wrap', 'grove-prose-table-stack'];
+
+/**
+ * Render a page body (`content/pages/<page>.md`) with the narrow page
+ * allowlist. Tables get the same markup as record and collection
+ * bodies: a named, focusable scroll wrapper, and row headers plus the
+ * stacked narrow-screen layout for a comparison table.
+ */
+export function renderPageMarkdownToSafeHtml(body: string): string {
+  return renderMarkdownToSafeHtml(body, {
+    allowlist: PAGE_BODY_ALLOWLIST,
+    allowedClasses: { div: PAGE_DIV_CLASSES },
+  });
 }

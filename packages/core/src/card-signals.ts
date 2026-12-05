@@ -88,6 +88,8 @@ export interface CardSignalSource {
 export interface CardSignalNames {
   platforms?: ReadonlyArray<{ id: string; name: string }> | undefined;
   subjects?: ReadonlyArray<{ id: string; name: string }> | undefined;
+  /** Taxonomy license names: the `license` signal reads an id by its name when it has one. */
+  licenses?: ReadonlyArray<{ id: string; name?: string | undefined }> | undefined;
 }
 
 function nameOf(list: ReadonlyArray<{ id: string; name: string }> | undefined, id: string) {
@@ -111,7 +113,7 @@ export function cardSignals(
 
   if (wanted.has('license')) {
     const ids = recordLicenseIds(record);
-    const label = licenseListLabel(ids);
+    const label = licenseListLabel(ids, names.licenses);
     if (label) out.push({ id: 'license', label, ids: ids.map(spdxDisplayId) });
   }
 

@@ -96,6 +96,7 @@ const records = [
   projectRecordWithBody(false),
   hiddenProjectRecord(),
   { ...projectRecord(), slug: 'opted-out', seo: { index: false } },
+  { ...projectRecord(), slug: 'with-repo', repoUrl: 'https://github.com/someone/with-repo' },
   { ...projectRecord(), slug: 'updated', addedAt: '2025-01-05', updatedAt: '2026-11-20' },
   { ...projectRecord(), slug: 'stale-update', addedAt: '2025-01-05', updatedAt: '2025-02-01' },
   {
@@ -175,6 +176,34 @@ describe('getRecordDetailModel date fields', () => {
     expect(detail!.firstCommitYear).toBeNull();
     expect(detail!.lastFetchedLabel).toBeNull();
     expect(detail!.reviewedAtLabel).toBeNull();
+  });
+
+  it('shows no review date on an unreviewed record, whose reviewedAt is an import time', () => {
+    const detail = getRecordDetailModel(
+      'body-unreviewed',
+      site as Parameters<typeof getRecordDetailModel>[1],
+    );
+    expect(detail?.reviewedAtLabel).toBeNull();
+  });
+});
+
+describe('getRecordDetailModel header identity', () => {
+  type Site = Parameters<typeof getRecordDetailModel>[1];
+
+  it('falls back to the owner avatar by default, and not with card.ownerAvatar: false', () => {
+    const withOwner = getRecordDetailModel('with-repo', site as Site);
+    expect(withOwner?.avatarSrc).toBe('https://github.com/someone.png?size=80');
+    const ownOnly = getRecordDetailModel('with-repo', {
+      ...site,
+      card: { ownerAvatar: false },
+    } as Site);
+    expect(ownOnly?.avatarSrc).toBeNull();
+  });
+
+  it('names the category for the header pill', () => {
+    const detail = getRecordDetailModel('demo', site as Site);
+    expect(detail?.category).toBe('tools');
+    expect(detail?.categoryLabel).toBe('Tools');
   });
 });
 

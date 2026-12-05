@@ -53,10 +53,10 @@ Content pages are sanitized with a narrower allowlist than record bodies — the
 
 <CardGrid stagger>
   <Card title="Allowed" icon="star">
-    Headings `h1`–`h4`, paragraphs, `br`/`hr`, lists, `strong`/`em`/`b`/`i`/`u`/`s`/`del`, links, `code`/`pre`, blockquotes, images.
+    Headings `h1`–`h4`, paragraphs, `br`/`hr`, lists, `strong`/`em`/`b`/`i`/`u`/`s`/`del`, links, `code`/`pre`, blockquotes, images, and GFM tables. A table gets the same markup as on record and collection pages: a scrollable, keyboard-focusable wrapper, and for a comparison table row headers and the stacked layout on narrow screens.
   </Card>
   <Card title="Not allowed here" icon="warning">
-    Tables, `div`, task-list checkboxes, `details`/`summary`, and inline styles are all stripped — they're part of the wider allowlist used for a record's `content/records/<slug>.md` body, not the content-page allowlist. Images aren't restricted to a host allowlist; only the URL scheme is checked (`http`, `https`, or `data`).
+    Your own `div`s (only the table wrapper's classes survive), task-list checkboxes, `details`/`summary`, and inline styles are all stripped — they're part of the wider allowlist used for a record's `content/records/<slug>.md` body, not the content-page allowlist. Images aren't restricted to a host allowlist; only the URL scheme is checked (`http`, `https`, or `data`).
   </Card>
 </CardGrid>
 
