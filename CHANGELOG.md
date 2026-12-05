@@ -22,6 +22,13 @@ For the developer workflow that produces these entries, see
 
 ---
 
+## [1.10.2](https://github.com/tortuvshin/grove/compare/v1.10.1...v1.10.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* **registry:** tablet header uses the menu button below lg ([7344526](https://github.com/tortuvshin/grove/commit/73445264fb055853a087af80118d3aff7b0f4780))
+
 ## [1.10.1](https://github.com/tortuvshin/grove/compare/v1.10.0...v1.10.1) (2026-12-05)
 
 
