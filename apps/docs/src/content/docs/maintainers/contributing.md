@@ -11,18 +11,24 @@ The mechanics of writing a record are in
 *editorial* side: what a reviewer is looking for, what's likely to be
 rejected, and how to write a PR that lands on the first try.
 
-## Two ways to contribute
+## Three ways to contribute
 
-- **Open an issue** with the `record_submission` template. The
-  template asks for the URL, the category, and a one-line description.
-  A maintainer reviews the issue and either asks for more context or
-  scaffolds the record PR for you.
-- **Open a PR directly** with a new `content/records/<slug>.md` file.
-  This is faster for experienced contributors. If your PR is
-  well-formed, a maintainer reviews and merges.
+- **Use the site's `/submit/` page.** It fetches the repository's
+  details and pre-fills a GitHub pull request that adds
+  `data/records/<slug>.yml`. See
+  [Submissions](/automation/submissions/).
+- **Open an issue** with the `record_submission` template, if the
+  directory copied it from `apps/example`. The template asks for the
+  name, description, category, stack, platforms, links and a short
+  rationale. A maintainer reviews the issue and either asks for more
+  context or writes the record for you.
+- **Open a PR directly** with a new `content/records/<slug>.md` or
+  `data/records/<slug>.yml` file. This is faster for experienced
+  contributors. If your PR is well-formed, a maintainer reviews and
+  merges.
 
-Most first-time contributors start with the issue. Most repeat
-contributors open PRs directly.
+Most first-time contributors start with `/submit/` or an issue. Most
+repeat contributors open PRs directly.
 
 ## What goes in a good record
 
@@ -75,36 +81,42 @@ A good review leaves the record better than the contributor sent it.
 
 ## The PR template
 
-The repository's `.github/PULL_REQUEST_TEMPLATE.md` has the
-structure. For a record PR, the relevant sections are:
+The reference app ships `apps/example/.github/pull_request_template.md`,
+the template a directory copies. Its sections:
 
 ```markdown
-## Summary
-<!-- One paragraph. What does this PR change, and why? -->
+## What this PR does
 
-## Linked issue
-<!-- "Closes #123" or "Refs #456" — leave blank if there is no issue. -->
+A short summary of the change. One or two sentences. If it closes an
+issue, write "Closes #123" so it auto-links.
 
-## Type of change
-- [ ] Bug fix
-- [ ] New feature
-- [ ] Breaking change
-- [x] Documentation / docs site
-- [x] Template / scaffold content
-- [ ] Chore
+## Why
 
-## How I tested
-<!-- For a record PR, "I clicked the repoUrl and the website link,
-     and the description is taken from the project's README intro."
-     is usually enough. -->
+The motivation. Link to any relevant issues or discussions. If this
+is a UI change, attach a before/after screenshot.
+
+## How to verify
+
+Steps for a reviewer to follow:
+
+1. `pnpm install`
+2. `pnpm exec grove check`
+3. `pnpm dev` and open `…`
+4. Confirm that `…`
 
 ## Checklist
-- [x] I read CONTRIBUTING.md and followed the local gates.
-- [x] I added / updated tests where it made sense.
-- [x] I updated the relevant docs (README, docs site, JSDoc).
-- [x] I bumped the right package versions (only if the user-facing
-      API changed; otherwise the release script handles it).
+
+- [ ] `pnpm exec grove check` passes
+- [ ] `pnpm run build` succeeds locally
+- [ ] For record changes: the `slug` is unique and matches the
+      filename (`data/records/<slug>.yml`)
+- [ ] For new categories / stacks / platforms: the field appears
+      sensibly in `Browse by category` and `Browse by stack`
 ```
+
+For a record PR, "I clicked the repoUrl and the website link, and the
+description is taken from the project's README intro" is usually
+enough under **How to verify**.
 
 A PR that fills these out takes the reviewer 30 seconds to process.
 
@@ -124,7 +136,10 @@ A PR that fills these out takes the reviewer 30 seconds to process.
   been touched in 5 years is a `historical` decision.
 - **The PR bundles multiple records.** One record per PR.
 - **The record edits an existing record's `health` block by hand.**
-  Don't. The health block is auto-derived. See
+  On a site that derives health (`integrations.github.health: true`),
+  don't: `grove sync github` writes it into
+  `data/cache/github/<slug>.json`. Use `data/decisions.yml` to change
+  visibility instead. See
   [Sync GitHub metadata](/automation/sync-github/).
 
 ## What happens after the PR lands
@@ -135,9 +150,11 @@ A PR that fills these out takes the reviewer 30 seconds to process.
 2. **The maintainer merges.** Squash-merge is the default; the PR
    title becomes the commit subject.
 3. **The next `grove sync github` run enriches the record.** If your
-   site has `integrations.github: public`, this happens on a schedule
-   (default weekly). The record picks up stars, contributors,
-   language, license.
+   site has `integrations.github.metadata: true` (or
+   `integrations.github: true`) and runs the reference
+   `sync-github.yml`, this happens weekly through a sync PR to
+   `data/cache/github/`. The record picks up stars, forks, language,
+   topics, license and the last push date.
 4. **The site rebuilds.** The Astro build picks up the new record on
    the next deploy. The record appears on the index, on category
    pages, and on `sitemap.xml`.
@@ -182,9 +199,9 @@ gates applies. What actually blocks a merge today, from
 - **Unit tests** — `pnpm test` (Vitest) must pass. CI also runs the integration projects (`pnpm test:all`); run `pnpm test:integration` locally only when you touch `grove init` or `grove audit`, since it installs and builds a site and launches Chrome.
 - **Scaffold test** — `pnpm test:scaffold` verifies `grove init`
   produces a working space.
-- **Repo hygiene** — no committed `.DS_Store`, no stray
-  `workspace:*` in published package manifests, `pnpm docs:check`
-  (docs contract, sidebar orphans, internal links), and a check
+- **Repo hygiene** — no committed `.DS_Store`, published packages
+  are publishable (`scripts/check-publishable.mjs`), `pnpm docs:check`
+  (version refs, docs contract, sidebar orphans, internal links), and a check
   that the committed icon set is exactly what the sync script
   regenerates.
 
@@ -196,4 +213,5 @@ configuration, including the tooling that is configured in the
 repo but not yet enforced in CI.
 
 The contributor path for a *record* (this page) runs none of
-these; its gate is `grove check --strict`.
+these; its gate is `grove check` plus `pnpm build` (add `--strict`
+in your `ci.yml` to fail on warnings too).

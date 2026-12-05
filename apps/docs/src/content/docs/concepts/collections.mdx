@@ -16,7 +16,7 @@ A collection is different from a lens in two ways:
 
 ## Two kinds
 
-`CollectionKind` is `"curated" | "generated"` (`packages/core/src/collections.ts`). Both kinds have the exact same shape — a `query` and a `ranking` — and are resolved the same way at build time: `runCollection` filters the record set with `query` and orders the result with `ranking` (`packages/core/src/collector.ts:12-17`). Records can also be hand-picked with `entries` (see [Hand-picked entries](#hand-picked-entries)); `kind` is a label for the file's author; the page does not depend on it. The page's eyebrow says **Editor's picks** when any entry carries a curator `note`, and **Live view** otherwise (`src/components/grove/collection-page.astro`).
+`CollectionKind` is `"curated" | "generated"` (`packages/core/src/collections.ts`). Both kinds have the exact same shape — a `query` and a `ranking` — and are resolved the same way at build time: `runCollection` filters the record set with `query` and orders the result with `ranking` (`packages/core/src/collector.ts:12-17`). Records can also be hand-picked with `entries` (see [Hand-picked entries](#hand-picked-entries)); `kind` is a label for the file's author; the page does not depend on it. The page's eyebrow says **Editor's picks** when any entry carries a curator `note`; otherwise it follows the collection's intent: **Alternatives** for a comparison hub, **Curated list** for a hand-picked list, and **Live view** for everything else (`src/components/grove/collection-page.astro`).
 
 <Tabs syncKey="kind">
   <TabItem label="curated" icon="seti:notebook">
@@ -25,7 +25,7 @@ A collection is different from a lens in two ways:
     kind: curated
     ```
 
-    `kind: curated` is what `grove collection promote --from '/projects/?...' --slug <s>` produces (`packages/cli/src/collection-cli.ts:24`). Use it for a hand-curated slice a maintainer built by narrowing a browse view.
+    `kind: curated` is what `grove collection promote --from '/projects/?...' --slug <s>` produces (`packages/cli/src/collection-cli.ts:25`). Use it for a hand-curated slice a maintainer built by narrowing a browse view.
   </TabItem>
 
   <TabItem label="generated" icon="list-format">
@@ -75,7 +75,7 @@ editorial:
   </Card>
 
   <Card title="title">
-    Required display title (`packages/core/src/collections.ts`). `grove collection promote` defaults it to a humanized slug when `--title` isn't passed (`packages/cli/src/collection-cli.ts:25`); the YAML loader itself applies no default.
+    Required display title (`packages/core/src/collections.ts`). `grove collection promote` defaults it to a humanized slug when `--title` isn't passed (`packages/cli/src/collection-cli.ts:26`); the YAML loader itself applies no default.
   </Card>
 
   <Card title="description">
@@ -83,7 +83,7 @@ editorial:
   </Card>
 
   <Card title="query">
-    Facet filters: `stacks`, `platforms`, `allPlatforms`, `categories`, `excludeTags`, `licenses`, `kinds`, `excludeStatuses`, `minStars`, `minForks`, `q` (`packages/core/src/collections.ts`). `platforms` keeps records that list any of the values; `allPlatforms` keeps records that list every one of them (`allPlatforms: [ios, android]` is "runs on both"). `excludeTags` drops records carrying any of the listed tags, compared case-insensitively.
+    Facet filters: `stacks`, `platforms`, `allPlatforms`, `categories`, `excludeTags`, `licenses`, `kinds`, `excludeStatuses`, `minStars`, `minForks`, `relatedTo`, `q` (`packages/core/src/collections.ts`). `categories` matches a record's category or any of its tags. `kinds` keeps only records whose `health.status` is one of the values (the opposite of `excludeStatuses`). `relatedTo: { subjects, type? }` keeps records with a relation to one of the subjects. `platforms` keeps records that list any of the values; `allPlatforms` keeps records that list every one of them (`allPlatforms: [ios, android]` is "runs on both"). `excludeTags` drops records carrying any of the listed tags, compared case-insensitively.
   </Card>
 
   <Card title="ranking.preset">
@@ -147,7 +147,7 @@ How `runCollection` resolves it (`packages/core/src/collector.ts`):
 - **Membership is picks ∪ query matches.** An empty `query` matches every record, so it only takes part when it states at least one criterion — or when there are no `entries` at all. The example above lists exactly two records. Add `query: { stacks: [python] }` and every Python record joins after the picks.
 - **A pick skips the query**, `excludeStatuses` and `excludeTags` included — it is the curator's call. It cannot bring back a record hidden or removed by `visibility`; those never reach a collection.
 - **Order:** `pinned` picks first, in file order; everything else by `ranking`. Under `preset: curated` that means picks in file order, then query matches.
-- **`note` replaces the record's description** for that entry, on the page and in the `ItemList` JSON-LD. When any entry has a note the page is an **Editor's picks** page: numbered cards with the note, the entry's tags, stars / last push / licence, and Website (with your [`ref`](/customize/attribution/)) and Source links. Without notes it is a **Live view**: a two-column grid of ranked cards.
+- **`note` replaces the record's description** for that entry, on the page and in the `ItemList` JSON-LD. When any entry has a note the page is an **Editor's picks** page: numbered cards with the note, the entry's tags, stars / last push / license, and Website (with your [`ref`](/customize/attribution/)) and Source links. Without notes it is a two-column grid of ranked cards, labeled **Alternatives**, **Curated list** or **Live view** by the collection's intent.
 
 `grove check` reports a pick that is not a record (`collection_unknown_entry`, error), a pick that is hidden (`collection_hidden_entry`, warning) and a `content` path that does not exist (`collection_body_missing`, error).
 
@@ -209,7 +209,7 @@ The templates are registry files in your project — `src/pages/collections/*`, 
 
 `grove check` parses every collection file with the same schema the build uses. A typo that used to produce a silently unfiltered page — `ranking: { preset: popularity }`, `minStars: "500"` — is a `collection_invalid` error; a slug shared by two files is `duplicate_collection_slug`; a query that matches nothing is a `collection_empty` warning. See [`grove check`](/automation/check/).
 
-`excludeStatuses` matches a record's **`health.status`** (`active`, `mature`, `stale`, `inactive`, `archived`, …), the lifecycle value `grove sync github` writes — not the curation `visibility`, which is `keep` for almost every record. The `quality` and `active` presets rank on a curated `scores` block when you wrote one and otherwise on the synced GitHub data: recent releases, pushes and commits for activity, stars on a log scale for adoption. A directory that has run `grove sync github` gets meaningful ordering with no hand-scored records.
+`excludeStatuses` matches a record's **`health.status`** (`active`, `mature`, `stale`, `inactive`, `archived`, …), the lifecycle value `grove sync github` writes — not the curation `visibility`, which is `keep` for almost every record. The `quality` and `active` presets rank on the synced GitHub data: recent releases, pushes and commits for activity, stars on a log scale for adoption. Only a hand-written `scores.activity` overrides the activity signal; adoption always comes from stars. `scores.activity` is on a 0–100 scale while the GitHub signal is 0–1, so a hand-scored record outranks every synced one. A directory that has run `grove sync github` gets meaningful ordering with no hand-scored records.
 
 <Aside type="caution" title="Upgrading from 0.10">
   Before this change `excludeStatuses` compared against `visibility`, so `excludeStatuses: [archived]` excluded nothing, and records without a `scores` block all ranked 0 and rendered in file order. After upgrading, a collection can get shorter (archived or stale records now leave) and its order will change. If you wrote a local adapter to back-fill `status`, `pushedAt` or scores before calling `runCollection`, delete it.
@@ -227,7 +227,7 @@ A content page is for prose. A collection is for "I want a page that lists and s
 ## How matching works
 
 <Aside type="note" title="Match semantics">
-  `filterEntries` ANDs every query field you set: a record must satisfy `stacks`, `platforms`, `allPlatforms`, `categories`, `excludeTags`, `licenses`, `kinds`, `excludeStatuses`, `minStars`, `minForks`, and `q` all at once. Within a single array field (`platforms`, `categories`, `licenses`) a record matches if it has *any* of the listed values; `allPlatforms` needs *every* listed platform, and `excludeTags` rejects a record with *any* listed tag (`packages/core/src/collections.ts`).
+  `filterEntries` ANDs every query field you set: a record must satisfy `stacks`, `platforms`, `allPlatforms`, `categories`, `excludeTags`, `licenses`, `kinds`, `excludeStatuses`, `minStars`, `minForks`, `relatedTo`, and `q` all at once. Within a single array field (`platforms`, `categories`, `licenses`) a record matches if it has *any* of the listed values; `allPlatforms` needs *every* listed platform, and `excludeTags` rejects a record with *any* listed tag (`packages/core/src/collections.ts`).
 </Aside>
 
 If a record was added after the collection was created and now matches the query, it appears automatically at the next build — no re-authoring needed.
@@ -246,7 +246,7 @@ For each collection Grove emits:
   </Card>
 
   <Card title="Sitemap and OG card">
-    A `/collections/<slug>/` entry in the sitemap (`packages/core/src/sitemap.ts:156-164`) and a namespaced `og/collections/<slug>.png` social card. Collections do not get an entry in `llms.txt` or `llms-full.txt` — those files only ever cover the site header and the record set (`packages/core/src/llms.ts`).
+    A `/collections/<slug>/` entry in the sitemap (`packages/core/src/sitemap.ts:156-164`) and a namespaced `og/collections/<slug>.png` social card. Indexable collections are listed in `llms.txt` under `## Collections`, comparison hubs first; `llms-full.txt` covers only the records (`packages/core/src/llms.ts`).
   </Card>
 </CardGrid>
 

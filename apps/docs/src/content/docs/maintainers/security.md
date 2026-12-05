@@ -68,7 +68,7 @@ Include, where possible:
 2. A minimal reproduction — the smallest `grove.config.ts` + data +
    command that triggers the issue. A failing test case is even
    better.
-3. The expected behaviour and the actual behaviour.
+3. The expected behavior and the actual behavior.
 4. Whether the issue is exploitable from untrusted input (a forked
    data file, a third-party resource record, a user-submitted PR).
 5. Your contact info for follow-up questions.
@@ -112,9 +112,10 @@ What actually runs today, in this repository:
 - **`.github/workflows/audit.yml`** runs `pnpm audit --prod --audit-level=high`
   on a weekly cron and on any PR or push that touches `package.json`,
   `pnpm-lock.yaml`, or a package manifest. It fails the job on a
-  high/critical advisory in a production dependency (one known
-  advisory, `GHSA-jmr9-qjv8-65gv`, is explicitly ignored — see the
-  workflow's own comment for why it doesn't apply here). A second,
+  high/critical advisory in a production dependency (advisories
+  with no fixed release are ignored in `pnpm-workspace.yaml` →
+  `auditConfig.ignoreGhsas`, currently five, each with its reason in a
+  comment). A second,
   dev-dependency audit step runs with `continue-on-error: true` and
   cannot fail the job.
 - **`.github/dependabot.yml`** opens weekly update PRs (Mondays) for
@@ -189,16 +190,25 @@ hard barrier.
 ## What data Grove does (and does not) collect
 
 Grove is a build-time tool. It does not phone home, log analytics, or
-collect telemetry. The only network calls the CLI makes are:
+collect telemetry. The network calls the CLI makes are:
 
 1. **To the GitHub API** (`api.github.com`) — during
-   `grove sync github`. The call uses the token from the
-   `GITHUB_TOKEN` environment variable, when set.
-2. **To `registry.npmjs.org`** — from the release workflow, which
-   publishes over trusted publishing (OIDC) rather than a stored
-   token. The framework itself does not initiate this.
-3. **To the host of any URL in a record's `links`** — when the
-   rendered page is loaded in a browser.
+   `grove sync github` and `grove sync contributors`. The call uses
+   the token from `GH_TOKEN`, then `GITHUB_TOKEN`, when set.
+2. **To `github.com` and `img.shields.io`** — a token-free HTML fallback
+   when the GitHub API quota is exhausted.
+3. **To F-Droid, Flathub, Repology, `raw.githubusercontent.com` and
+   `media.githubusercontent.com`** — only with
+   `integrations.github.candidates` on.
+4. **To a remote README** — when importing an awesome list by URL.
+5. **To the registry and the package manager** — during `grove init`
+   and `grove update`.
+6. **To the local site under test** — during `grove audit`.
+
+None of them send telemetry. Publishing to `registry.npmjs.org` is the
+release workflow's job (trusted publishing over OIDC), not the CLI's.
+The browser, not the CLI, reaches the host of any URL in a record's
+`links` when the rendered page is loaded.
 
 A built site has no JavaScript that phones home unless the user adds
 it. The scaffold's `src/layouts/base-layout.astro` has one built-in

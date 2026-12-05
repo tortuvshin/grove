@@ -14,16 +14,16 @@ what's new in each release. The roadmap is at [Project > Roadmap](/project/roadm
 
 ## Breaking changes
 
-### 1.1.0 — licence pages follow the taxonomy index policy
+### 1.1.0 — license pages follow the taxonomy index policy
 
-Nothing is removed. Two behaviours change, and registry 1.6.0 carries the
+Nothing is removed. Two behaviors change, and registry 1.6.0 carries the
 matching pages:
 
-- **Licence pages** now follow `seo.taxonomyIndexPolicy`, like category
-  and stack pages. Under `"editorial"`, a licence term without a
+- **License pages** now follow `seo.taxonomyIndexPolicy`, like category
+  and stack pages. Under `"editorial"`, a license term without a
   `description` in `data/taxonomy/licenses.yml` renders `noindex,follow`
   and leaves the sitemap. Add a `description` (and optionally `heading`,
-  `seoTitle`) to the licences you want indexed; a guide under the list
+  `seoTitle`) to the licenses you want indexed; a guide under the list
   can live in `content/pages/licenses/<id>.md`.
 - **The collections menu** (`menu: "collections"`) shows the slugs in
   `featured`, or the first ten collections, titles only, with an
@@ -88,7 +88,7 @@ To migrate an existing site:
    `.astro` with a bare `Unexpected token`.
 4. Rewrite the dead imports to the installed paths — `../components/grove/…`,
    `../components/ui/…`, `../layouts/…`.
-5. Delete any component you had copied out of the package to customise; the
+5. Delete any component you had copied out of the package to customize; the
    registry's version is now in your `src/` and is yours to edit.
 
 From then on, `grove update` brings upstream changes in without overwriting

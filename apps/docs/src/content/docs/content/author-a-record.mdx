@@ -23,7 +23,7 @@ When you sit down to add a record, answer these in order:
 
 2. **What is the canonical URL?**
 
-   For projects, that's the GitHub repo. Set `repoUrl` — `grove sync github` and the contributors sync both fall back to `links.github` when it's unset, but the detail page's "view repo" button and avatar fallback read `repoUrl` directly, so set it explicitly rather than relying on the fallback.
+   For projects, that's the GitHub repo. Set `repoUrl` — it is the canonical field. When it's unset, `links.github` is the fallback everywhere: `grove sync github`, the contributors sync, and the detail page's "view repo" button and avatar.
 
 3. **Is it worth listing?**
 
@@ -90,11 +90,11 @@ The same fields work as a YAML file, `data/records/astro.yml`, with
 ## Common mistakes
 
 <Aside type="caution" title="Setting only `links.github`, not `repoUrl`">
-  `grove sync github` will still run — it falls back to `links.github` when `repoUrl` is unset. But the record's own `repoUrl` field is what the "view repo" button and the GitHub-avatar fallback on the detail page read directly. Leave it unset and those stay empty even after a successful sync. Set `repoUrl` on the record.
+  It works: `grove sync github`, the detail page's "view repo" button and the GitHub-avatar fallback all fall back to `links.github` when `repoUrl` is unset. Still, `repoUrl` is the canonical field — set it on the record.
 </Aside>
 
 <Aside type="caution" title="Using an inconsistent `slug`">
-  The slug is the filename minus `.yml` (or `.md` for a Markdown record). If `slug: prisma-vs-drizzle` is in `prisma.yml`, the build still publishes it at `/resources/prisma-vs-drizzle/` — the filename always wins — but `grove check` prints a mismatch warning, and it's confusing for the next contributor. Keep them the same.
+  The slug is the filename minus `.yml` (or `.md` for a Markdown record). If `slug: prisma-vs-drizzle` is in `prisma.yml`, the build publishes it at `/projects/prisma/` (the directory route plus the filename) — the filename always wins. `grove check` prints a `slug_mismatch` warning, and the mismatch confuses the next contributor. Keep them the same.
 </Aside>
 
 <Aside type="caution" title="Don't write `github` or `health` into a record">
@@ -155,7 +155,7 @@ The same fields work as a YAML file, `data/records/astro.yml`, with
 
 3. Open a PR.
 
-   The CI workflow runs `grove check` plus `pnpm build`. If `integrations.github` is enabled, the weekly `sync-github.yml` workflow runs `grove sync github` and opens its own pull request with live metadata.
+   If you copied the reference app's workflows from `apps/example/.github/workflows/` (`grove init` does not create them), the CI workflow runs `grove check` plus `pnpm build`. If `integrations.github` is enabled, the weekly `sync-github.yml` workflow runs `grove sync github` and opens its own pull request with live metadata.
 
 </Steps>
 
@@ -182,6 +182,7 @@ The fields below are valid for any record regardless of `kind`. They come from `
 # resourceBaseSchema fields
 slug: my-record                            # matches filename; required in YAML, optional in Markdown
 addedAt: 2026-09-27                         # optional; when it joined — orders "Recently added"
+updatedAt: 2026-10-01                       # optional; last editorial change, set by `grove touch <slug>`
 submittedBy: octocat                        # optional; GitHub login credited on the page
 description: One-line summary.             # default: ""
 summary: Curator-written lead paragraph.    # optional; rendered above `description` when set
@@ -209,6 +210,13 @@ scores:                                     # default {}
   contribution: 0..100
   docs: 0..100
   overall: 0..100
+seo:                                        # optional per-record SEO
+  title: Custom page title
+  description: Custom meta description
+  index: false                              # false keeps this record out of the index
+relations:                                  # default []; links to subjects in data/taxonomy/subjects.yml
+  - type: alternative-to
+    to: notion
 ```
 
 The filename is the slug; a YAML record's `slug` should match it (a mismatch is a warning). `kind` is `project` for every record today — `grove init` always scaffolds the `project-directory` blueprint, the only one currently supported. `category` should be a valid id from `data/taxonomy/categories.yml`; an unknown id doesn't fail `grove check` — it prints an `unknown_taxonomy_value` warning — but it fails the build under `grove check --strict`, which CI does not currently run.
@@ -235,6 +243,7 @@ stack: python                              # single string; the canonical browse
 stacks: [python, typescript]               # supporting/all languages; open-ended, not filtered
 platforms: [web]
 licenses: [mit]
+licenseModel: open-core                    # optional; open-core or multi-license, shown beside the license
 difficulty: intermediate                   # beginner, intermediate, advanced
 codebaseSize: medium                       # small, medium, large, huge
 repoUrl: https://github.com/me/my-project

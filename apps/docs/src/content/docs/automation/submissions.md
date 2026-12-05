@@ -7,13 +7,13 @@ Grove's submission surface is the scaffolded `/submit/` page. There is no submis
 
 ## How the submit page works
 
-The page is the registry's `src/pages/submit.astro`; the behaviour lives in `src/components/grove/submission-client.astro`. It is three numbered steps, shown as a stepper at the top that turns green as each one is done.
+The page is the registry's `src/pages/submit.astro`; the behavior lives in `src/components/grove/submission-client.astro`. It is three numbered steps, shown as a stepper at the top that turns green as each one is done.
 
-1. **Repository.** The contributor pastes a GitHub URL and presses **Fetch details** (or Enter). By default — the static-build path the scaffold ships — this is a **direct browser call** to `https://api.github.com/repos/<owner>/<repo>`: no server, no token. A `404` shows "Repository not found or not public."; a `403` or `429` shows "GitHub rate limit reached (60 requests/hour per visitor). Try again later or fill the fields manually."; a private repository is rejected ("Private repositories cannot be submitted."). On success a repository card appears with the owner avatar, stars, the detected licence and the last push.
+1. **Repository.** The contributor pastes a GitHub URL and presses **Fetch details** (or Enter). By default — the static-build path the scaffold ships — this is a **direct browser call** to `https://api.github.com/repos/<owner>/<repo>`: no server, no token. A `404` shows "Repository not found or not public."; a `403` or `429` shows "GitHub rate limit reached (60 requests/hour per visitor). Try again later or fill the fields manually."; a private repository is rejected ("Private repositories cannot be submitted."). On success a repository card appears with the owner avatar, stars, the detected license and the last push.
 
    `SubmissionClient` also accepts an optional `githubProxyPath` prop so an SSR consumer can route the call through a server endpoint that reads a server-only `GITHUB_TOKEN` (see `packages/astro/src/server/github-repo.ts`). The scaffolded page does not pass it.
 
-2. **Details.** The fetch fills in name, page address (slug), description, primary stack (guessed from language/topics, and only when the guess is a real taxonomy id), tags (up to 8 GitHub topics) and website. The contributor chooses category and platforms and can add their **GitHub username**, which becomes `submittedBy` and credits them on the page. Tags, licence, website and "Best for" sit behind **Add more detail**. Category, stack, platforms, tags and licence only appear when the site's `browse.facets` enables them.
+2. **Details.** The fetch fills in name, page address (slug), description, primary stack (guessed from language/topics, and only when the guess is a real taxonomy id), tags (up to 8 GitHub topics) and website. The contributor chooses category and platforms and can add their **GitHub username**, which becomes `submittedBy` and credits them on the page. Tags, license, website and "Best for" sit behind **Add more detail**. Category, stack, platforms, tags and license only appear when the site's `browse.facets` enables them.
 
 3. **Preview and open the pull request.** A live card shows how the entry will look, and a checklist ticks off each requirement as it is met:
    - the repository was fetched and the slug is not already taken (`existingSlugs`),

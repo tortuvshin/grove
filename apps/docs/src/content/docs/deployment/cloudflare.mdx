@@ -61,7 +61,7 @@ Standard `wrangler pages deploy dist` flow.
 
    A Pages project URL is printed by the CLI; the deploy becomes live at the edge shortly after.
 
-3. Set the site URL: add `SITE_URL` as an environment variable in the Pages project's dashboard settings (Settings → Environment variables), pointing at your Pages URL or custom domain. `astro.config.mjs` reads `process.env.SITE_URL || groveConfig.site.url` — without a matching value, the build either fails (if `site.url` in `grove.config.ts` is also unset — the shared `Seo` layout throws when `Astro.site` is undefined) or ships with the wrong canonical URLs baked into `sitemap.xml`, OG tags, and `llms.txt`.
+3. Set the site URL: set `site.url` in `grove.config.ts` to your Pages URL or custom domain — `sitemap.xml`, `robots.txt`, and `llms.txt`/`llms-full.txt` always use it. You can also add `SITE_URL` as an environment variable in the Pages project's dashboard settings (Settings → Environment variables). `astro.config.mjs` reads `process.env.SITE_URL || groveConfig.site.url`, so `SITE_URL` controls only Astro's `site`: the canonical link, OG, and Twitter tags. If neither is set, the build fails — the shared `Seo` layout throws when `Astro.site` is undefined.
 
 </Steps>
 
@@ -112,7 +112,7 @@ Notice what's **not** here: no `main` entry point and no `[build]` block. There 
 
    `wrangler deploy` (the Workers CLI, not `wrangler pages deploy`) uploads `dist/` as the Worker's static assets.
 
-3. In the Cloudflare dashboard, set the project's Root directory, Build command, and Build output to match your repo layout (for a monorepo, Root directory is the path to your Grove space, e.g. `apps/example`), and add `SITE_URL` under the project's environment variables.
+3. In the Cloudflare dashboard, set the project's Root directory, Build command, and Build output to match your repo layout (for a monorepo, Root directory is the path to your Grove space, e.g. `apps/example`), and, if you use it, add `SITE_URL` under the project's environment variables (`site.url` in `grove.config.ts` must still be the production domain).
 
 </Steps>
 
@@ -163,6 +163,8 @@ export default {
   }
 }
 ```
+
+Replace `/apps` with your directory route (`routes.directory`, or the blueprint default — `projects` for `project-directory`), or the Worker never runs for directory pages.
 
 List the page routes only, so images and other files are still answered by the assets binding without invoking the Worker. `"/"` and `"/index.html"` are there so the home page gets the same treatment: `/index.html` redirects to `/`, and the home page's parameter URLs (`/?q=…`) can carry `X-Robots-Tag` — see [SEO → Parameter URLs](/outputs/seo/#parameter-urls).
 

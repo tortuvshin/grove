@@ -28,13 +28,12 @@ Fill out the sections below. Delete any that don't apply — partial is better t
 ## Packages touched
 
 - [ ] `@grove-dev/core`
-- [ ] `@grove-dev/ui`
 - [ ] `@grove-dev/cli`
 - [ ] `@grove-dev/astro`
-- [ ] `@grove-dev/nextjs`
-- [ ] `@grove-dev/svelte`
+- [ ] `@grove-dev/starlight`
+- [ ] Registry templates (`packages/registry/`)
 - [ ] `apps/docs/`
-- [ ] `examples/`
+- [ ] `apps/example/`
 - [ ] Other: <!-- describe -->
 
 ## Public API change?
@@ -65,4 +64,4 @@ If you only changed docs, just say so and link a preview URL.
 - [ ] I read [CONTRIBUTING.md](../CONTRIBUTING.md) and followed the local gates.
 - [ ] I added / updated tests where it made sense.
 - [ ] I updated the relevant docs (README, docs site, JSDoc).
-- [ ] I bumped the right package versions (only if the user-facing API changed; otherwise the release script handles it).
+- [ ] I bumped the right package versions (only if the user-facing API changed; otherwise release-please handles it).

@@ -77,16 +77,16 @@ A subject with no hub simply has no page. Nothing is generated from relations al
 
 ### Similar records
 
-`similarRecords` keeps a record with no siblings from being a dead end. Every other visible record is scored against it:
+`similarRecords` keeps a record with no siblings from being a dead end. Another visible record qualifies only when it shares at least two tags, one tag plus the category or stack, or both the category and the stack. A shared category alone is not enough, so a page may show fewer than six, or none.
 
-| Shared | Points |
-|---|---|
-| category | +3 |
-| stack | +2 |
-| each tag (at most 3) | +1 |
-| each platform | +0.5 |
+Qualifying records are ordered by, in turn:
 
-Records under 2 points are dropped, and at most six are kept. Ties break on an FNV-1a hash of the two slugs — never on stars, so a popular record does not crowd every page. Hidden records and records with `seo.index: false` are never picked, nor are records already listed under `relatedRecords`. The label is `More <Category> <plural>` when at least three picks share the category, else `More <Stack> <plural>`.
+1. shared tags (at most 3 count);
+2. build: same stack, then shared platforms (at most 3 count);
+3. same category;
+4. an FNV-1a hash of the two slugs — never stars, so a popular record does not crowd every page.
+
+At most six are kept. Hidden records and records with `seo.index: false` are never picked, nor are records already listed under `relatedRecords`. The label is `More <Category> <plural>` when at least three picks share the category or the record has no stack, else `More <Stack> <plural>`; `Similar <plural>` when it has neither.
 
 Pass the names and the noun, and optionally a filter of your own:
 

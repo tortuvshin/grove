@@ -16,7 +16,7 @@ After `grove init`, your `src/` has the full structure the registry ships — `c
 ```
 src/
 ├── components/
-│   ├── ui/         # primitives — button, badge, empty-state, filter-drawer, page-header, search-field
+│   ├── ui/         # primitives — button, badge, breadcrumb, empty-state, filter-drawer, page-header, search-field
 │   ├── grove/      # domain UI + page-level compositions — project-card, hero, directory-browse, taxonomy-list, …
 │   └── site/       # site chrome — theme-toggle, featured-badge
 ├── layouts/        # base-layout, header, footer, container, seo, section-header
@@ -43,7 +43,7 @@ The registry groups its files into 12 feature-level items plus `default`, which 
 
 | Item | What it ships |
 |---|---|
-| `@grove/ui` | UI primitives — `button`, `badge`, `empty-state`, `filter-drawer`, `page-header`, `search-field` — plus `lib/classnames.ts`, the class builders that keep server-rendered and client-rebuilt controls byte-identical. |
+| `@grove/ui` | UI primitives — `button`, `badge`, `breadcrumb`, `empty-state`, `filter-drawer`, `page-header`, `search-field` — plus `lib/classnames.ts`, the class builders that keep server-rendered and client-rebuilt controls byte-identical. |
 | `@grove/shell` | The document shell every page renders inside: `base-layout`, `header`, `footer`, `container`, `section-header`, `seo`, `theme-toggle`, `powered-by`, and `styles/system.css` (design tokens, light/dark theme, Tailwind theme). |
 | `@grove/project-card` | The canonical record card every listing surface renders through — `project-card`, `card-grid`, `card-icon`, the brand-mark `icon` component, and `lib/icon-kinds.ts` + `lib/icon-registry.ts`. |
 | `@grove/taxonomy` | Browse-by-category, -stack, and -license: `categories/`, `stacks/`, and `licenses/` routes (the `/licenses/` index groups licenses into permissive, copyleft and network copyleft), the `next-steps` row, the shared `taxonomy-list` body (the browse engine scoped to the term, so it depends on `@grove/browse`), and the `stack-grid` / `category-grid` the home page also renders. |
@@ -69,6 +69,7 @@ Domain UI components rendered by Grove's pages. Each accepts a view-model-shaped
 | `card-grid.astro` | The responsive three-column grid host for card children. |
 | `index-row.astro` | Thin `project-card` adapter for the browse page. (`collection-row.astro`, the old collection-page adapter, is unused.) |
 | `card-icon.astro` | Small metadata glyphs (star, clock, curated check, arrow) shared by card components. |
+| `icon.astro` | Stack/platform/brand mark: resolves `/icons/{stacks\|platforms\|brands}/<name>.svg`, renders `color` as `<img>` and `mono` as a CSS mask. Props `name`, `category`, `kind`, `size`. |
 | `record-layout.astro` | The record detail page body: header, relations, article with its right rail (Install and facts, then the table of contents), related records and metadata panels. Slots: `header`, `afterHeader`, `rail`, `afterBody`, `related`, default. Props: `verdictInHeader`, `factsInRail`, `related`. See [Record page](#record-page). |
 | `record-header.astro` | Identity header at the top of a record detail page: logo (the record's own, else the owner avatar unless `card.ownerAvatar: false`, else initials), name, one pill row (activity, review state, the category by its taxonomy name, curation labels, "Submitted by @login" linking to the configured contributors page), description, the main verified install and the other install options, source and homepage links (the homepage carries `ref`), a fact strip and the verdict. Slots: `badges`, `actions`, `verdict`, `media`, `facts`. |
 | `record-sidebar.astro` | Repository, freshness, ecosystem and source panels on the record detail page, ending with the Featured-on badge card. |
@@ -83,7 +84,7 @@ Domain UI components rendered by Grove's pages. Each accepts a view-model-shaped
 | `collection-directory.astro` | The `/collections/` page: a legend of the two kinds, the featured editor's-picks collection, then a grid of `collection-tile`s. |
 | `collection-page.astro` | One collection: header band, picks or ranked grid, sticky outline rail, body, "How we picked", FAQ, related cards. Stacks, tags and licenses show by their taxonomy names. Pass `refreshedAt` (an ISO date) and a live view's header says "Refreshed &lt;date&gt;" instead of the review date. |
 | `collection-tile.astro` | A collection as a card — kind pill, title, takeaway, entry faces, review date. Takes a tile from `getCollectionTiles`. |
-| `entry-avatar.astro` / `entry-chips.astro` / `entry-metrics.astro` | An entry's icon, tag chips, and stars / last push / licence row (GitHub's licence placeholders are hidden). |
+| `entry-avatar.astro` / `entry-chips.astro` / `entry-metrics.astro` | An entry's icon, tag chips, and stars / last push / license row (GitHub's license placeholders are hidden). |
 | `collection-card.astro` / `collection-index.astro` / `collection-teaser.astro` | The home page's collections teaser. |
 | `final-cta.astro` | End-of-page "Know an X that belongs here?" CTA. |
 | `markdown-body.astro` | Renders pre-sanitized record body HTML. |
@@ -131,7 +132,7 @@ Stateless, presentation-only primitives. Use them in any consumer page or in you
 |---|---|
 | `base-layout.astro` | Document shell — `<head>`, theme-init, Header/Footer, GA4 (page views and `data-event` clicks). |
 | `container.astro` | Width-constrained wrapper using `--grove-container`. |
-| `header.astro` | Sticky brand, nav with menu panels (`children`, or `menu: "collections"` filled from the collection files) and the current section marked, primary Submit, repo button, theme toggle. Header search: add `src/components/site/header-search.astro` (it receives `directoryPath`, the browse page) and the header renders it at the start of its right-hand group on every page — a quick-find button with its own `<script>`, for example. No file, no change. |
+| `header.astro` | Sticky brand, nav with menu panels (`children`, or `menu: "collections"` filled from the collection files) and the current section marked, primary Submit, repo button, theme toggle. The inline nav shows from `lg`. Below `lg`, a Menu button opens a panel with the nav, Submit, a "&lt;repo&gt; on GitHub" link and the theme toggle, and the inline repo button and theme toggle are hidden. Header search: add `src/components/site/header-search.astro` (it receives `directoryPath`, the browse page) and the header renders it at the start of its right-hand group on every page — a quick-find button with its own `<script>`, for example. No file, no change. A `search` slot replaces the header-search component. |
 | `footer.astro` | Four-column grid + copyright bar. |
 | `section-header.astro` | Eyebrow + heading + description block. |
 | `seo.astro` | `<title>`, OG, Twitter, JSON-LD emission. A noindex page (and the 404 page) emits no canonical link; `canonical` overrides that. |
@@ -236,7 +237,7 @@ npx shadcn@latest add @grove/project-card --overwrite
 To bring the whole site up to date while keeping your edits, use `grove update`:
 
 ```bash
-grove update --diff   # see what changed upstream
+grove update --check --diff   # preview what changed upstream, write nothing
 grove update          # apply upstream, but only to files you haven't edited
 ```
 

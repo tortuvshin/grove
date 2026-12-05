@@ -6,7 +6,7 @@ description: Standalone Markdown pages that aren't records or collections.
 import { Aside, Card, CardGrid, FileTree, LinkButton, LinkCard } from '@astrojs/starlight/components';
 
 <Aside type="note" title="What a content page is">
-A Grove content page is a Markdown file at `content/pages/<name>.md` (the directory is `paths.pagesDir` in `grove.config.ts`, default `content/pages`). It's for prose that isn't a record, a collection, or a curated list — an about page, a contributing guide, a methodology write-up, a glossary entry.
+A Grove content page is a Markdown file at `content/pages/<name>.md`. The directory is fixed: `paths.pagesDir` exists in `grove.config.ts` but nothing reads it yet, so changing it has no effect. It's for prose that isn't a record, a collection, or a curated list — an about page, a contributing guide, a methodology write-up, a glossary entry.
 </Aside>
 
 ## How it differs from a record

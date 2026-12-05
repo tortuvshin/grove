@@ -63,7 +63,7 @@ file is in tells you whether you may edit it.
     Files a human edits by hand, in an editor, in a pull request:
 
     - **Records** — `content/records/<slug>.md`, with the fields in YAML frontmatter and the review below; or `data/records/<slug>.yml` for a data-only record. One typed entity per file ([formats](/reference/record-schema/#record-formats)).
-    - **Taxonomy** — `data/taxonomy/*.yml`. Six controlled vocabularies.
+    - **Taxonomy** — `data/taxonomy/*.yml`. Six controlled vocabularies, plus the optional `subjects.yml`.
     - **Decisions** — `data/decisions.yml`. Curator overrides for visibility.
     - **Collections** — `data/collections/<slug>.yml`. Curated or ranked groupings.
     - **Content pages** — `content/pages/<slug>.md`. Standalone pages that aren't a record.
@@ -133,7 +133,7 @@ Everything else is regenerated.
 
 ## Try it
 
-A minimal scaffolded space looks like this:
+A typical space looks like this (`grove init` creates `src/`, `grove.config.ts` and `content/records/` with one sample record; you add `data/` and the rest as you go):
 
 <FileTree>
 - my-space/

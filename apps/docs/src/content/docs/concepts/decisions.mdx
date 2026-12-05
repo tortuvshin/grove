@@ -24,7 +24,7 @@ The record-level fields are usually enough. `data/decisions.yml` is for the case
   <Card title="highlight">
     <Badge text="highlight" variant="default" />
 
-    Listed, marked for editorial emphasis. No automatic sort boost — pair it with a collection or a lens if you want it surfaced first.
+    Listed, marked for editorial emphasis. No automatic sort boost — pair it with a collection or a lens if you want it surfaced first. Under `sort=best-overall` a highlight record currently sorts after `keep` records.
   </Card>
 
   <Card title="keep">
@@ -64,7 +64,7 @@ The record-level fields are usually enough. `data/decisions.yml` is for the case
 
 `curation.labels`, `curation.lenses`, and `curation.notes` are editorial judgement that belongs on the record itself — edit the record file (`content/records/<slug>.md`) directly for these.
 
-Visibility is different for project records (the only blueprint Grove ships today). The index reads a project's effective visibility from `health.visibility`, not from a top-level `visibility:` key on the record — so adding `visibility: highlight` to the top of a project record's YAML has no effect on what's listed. `health.*` is not refreshed by any command — see [Health classification](/content/health-classification/). Use `data/decisions.yml` instead: a decision's `visibility` is folded into the record's effective `health.visibility` when the site is built.
+Visibility is different for project records (the only blueprint Grove ships today). Effective visibility is decision > health > the record's own top-level `visibility:`. `health.*` is written by `grove sync github` when `integrations.github.health` is on — see [Health classification](/content/health-classification/). Once a project record has a health block, `health.visibility` wins over a top-level `visibility:`, so adding `visibility: highlight` there has no effect. Use `data/decisions.yml` instead: a decision's `visibility` is folded into the record's effective `health.visibility` when the site is built.
 
 Use `data/decisions.yml` when:
 
@@ -153,7 +153,7 @@ A record can carry several labels. None of the four labels are computed automati
 
 ## Scores
 
-`scores.{activity,maturity,learning,contribution,docs,overall}` is a 0-100 scale per axis. The framework uses `overall` as the default ranking when no other sort is selected.
+`scores.{activity,maturity,learning,contribution,docs,overall}` is a 0-100 scale per axis. Scores show on record pages and do not drive the browse order; the default order is `browse.defaultSort` (`recently-updated`). Only `scores.activity` feeds the collection `quality` and `active` presets.
 
 ## What curators should never do
 

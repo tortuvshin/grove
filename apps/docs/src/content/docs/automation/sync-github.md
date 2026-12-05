@@ -5,7 +5,7 @@ description: Keep stars, forks, license, language, and topics fresh by refreshin
 
 `grove sync github` fetches every record's repository from the GitHub REST API and writes the result to the **GitHub sync cache** — one JSON file per record under `paths.githubCache` (default `data/cache/github/<slug>.json`). Record YAML is read, never written: curators own `data/records/`, the sync bot owns the cache, and reviewers own `data/decisions.yml`. A sync pull request only ever touches the cache directory, so its diff is star counts and timestamps, not your curated records.
 
-This guide is for site maintainers who run (or schedule) the sync. If you're a contributor adding a single record, you don't need to read this — the scaffolded workflow runs it on a schedule, not on your PR.
+This guide is for site maintainers who run (or schedule) the sync. If you're a contributor adding a single record, you don't need to read this — the reference app's `sync-github.yml` workflow (copied from `apps/example` into your repo) runs it on a schedule, not on your PR.
 
 ## Enable
 
@@ -21,7 +21,7 @@ integrations: {
 },
 ```
 
-`integrations.github` can also be a single boolean (`github: true`), which expands to all three sub-flags via `normalizeGithubIntegration`.
+`integrations.github` can also be a single boolean (`github: true`), which turns on `metadata`, `contributors` and `health` via `normalizeGithubIntegration`. `candidates` stays off unless set explicitly in the object form (see [Channel and media candidates](#channel-and-media-candidates)).
 
 :::note[`health: true` writes `health` into the cache entry]
 When `integrations.github.health` is enabled, every record synced via the API path gets a `health` block in its cache entry (derived by `classifyHealth` in `packages/core/src/health.ts`) — one file per record, so two records syncing at once never contend for the same file. `data/health.yml` is only read as a fallback for records with no health in the cache or inline.
@@ -161,9 +161,9 @@ On its own, `--limit` takes the **first N files alphabetically**, so running `--
 
 ## Authentication
 
-`fetchGithubMetadata` reads exactly one source for a token: the `GITHUB_TOKEN` environment variable (`packages/core/src/github.ts`, `token = process.env.GITHUB_TOKEN`). There is no fallback to `gh auth token` or any other CLI — the code never shells out to `gh`.
+`fetchGithubMetadata` reads `GH_TOKEN` first, then `GITHUB_TOKEN` (`resolveGithubToken()` in `packages/core/src/github.ts`). There is no fallback to `gh auth token` or any other CLI — the code never shells out to `gh`.
 
-If `GITHUB_TOKEN` is unset, requests go out unauthenticated with only `Accept`, `X-GitHub-Api-Version`, and `User-Agent: grove` headers. Unauthenticated requests are subject to GitHub's per-IP rate limit, which is tighter than the authenticated one — set `GITHUB_TOKEN` in CI (as the scaffolded workflow already does) to avoid hitting it on directories with more than a handful of records.
+If neither `GH_TOKEN` nor `GITHUB_TOKEN` is set, requests go out unauthenticated with only `Accept`, `X-GitHub-Api-Version`, and `User-Agent: grove` headers. Unauthenticated requests are subject to GitHub's per-IP rate limit, which is tighter than the authenticated one — set a token in CI (as the reference app's workflow does with `GH_TOKEN`) to avoid hitting it on directories with more than a handful of records.
 
 `enrichFromGithubHtml` (the HTML fallback) never sends a token — it's a plain unauthenticated `fetch` of the public repo page and, for license only, `img.shields.io`.
 
@@ -198,6 +198,11 @@ github:
     language: Go
     pushed_at: "2026-08-10T18:21:33Z"
     updated_at: "2026-08-12T09:14:01Z"
+    created_at: "2023-06-26T19:23:41Z"       # only when present
+    owner:                                   # only when present
+      login: ollama
+      type: Organization
+      html_url: https://github.com/ollama
     archived: false
     disabled: false
     default_branch: main
@@ -224,7 +229,8 @@ Notes on this shape:
 
 - `license.spdx_id` and `license.name` are both set to the **same** string (whichever GitHub returned — SPDX id preferred, falling back to the license's display name). The API's own `license.name` (which can differ from the SPDX id) is not fetched into a separate field.
 - `latestReleaseAt` and `homepage` live at the top level of `github`, not nested inside `repository` — that's deliberate (see the comment on `buildGithubSyncPatch`).
-- Fields `fetchGithubMetadata` fetches from the API but that `buildGithubSyncPatch` never writes back: `watchers_count`, `created_at`, `description`, `html_url`, `size`, `visibility`, `fork`, `private`. If you need one of those, it isn't part of the sync's write surface today.
+- `created_at` and `owner` (`login`, `type`, `html_url`) are written only when present; they feed the record page's `dateCreated` and `author`.
+- Fields `fetchGithubMetadata` fetches from the API but that `buildGithubSyncPatch` never writes back: `watchers_count`, `description`, `html_url`, `size`, `visibility`, `fork`, `private`. If you need one of those, it isn't part of the sync's write surface today.
 - A sync also drops `github.latestRelease`, `github.files`, and `github.labels` if they're present — leftover full-blob fields an older sync version wrote that nothing reads today. `github.languages` and `github.activity` are kept; they're read by the record page.
 
 For an HTML-fallback sync:
@@ -360,7 +366,7 @@ import {
 
 const ref = parseGithubRepoUrl("https://github.com/ollama/ollama");
 if (ref) {
-  const metadata = await fetchGithubMetadata(ref); // reads process.env.GITHUB_TOKEN by default
+  const metadata = await fetchGithubMetadata(ref); // reads GH_TOKEN, then GITHUB_TOKEN, by default
   if (metadata) {
     const patch = buildGithubSyncPatch(metadata, previousEntry.github);
     // ...fold it into a cache entry with nextGithubCacheEntry and

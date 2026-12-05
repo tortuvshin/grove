@@ -42,7 +42,7 @@ request, so `init` works offline.
 **Writes:**
 
 - `<directory>/package.json` (scripts `dev`, `build`, `check`;
-  `@grove-dev/{core,astro,cli}` pinned to the CLI version — the registry
+  `@grove-dev/{core,astro,cli}` at `^<CLI version>` — the registry
   is not a dependency, its files are copied into `src/`)
 - `<directory>/tsconfig.json` (Astro base config with the `@/*` path alias)
 - `<directory>/components.json`
@@ -75,8 +75,14 @@ request, so `init` works offline.
 Steps 1–3 are transactional: if any of them fails, every file `init`
 wrote is removed again, so the retry is simply `grove init`.
 
-It does **not** scaffold `content/`, `public/`, `data/taxonomy/`,
-`data/collections/`, or `.github/` — see the
+`init` writes no `.gitignore`. Add one before your first commit that
+covers `node_modules/`, `dist/`, `.astro/`, `data/generated/*` and the
+generated public files (`llms*.txt`, `sitemap.xml`, `robots.txt`,
+`og-image.svg`, `og/`); `apps/example/.gitignore` is a working copy.
+
+It does **not** scaffold `public/`, `data/` (taxonomy, collections),
+`.github/`, or anything under `content/` besides the one sample
+record — see the
 [deployment](/deployment/overview/) and
 [automation](/automation/scheduled/) guides for what to add by hand.
 The scaffolder does not prompt at runtime — the blueprint and
@@ -92,10 +98,10 @@ pnpm dev
 
 **Common errors:**
 
-- `Install failed` — the scaffold itself completed; run `pnpm install`
-  inside `<directory>/` to retry.
-- `Directory not empty` — when omitting `<directory>`, the current
-  directory must be empty.
+- `<path> is not empty. Choose a new directory.` — the target must be
+  empty, whether it is a named directory or `.`.
+- `<pm> exited with <code>` from the final install — the scaffold
+  itself completed; run `<pm> install` inside `<directory>/` to retry.
 
 ## `grove update`
 
@@ -244,7 +250,11 @@ sitemap, `llms.txt`, `robots.txt`, and `og-image.svg`.
 - `public/llms.txt` — site description and directory link, then collections, categories and about pages; no per-record content.
 - `public/llms-full.txt` — one index line plus one detail section per visible record.
 - `public/robots.txt` — robots policy with filter-URL guard.
-- `public/og-image.svg` — brand-coloured OG card.
+- `public/og-image.svg` — brand-colored OG card.
+- `public/og/**.png` — per-page OG cards (home, default, records,
+  collections, categories, stacks, licenses), with
+  `data/generated/og-manifest.json`.
+- `public/badges/featured.svg`, `featured-dark.svg` — the README badge.
 
 **Output:**
 
@@ -317,8 +327,8 @@ as a Markdown table.
 
 **Behavior:**
 
-- `repoUrl` is the canonical field. If `repoUrl` and `links.github`
-  disagree, `repoUrl` wins and a warning is printed.
+- `repoUrl` is the canonical field. It wins over `links.github`; a
+  disagreement is not reported.
 - API hits `https://api.github.com/repos/<owner>/<repo>`. On rate
   limit or transient failure, falls back to scraping the repo page
   HTML for license, language, topics, and homepage.
@@ -465,7 +475,7 @@ Refresh the local contributors aggregation from GitHub.
 **Output:**
 
 ```
-[sync contributors] N contributors from M repositories → data/generated/contributors.json
+[sync contributors] N contributors from 1 repository → data/generated/contributors.json
 ```
 
 **Behavior:**
@@ -491,8 +501,9 @@ Write a report of records that need human review.
 
 **Reads:**
 
-- `content/records/*.md` and `data/records/*.yml`
-- `data/generated/records.full.json` (if present)
+- `content/records/*.md` and `data/records/*.yml`, merged through the
+  shared record normalizer with `paths.githubCache`, `paths.overrides`,
+  `paths.health` and `paths.decisions`
 
 **Writes:**
 
@@ -508,8 +519,9 @@ Write a report of records that need human review.
   - ...
 ```
 
-**Behavior:** The `cleanup.yml` workflow runs this on a monthly
-cron and opens a PR with the report. The CLI does not delete or
+**Behavior:** The reference app's `cleanup.yml` workflow runs this on
+the 1st of each month and writes the output to the job summary; it
+opens no PR. The CLI does not delete or
 hide records — that is a curator's call, made via `decisions.yml`.
 
 ## `grove audit`
@@ -544,14 +556,15 @@ are accepted; requires `audit.pages[]`).
 
 | Category | Metric / score | Threshold |
 |---|---|---|
-| scores | performance, accessibility, bestPractices, seo | `≥ 1.00` each |
-| metrics | LCP | `≤ 1800 ms` |
-| metrics | CLS | `≤ 0.05` |
-| metrics | TBT | `≤ 100 ms` |
+| scores | performance, accessibility, bestPractices, seo | `≥ 0.9` each |
+| metrics | LCP | `≤ 2500 ms` |
+| metrics | CLS | `≤ 0.25` |
+| metrics | TBT | `≤ 200 ms` |
 
 404 pages are scored but skipped from the budget — Lighthouse cannot
 meaningfully measure a 404 (all scores come back as 0, all metrics as
-Infinity).
+Infinity). `empty` pages skip the SEO score (they are noindex on
+purpose).
 
 **Writes:** `--json <path>` writes `{ results, violations }`.
 `--junit <path>` writes an XML test suite `grove-audit` with one
@@ -570,10 +583,11 @@ path. On Linux, `--no-sandbox` is added automatically. `--headless=new
 ✓ mobile  /projects/
 ✓ desktop /
 ✗ 1 budget violation(s)
-  [mobile] /projects/coolify/ score.performance: expected 1, got 0.92
+  [mobile] /projects/coolify/ score.performance: expected 0.9, got 0.84
 ```
 
-**Final line:** `✓ N page/profile combinations passed the budget` or
+**Final line:** `✓ N page/profile combinations passed the budget
+(scores ≥ 0.9, lcp ≤ 2500ms, cls ≤ 0.25, tbt ≤ 200ms)` or
 `✗ N budget violation(s)` with a list of each violation. Exit code is
 1 when any violation is found, otherwise 0.
 
@@ -609,7 +623,7 @@ Implementation in `packages/cli/src/seo-cli.ts`; the checks in
 - a canonical that is missing, duplicated, or not the page's own URL;
 - a `noindex` page listed in the sitemap, or an indexable page missing
   from it;
-- a record, collection, category, stack or licence page whose robots meta
+- a record, collection, category, stack or license page whose robots meta
   disagrees with `seo.*IndexPolicy` (policy-excluded pages must say
   `noindex,follow`);
 - a page without the parameter-URL robots script;
@@ -682,11 +696,11 @@ file. Implementation in `packages/cli/src/collection-cli.ts`.
 |---|---|---|
 | `--from <path>` **(required)** | Source filter path — your directory URL with its query, e.g. `/projects/?stack=flutter&category=finance`; only the query string is read | — |
 | `--slug <slug>` **(required)** | Slug for the new collection file | — |
-| `--title <title>` | Collection title | humanised slug (e.g. `My Slug`) |
+| `--title <title>` | Collection title | humanized slug (e.g. `My Slug`) |
 | `--description <description>` | Collection description | `Curated collection built from <from>.` |
 
 **Query parsing** uses `URLSearchParams` on the substring after the
-first `?`. Recognised keys:
+first `?`. Recognized keys:
 
 | URL key | Maps to |
 |---|---|
@@ -723,7 +737,10 @@ seo:
 Wrote /<abs>/data/collections/<slug>.yml
 ```
 
-Exit code is always 0 on success. The CLI does not run a follow-up
+Exit code is always 0 on success. A slug or value `grove check` would
+reject (for example a slug with capitals or underscores) is refused:
+the problems are printed as `path: message`, nothing is written, and
+the command exits 1. The CLI does not run a follow-up
 `grove check`; do that yourself to make sure the new collection
 loads.
 
@@ -760,12 +777,15 @@ and write it to `README.md` (or `--path`). Implementation in
 - `grove.config.ts` — `site.name`, `site.tagline?`, `site.description?`,
   `site.url?`, `site.repoUrl?`, and the `readme` block (title, tagline,
   intro, etc.).
-- `content/records/*.md` and `data/records/*.yml` — every record file. For each, the CLI
-  reads `slug`, `name`, `description`, `category`, `repoUrl` (falls
-  back to `links.github`), `homepageUrl` (falls back to `links.website`),
-  `visibility`, `stars` (from `github.stars` or `github.repository.stargazers_count`),
-  `license` (from `github.license`).
-- `data/taxonomy/categories.yml` — parsed array of `{ id, name }`.
+- `content/records/*.md` and `data/records/*.yml` — every record file,
+  merged through the shared record normalizer with `paths.githubCache`,
+  `paths.overrides`, `paths.health` and `paths.decisions`. For each,
+  the CLI reads `slug`, `name`, `description`, `category`, `repoUrl`
+  (falls back to `links.github`), `homepageUrl` (falls back to
+  `links.website`), `visibility`, and `stars` and `license` from the
+  merged `github` block.
+- `<paths.taxonomyDir>/categories.yml` — parsed array of `{ id, name }`.
+  Required: the command fails if the file is missing.
 
 Records with `visibility: hide` or `visibility: remove` are dropped.
 
@@ -836,10 +856,10 @@ set has drifted from what's on disk (`--check`).
 
 **Reads:**
 
-- The packaged icon set under the CLI's own scaffold source
-  (`public/icons/` inside the resolved scaffold — the installed
-  `@grove-dev/cli` package's bundled `site/` directory, or, in the
-  monorepo, `apps/example/`).
+- The icon set shipped in the project's installed `@grove-dev/astro`
+  (`assets/icons/`). The command fails if `@grove-dev/astro` is not
+  installed. It always writes to `./public/icons/` (not
+  `paths.publicDir`).
 - `public/icons/.grove-icons.json` in the current directory — the
   sha256 manifest of files Grove previously wrote, used to tell a
   consumer-edited file from an untouched one.

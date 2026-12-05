@@ -24,7 +24,7 @@ import { Aside, Card, CardGrid, FileTree, LinkButton, LinkCard, Tabs, TabItem } 
     - distribution-channels.yml # distribution surfaces (npm, PyPI, Homebrew, etc.)
 </FileTree>
 
-Only these six filenames are read. Files with other names in `data/taxonomy/` are ignored — there is no custom-taxonomy mechanism in V1.
+Only these six filenames, plus the optional `subjects.yml`, are read. Files with other names in `data/taxonomy/` are ignored — there is no custom-taxonomy mechanism in V1.
 
 ## The six taxonomy files
 
@@ -128,7 +128,7 @@ A site without the file simply has no subjects. Unlike the other vocabularies it
     **File position is display order.** Filter options render in the order entries appear in the file; an explicit numeric **`order`** field overrides file position when present.
   </Card>
   <Card title="description" icon="info">
-    **`description`** (optional) passes through into the generated site config along with `id` and `name`; no bundled taxonomy page renders it yet.
+    **`description`** (optional) is the term page's intro paragraph and meta description. Under `seo.taxonomyIndexPolicy: "editorial"` a term without one is noindex.
   </Card>
   <Card title="color" icon="setting">
     **`color`** (optional, `stacks.yml`) passes through into the generated taxonomy JSON alongside `id` and `name`; no bundled component renders it yet.

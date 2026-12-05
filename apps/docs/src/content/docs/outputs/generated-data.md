@@ -20,8 +20,10 @@ when you are debugging why a file looks stale.
 | `site-config.json` | Resolved `grove.config.ts` plus taxonomy and counts |
 | `og-manifest.json` | OG card path → content hash, so unchanged cards are not re-rendered |
 
-All five come out of `generate()` in `packages/core/src/build-data.ts`, which
-`prepareDirectory()` runs as the first step of the build pipeline.
+The four record and config files come out of `generate()` in
+`packages/core/src/build-data.ts`; `og-manifest.json` is written by
+`buildOgImages()` in `packages/core/src/og-image.ts`. `prepareDirectory()`
+runs both as part of the build pipeline.
 
 ## Written only by their own command
 
@@ -81,9 +83,13 @@ repositories to aggregate.
   "name": "My Space",
   "tagline": "…",
   "description": "…",
-  "siteUrl": "https://example.com",
+  "siteUrl": "https://example.com", // site.url, else "https://example.com"
   "repoUrl": "https://github.com/you/your-space",
+  "logo": "/logo.svg",
+  "organization": { /* only when site.organization is set */ },
+  "favicon": "/favicon.svg",
   "locale": "en",
+  "twitter": "@you",
   "press": [ /* site.press mentions */ ],
   "nav": [ /* … incl. children / menu */ ],
   "outbound": { "ref": "example.com", "skipHosts": [] }, // ref resolved: false when off
@@ -92,9 +98,11 @@ repositories to aggregate.
   "analytics": { /* … */ },
   "seo": { /* recordIndexPolicy, collectionIndexPolicy, taxonomyIndexPolicy */ },
   "browse": { /* … */ },
+  "card": { /* listing-card display */ },
   "theme": { /* … */ },
   "integrations": { /* … */ },
   "contributors": { /* … */ },
+  "recordPage": { /* … */ },
   "taxonomy": {
     "categories": [], "stacks": [], "platforms": [],
     "topics": [], "distributionChannels": [], "licenses": [],

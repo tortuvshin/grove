@@ -22,7 +22,7 @@ pnpm exec grove cleanup --strict  # exits 1 when there are candidates (CI gate)
 
 There's no other flag — no `--delete`, no threshold override on the command line.
 
-The command prints to stdout (`packages/cli/src/index.ts:207-213`):
+The command prints to stdout (the `cleanup` command in `packages/cli/src/index.ts`):
 
 ```
 [cleanup] 4 candidate(s) → /absolute/path/to/data/generated/cleanup-report.json
@@ -73,16 +73,16 @@ When the block *was* produced by `classifyHealth()`, `cleanupCandidate` is `true
 }
 ```
 
-Every `candidates[]` entry has exactly these eight fields (`CleanupCandidate` in `packages/core/src/decisions.ts:12-21`): `slug`, `name`, `url`, `status`, `tier`, `staleReason`, `lastCommitAt`, `stars`. `name` comes from `record.name`; `url` falls back through `links.github` → `links.website` → `links.source` → `""`; `stars` and `lastCommitAt` come from `record.github.repository.stargazers_count` / `.pushed_at` (`0` / `null` when absent). There's no `reasons` or `cleanupCandidate` field on the report entries — those live only on the source `health:` block, not the report.
+Every `candidates[]` entry has exactly these eight fields (`CleanupCandidate` and `toCandidate()` in `packages/core/src/decisions.ts`): `slug`, `name`, `url`, `status`, `tier`, `staleReason`, `lastCommitAt`, `stars`. `name` comes from `record.name` (or `record.title` for `kind: resource` records); `url` falls back through `links.github` → `links.website` → `links.source` → `""`; `stars` and `lastCommitAt` come from `record.github.repository.stargazers_count` / `.pushed_at` (`0` / `null` when absent). There's no `reasons` or `cleanupCandidate` field on the report entries — those live only on the source `health:` block, not the report.
 
 ## How to act on a candidate
 
 - **Keep as-is.** The report is informational; do nothing.
-- **Write a decision.** Add an entry to `data/decisions.yml` with `id`, and `decision: { visibility, reason, reviewedBy?, reviewedAt? }`. `visibility` is one of `highlight`, `keep`, `needs_review`, `hide`, `remove`, `historical` (`decisionVisibilitySchema`, `packages/core/src/schema.ts:55-63`). This is applied at build time via `generate()` — it changes what renders, not what `grove cleanup` reports next run.
-- **`hide` or `remove`.** Both are excluded from `data/generated/records.index.json` (the listing payload) and from `public/sitemap.xml` (`packages/core/src/build-data.ts:211-212`, `packages/core/src/sitemap.ts:120`). Both are still present in `data/generated/records.full.json`, which keeps every record "regardless of visibility" (`packages/core/src/build-data.ts:78`).
+- **Write a decision.** Add an entry to `data/decisions.yml` with `id`, and `decision: { visibility, reason, reviewedBy?, reviewedAt? }`. `visibility` is one of `highlight`, `keep`, `needs_review`, `hide`, `remove`, `historical` (`decisionVisibilitySchema` in `packages/core/src/schema.ts`). This is applied at build time via `generate()` — it changes what renders, not what `grove cleanup` reports next run.
+- **`hide` or `remove`.** Both are excluded from `data/generated/records.index.json` (the listing payload) and from `public/sitemap.xml` (the visibility filters in `packages/core/src/build-data.ts` and `packages/core/src/sitemap.ts`). Both are still present in `data/generated/records.full.json`, which keeps every record "regardless of visibility" (`packages/core/src/build-data.ts`).
 - **Delete it for good.** There's no archive-directory convention in the framework — `generate()` and `cleanupStale()` read whatever record files are in `paths.bodiesDir` (`.md`) and `paths.recordsDir` (`.yml`). To drop a record entirely, delete or move its file out of those directories.
 
-Re-running `grove cleanup` with no source changes produces the same JSON — it's a read-only report over whatever `health:` data is currently on disk.
+Re-running `grove cleanup` with no source changes produces the same candidates; only `generatedAt` changes. It's a read-only report over whatever `health:` data is currently on disk.
 
 ## See also
 

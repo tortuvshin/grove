@@ -65,7 +65,7 @@ reviewers.
 | Add a record | Maintainer review | PR review |
 | Remove a record | Maintainer review | PR review (with a `remove` decision in the same PR) |
 | Edit a record's content fields | Maintainer review | PR review |
-| Edit a record's health entry | Derived, then reviewed | `grove sync github` rewrites `data/health.yml` when `integrations.github.health` is on. Review the diff rather than editing entries by hand. See [Maintain health signals](/content/health-classification/) |
+| Edit a record's health entry | Derived, then reviewed | `grove sync github` writes each record's health into its cache entry (`data/cache/github/<slug>.json`) when `integrations.github.health` is on. Review the sync PR diff rather than editing health by hand, and use `data/decisions.yml` to override visibility. See [Maintain health signals](/content/health-classification/) |
 | Mark a record as `highlight` / `keep` / `hide` | Curator or maintainer | PR to `data/decisions.yml` |
 | Add a new `category` | Maintainer review | The second record in a category is the PR that establishes it |
 | Edit `grove.config.ts` | Maintainer review | PR review (often needs a second pair of eyes for breaking changes) |
@@ -142,7 +142,8 @@ This means:
   packages are maintained by the framework's own maintainer team.
 - **Forks are welcome.** If a directory's governance goes in a
   direction you disagree with, fork it. The data is yours to take.
-  The license is MIT.
+  The Grove framework is MIT-licensed; a directory's data and content
+  are under whatever license that directory chooses.
 
 ## Tooling the framework does provide
 

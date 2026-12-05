@@ -96,7 +96,7 @@ Page-specific copy (the home page's section headings, the about page, the submis
 
 ## 3. Components
 
-Components live in your `src/components/{ui,grove,site}/` directory — installed by `grove init` from the `@grove` registry. The registry ships 35 domain components (`grove/`), 6 primitives (`ui/`), and 1 site chrome (`site/`), grouped into feature items (`shell`, `project-card`, `browse`, `record`, …). See [Components](/customize/components/) for the item list and the data contract. Override by editing the file directly:
+Components live in your `src/components/{ui,grove,site}/` directory — installed by `grove init` from the `@grove` registry. The registry ships 46 domain components (`grove/`), 7 primitives (`ui/`), and 2 site-chrome components (`site/`), grouped into feature items (`shell`, `project-card`, `browse`, `record`, …). See [Components](/customize/components/) for the item list and the data contract. Override by editing the file directly:
 
 ```astro
 ---
@@ -141,6 +141,6 @@ If any step fails, the error is usually in the same place you last edited.
 ## Related
 
 - [Branding](/customize/branding/) — site identity
-- [Theme](/customize/theme/) — colour tokens
+- [Theme](/customize/theme/) — color tokens
 - [Components](/customize/components/) — override pattern
 - [Custom pages](/customize/pages/) — adding new pages

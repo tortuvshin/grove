@@ -49,7 +49,7 @@ import { Aside, CardGrid, LinkButton, LinkCard, Steps, Tabs, TabItem } from '@as
    </Aside>
 
    <Aside type="note" title="What you should see">
-     Save the file. The dev server picks it up immediately and the project appears in your local directory at `http://localhost:4321/projects/my-project/`.
+     Save the file, then run `pnpm exec grove check` (or restart `pnpm dev`) to regenerate `data/generated/`. The dev server then serves the page at `http://localhost:4321/projects/my-project/`.
    </Aside>
 
 2. ### Validate the record
@@ -75,7 +75,7 @@ import { Aside, CardGrid, LinkButton, LinkCard, Steps, Tabs, TabItem } from '@as
    </Tabs>
 
    <Aside type="note" title="What you should see">
-     You should see `[grove] 1 records prepared; sitemap and llms files updated.` and an `astro check` summary. If a field is wrong, the error points to the file and field name. Fix and re-run.
+     You should see `[grove] N records prepared; sitemap and llms files updated.` (2 if the sample `grove.md` is still there) and an `astro check` summary. If a field is wrong, the error points to the file and field name. Fix and re-run.
 
      `grove check` is the only command you need for day-to-day validation — it bundles `validate`, generation, sitemap, llms, robots, og-image, and `astro check` into a single invocation.
 

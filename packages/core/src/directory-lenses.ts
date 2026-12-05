@@ -10,9 +10,9 @@
  * The lens id is what shows up in the URL as `?lens=...`. For
  * label-based lenses, the lens id is the same as the label.
  *
- * The curated lenses in `PRIMARY_LENSES` are rendered as top-row tabs. The rest
- * remain in the union type for URL deep-linking and future use, but are
- * not shown in the UI by default.
+ * `PRIMARY_LENSES` lists the ordering lenses. Which lenses a page shows as
+ * tabs is up to the page (the registry browse page passes its own list);
+ * every id stays in the union type for URL deep-linking.
  */
 
 import { directoryHref } from './directory-search.js';
@@ -122,7 +122,11 @@ export const LENSES: LensDef[] = [
 ];
 
 /**
- * The curated lenses shown as top-row tabs on /items.
+ * Ordering lenses, kept for `isPrimaryLens()` and URL deep-links.
+ *
+ * Note: the registry browse page does not read this list. It renders
+ * its own tabs (`all`, `hot`, `mature`) through SmartLensTabs' `lensIds`
+ * prop and moves orderings into the sort select.
  *
  * These three are ordering views over the WHOLE directory, not filters:
  * every item stays reachable from every tab, so a visitor can never land

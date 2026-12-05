@@ -14,7 +14,8 @@ This page documents every field, every default, and shows both a
 
 ## Minimal config
 
-The smallest viable config. The CLI scaffolds this for you.
+The smallest viable config. `grove init` writes a fuller one (tagline,
+description, URL, a nav, theme and four browse facets).
 
 ```ts
 // grove.config.ts
@@ -38,7 +39,8 @@ are used.
 
 ## Full config
 
-Every optional field, set explicitly.
+A fuller config showing the common optional fields; see the field
+reference below for the rest.
 
 ```ts
 // grove.config.ts
@@ -71,9 +73,9 @@ export default defineConfig({
 
   nav: [
     { label: "Home", href: "/" },
-    { label: "Browse", href: "/projects" },
-    { label: "About", href: "/about" },
-    { label: "Submit", href: "/submit" },
+    { label: "Browse", href: "/projects/" },
+    { label: "About", href: "/about/" },
+    { label: "Submit", href: "/submit/" },
   ],
 
   footer: {
@@ -81,8 +83,8 @@ export default defineConfig({
       {
         heading: "Discover",
         items: [
-          { label: "Browse", href: "/projects" },
-          { label: "About", href: "/about" },
+          { label: "Browse", href: "/projects/" },
+          { label: "About", href: "/about/" },
         ],
       },
       {
@@ -207,7 +209,8 @@ is supported today. Determines the record kind (`project` /
 | `description` | `string` | `undefined` | Longer description. Used for `<meta name="description">` and `llms.txt`. |
 | `url` | `string` (URL) | `undefined` | The canonical site URL. Used in `sitemap.xml` and OG tags. |
 | `repoUrl` | `string` (URL) | `undefined` | The space's GitHub repo URL. Used in the "view source" link and PR templates. |
-| `logo` | `string` | `undefined` | Header logo, a path under `public/`. Also the structured-data Organization logo when `organization.logo` is unset — unless it is an SVG, which is never emitted there. |
+| `logo` | `string` | `undefined` | Header and footer logo, a path under `public/`. Also the structured-data Organization logo when `organization.logo` is unset — unless it is an SVG, which is never emitted there. |
+| `favicon` | `string` | `undefined` | Favicon, a path under `public/` (e.g. `/favicon.svg`). When unset, a generated square filled with `theme.primaryColor` (near-black `#18181b` without one) is used. |
 | `organization` | `{ logo?, sameAs?, alternateName? }` | `undefined` | The Organization node every page's JSON-LD carries. `logo` is a raster image (PNG or JPEG, at least 112×112 px) under `public/` or an absolute URL; `sameAs` lists the site's profiles elsewhere; `alternateName` is another name it goes by. `grove check` warns about an SVG or a too-small logo. See [SEO → JSON-LD](/outputs/seo/#json-ld). |
 | `locale` | `string` (BCP-47) | `"en"` | Site language. Drives `<html lang>`, `og:locale` (written `language_TERRITORY`, e.g. `en_US`), and JSON-LD `inLanguage`. |
 | `twitter` | `string` | `undefined` | Twitter/X handle (e.g. `@myproject`). Emitted as `twitter:site` on every page. |
@@ -235,7 +238,7 @@ sitemap. See [SEO & social → Index policy](/outputs/seo/#index-policy).
 |---|---|---|---|
 | `recordIndexPolicy` | `"all" \| "editorial" \| "editorial-and-reviewed"` | `"all"` | Record detail pages. `editorial`: a non-empty Markdown body. `editorial-and-reviewed`: a body and `curation.reviewed: true`. |
 | `collectionIndexPolicy` | `"all" \| "editorial"` | `"all"` | Collection pages. `editorial`: an `editorial.introduction` or a Markdown `content` body. |
-| `taxonomyIndexPolicy` | `"all" \| "editorial"` | `"all"` | Category, stack and licence pages. `editorial`: the term has a `description` in `data/taxonomy/*.yml`. A licence page also renders an optional guide from `content/pages/licenses/<id>.md` above its list. |
+| `taxonomyIndexPolicy` | `"all" \| "editorial"` | `"all"` | Category, stack and license pages. `editorial`: the term has a `description` in `data/taxonomy/*.yml`. A license page also renders an optional guide from `content/pages/licenses/<id>.md` above its list. |
 | `taxonomyMinCount` | `number` | `1` | Fewest visible records a category, stack or license page needs to be indexed. A thinner term still renders, with `noindex,follow`, and stays out of the sitemap. |
 | `staticPaths` | `string[]` | `["about/", "contributors/"]` | Site-relative static pages listed in `sitemap.xml` besides records, collections and taxonomy pages. Set it when you rename or add a static page, e.g. `["about/", "community/"]`. Never list noindex routes such as `submit/`. |
 | `retiredBrands` | `string[]` | `[]` | Former names of the site. `grove seo` fails when one still appears in a title, `og:site_name` or page text. |
@@ -619,8 +622,8 @@ you need.
 | `bodiesDir` | `"content/records"` | Markdown records (`<slug>.md`, frontmatter plus body) — the default record format — and bodies that legacy YAML records point at with `content:` |
 | `publicDir` | `"public"` | Static assets served as-is |
 | `taxonomyDir` | `"data/taxonomy"` | Controlled category, stack, platform, and distribution-channel values |
-| `generatedDir` | `"data/generated"` | Auto-generated JSON; gitignored |
-| `health` | `"data/health.yml"` | Legacy health file (gitignored by default) |
+| `generatedDir` | `"data/generated"` | Auto-generated JSON; add it to your `.gitignore` (the reference app ignores `data/generated/*`) |
+| `health` | `"data/health.yml"` | Legacy health file |
 | `githubCache` | `"data/cache/github"` | GitHub sync cache: one `<slug>.json` per record, written only by `grove sync github`. **Commit it** — see below |
 | `decisions` | `"data/decisions.yml"` | Human curation decisions |
 | `overrides` | `"data/overrides.yml"` | Manual patches for imported records |
@@ -646,14 +649,16 @@ inline blocks with `grove migrate github-cache`.
 ## Type-safe config
 
 Use `defineConfig` from `@grove-dev/core`. It provides TypeScript
-types and Zod validation, so misspelled fields or wrong types fail
-at config-load time, not at the first `grove check` run.
+types and Zod validation. Wrong types fail at config-load time. A
+misspelled key is flagged by TypeScript in the editor and by
+`astro check`, but Zod drops unknown keys silently at load — except
+the removed top-level `facets`, which is rejected.
 
 ```ts
 import { defineConfig } from "@grove-dev/core";
 
 export default defineConfig({
-  // TypeScript will autocomplete fields and reject unknown ones.
+  // TypeScript autocompletes fields and flags unknown ones.
 });
 ```
 
@@ -667,5 +672,3 @@ type safety.
   and writes to the paths declared here.
 - **[Record schema](/reference/record-schema/)** — what the
   records in `recordsDir` look like.
-- **[Record schema](/reference/record-schema/)** — which `blueprint`
-  value to pick.

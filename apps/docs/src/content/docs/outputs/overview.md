@@ -30,11 +30,13 @@ working set; they are yours to change or delete.
 | Category | `/categories/<name>/` | records in that category |
 | Stacks index | `/stacks/` | `data/taxonomy/stacks.yml` |
 | Stack | `/stacks/<name>/` | records with that stack |
+| Licenses index | `/licenses/` | `data/taxonomy/licenses.yml` |
 | License | `/licenses/<name>/` | records with that license |
 | About | `/about/` | your Astro page, reading a content page |
 | Contributors | `/contributors/` | `data/generated/contributors.json`, plus records' `submittedBy` ("Added by the community") |
 | Submit | `/submit/` | your Astro page |
-| 404 | `/404/` | your Astro page |
+| Empty state | `/empty/` | your Astro page (`noindex`) |
+| 404 | `/404.html` (served for unknown paths) | your Astro page |
 
 `<prefix>` defaults to `projects`. Override it with `routes.directory` in
 `grove.config.ts`; the resolved value surfaces as
@@ -117,7 +119,7 @@ See [Programmatic API](/reference/api-core/) for the signatures.
 | `public/sitemap.xml`, `public/llms.txt`, `public/llms-full.txt` | Same |
 | `public/og/**` | Same. Satori-rendered; a render failure logs and falls back to `/og-image.svg` rather than failing the build |
 | `public/robots.txt`, `public/og-image.svg`, `public/badges/featured*.svg` | Same, but only while Grove still owns them — see below |
-| `public/icons/**` | Every Astro build, or explicitly with `grove icons sync` (`--check` reports drift, `--force` overwrites local edits) |
+| `public/icons/**` | Every Astro build, or explicitly with `grove icons sync` (`--check` reports drift, `--force` overwrites local edits and deletes your own icons in `stacks/` and `platforms/`) |
 | `data/generated/contributors.json`, `repo-stats.json` | `grove sync contributors` |
 | `data/generated/cleanup-report.json` | `grove cleanup` |
 | `README.md` sentinel block | `grove readme generate` |

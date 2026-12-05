@@ -1,6 +1,6 @@
 ---
 title: Theme
-description: Change colours, radius, density, and container width through grove.config.ts theme tokens.
+description: Change colors, radius, density, and container width through grove.config.ts theme tokens.
 ---
 
 Theme tokens are read from `grove.config.ts` and applied as CSS custom properties on `<html>` (`--grove-theme-primary`, `--grove-radius`, and friends), which the package stylesheet resolves into the runtime design tokens.
@@ -128,27 +128,29 @@ Override any runtime token in `src/styles/global.css` to extend the design syste
 }
 ```
 
+This override changes the light theme only, and only when `theme.primaryColor` is unset (when it is set, the layout writes `--grove-theme-primary*` on `<html>`, which beats a `:root` rule). Set `--grove-theme-primary-foreground`, `--grove-theme-primary-dark` and `--grove-theme-primary-dark-foreground` as well, or prefer `theme.primaryColor`, which derives all four with contrast checks.
+
 ## Light and dark mode
 
 The theme toggle in the header cycles **light → dark → system**; the choice persists in `localStorage` and is applied as a `dark` class on `<html>` before first paint (no flash). "System" follows `prefers-color-scheme`. Override per-theme in `global.css` with `:root` / `:root.dark` selectors.
 
 ## Component-level override
 
-Set CSS variables on a component scope rather than `:root`:
+Set the Tailwind-facing color variables on a component scope rather than `:root`:
 
 ```astro
-<div class="card card--featured" style="--grove-primary: #f59e0b;">
+<div style="--color-primary: #f59e0b; --color-primary-foreground: #111;">
   Featured card
 </div>
 ```
 
-Components inherit the cascade — plain CSS, no JS-driven theme.
+Components inherit the cascade — plain CSS, no JS-driven theme. Setting `--grove-primary` on a descendant does not work: `--color-primary` resolves it once on `:root`, so `bg-primary` and `text-primary` keep the root value.
 
 ## What lives outside `theme`
 
 - Logo, favicon, OG image → `public/`. See [Branding](/customize/branding/).
 - Stack icons → `public/icons/stacks/`. See [Images and assets](/customize/assets/).
-- Layout structures → fork `src/components/*.astro`. See [Components](/customize/components/).
+- Layout structures → edit `src/layouts/*.astro` or `src/components/{grove,ui,site}/*.astro`. See [Components](/customize/components/).
 
 ## Related
 

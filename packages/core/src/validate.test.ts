@@ -243,7 +243,7 @@ describe('validateProject — silent try/catch at lines 54-69 (Zod parse)', () =
       // project requires `name` (min 1). The minimal stub here is
       // missing it, so Zod should reject with one or more
       // zod_error issues — the validation pipeline's structured
-      // error path that CLI's `grove validate` renders.
+      // error path that CLI's `grove check` renders.
       await writeFile(
         join(cwd, 'data', 'records', 'broken.yml'),
         [

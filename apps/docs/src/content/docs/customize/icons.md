@@ -3,7 +3,7 @@ title: Icons
 description: The packaged icon set and grove icons sync.
 ---
 
-`@grove-dev/astro` ships an icon set under `public/icons/`. The Astro integration runs the same `sync` automatically on every build, so most sites never need to interact with it directly.
+`@grove-dev/astro` ships an icon set (in the package's `assets/icons/`) and copies it into your `public/icons/`. The Astro integration runs the same `sync` automatically on every build, so most sites never need to interact with it directly.
 
 ## What `sync` does
 
@@ -25,7 +25,9 @@ pnpm exec grove icons sync --check     # CI gate: exit 1 when drift is detected
 The command exists for two cases the automatic sync deliberately avoids:
 
 - **Restoring a file you hand-edited** — `--force` overwrites; the next build will see the packaged version again.
-- **Failing CI when drift is real** — `--check` reports stale / extra / modified icons and exits non-zero, surfacing the issue to PR review rather than letting it pass.
+- **Failing CI when drift is real** — `--check` reports stale and locally modified icons (plus retired icons Grove used to own) and exits non-zero, surfacing the issue to PR review rather than letting it pass. It does not flag your own extra icons.
+
+`--force` also deletes your own icons in `public/icons/stacks/` and `public/icons/platforms/` — anything not in the packaged set. Keep custom marks elsewhere (for example `public/icons/brands/`) or re-add them after a forced sync.
 
 Drift can happen if you upgrade `@grove-dev/astro` to a version that ships new icons, or if you delete an icon from the packaged set.
 

@@ -32,15 +32,19 @@ import { Aside, Badge, Card, CardGrid, LinkButton, LinkCard, Steps } from '@astr
 
 2. Set the site URL for the production host:
 
-    The canonical URL used for `sitemap.xml`, canonical/OG/Twitter tags, JSON-LD, and `llms.txt` comes from `site.url` in `grove.config.ts`, or from the `SITE_URL` environment variable, which `astro.config.mjs` prefers when it's set:
+    Set `site.url` in `grove.config.ts` to your production domain. It is the URL in `sitemap.xml`, `robots.txt`, `llms.txt`, `llms-full.txt`, and the URLs page models build from `data/generated/site-config.json` (breadcrumb and collection JSON-LD, for example).
+
+    The `SITE_URL` environment variable overrides only Astro's `site`, which `astro.config.mjs` sets like this:
 
     ```js
     site: process.env.SITE_URL || groveConfig.site.url,
     ```
 
-    If **neither** is set, `Astro.site` is `undefined` and the build fails outright — the shared `Seo` layout throws `Seo: \`site\` is not set on the Astro config` rather than silently emitting URLs on a domain you don't own. If `site.url` is set but wrong (still the scaffold's placeholder, or a typo), the build succeeds but every canonical link, sitemap entry, OG image, and the `llms.txt` `Site:` line silently point at the wrong domain.
+    `Astro.site` drives the canonical link, `og:url`/`og:image`, the Twitter tags, and the JSON-LD the shared `Seo` layout emits. Nothing else reads `SITE_URL`.
 
-    Set `SITE_URL` in the host's build environment (see each provider page for exactly where) so the same repo can build a preview under one domain and production under another without editing `grove.config.ts`.
+    If **neither** is set, `Astro.site` is `undefined` and the build fails outright — the shared `Seo` layout throws `Seo: \`site\` is not set on the Astro config` rather than silently emitting URLs on a domain you don't own. If `site.url` is set but wrong (still the scaffold's placeholder, or a typo), the build succeeds but every sitemap entry, `robots.txt` sitemap line, and the links in `llms.txt` / `llms-full.txt` point at the wrong domain — even when `SITE_URL` is right.
+
+    You can still set `SITE_URL` in the host's build environment (see each provider page for where), but it does not replace `site.url`: a preview built under another domain keeps production URLs in the sitemap and `llms.txt`.
 
 </Steps>
 
@@ -82,8 +86,8 @@ Before you point your domain at a new deploy:
 3. `dist/sitemap.xml` is present and lists your production domain, not `example.com`.
 4. `dist/llms.txt` and `dist/llms-full.txt` are present.
 5. A record's detail page exists on disk, e.g. `dist/<your-directory-route>/<some-slug>/index.html`.
-6. `SITE_URL` (or `site.url` in `grove.config.ts`) is your real production domain, not the scaffold placeholder.
-7. `pnpm preview` shows the site the way you expect.
+6. `site.url` in `grove.config.ts` (and `SITE_URL`, if you set it) is your real production domain, not the scaffold placeholder.
+7. `pnpm exec astro preview` shows the site the way you expect.
 
 </Steps>
 
@@ -105,14 +109,14 @@ The reference app ships six GitHub Actions workflows under `.github/workflows/` 
     Weekly cron. Aggregates contributor data and commits it directly.
   </Card>
   <Card title="cleanup.yml" icon="document">
-    First Monday of the month. Posts a triage report to the job summary.
+    1st of each month (05:00 UTC). Posts a triage report to the job summary.
   </Card>
   <Card title="readme.yml" icon="document">
     Weekly cron. Regenerates the README's awesome-list block and opens a PR if it changed.
   </Card>
 </CardGrid>
 
-None of the scheduled workflows touch `dist/` or deploy anything — they update source files (`data/generated/*.json`, `README.md`) and either commit directly or open a PR. A merge to `main` is what triggers `deploy.yml`. See [Scheduled maintenance](/automation/scheduled/) for cadence and triggers.
+None of the scheduled workflows touch `dist/` or deploy anything — they update source files (`data/cache/github/`, `data/generated/contributors.json` and `repo-stats.json`, `README.md`) and either commit directly or open a PR. A merge to `main` is what triggers `deploy.yml`. See [Scheduled maintenance](/automation/scheduled/) for cadence and triggers.
 
 ## Local preview
 
@@ -120,10 +124,10 @@ Before pushing to a host, preview the production build locally:
 
 ```bash
 pnpm build
-pnpm preview
+pnpm exec astro preview
 ```
 
-The `preview` script serves `dist/` on a local port. Walk through every page, check every filter, click every link before you push.
+`astro preview` serves `dist/` on a local port (`grove init` writes no `preview` script). Walk through every page, check every filter, click every link before you push.
 
 ## Related
 

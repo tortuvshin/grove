@@ -162,9 +162,10 @@ export surface — only `defineConfig`, `loadConfig`, and the `GroveConfig` / `G
 are exported from `@grove-dev/core`. There is currently no supported way to fork or extend the
 config schema itself from outside the monorepo. If your integration needs its own configuration,
 read it from a separate file or a namespaced key you parse yourself — don't rely on `grove.config.ts`
-accepting fields Grove's own schema doesn't define, since unknown top-level keys are rejected (see
-the `facets` → `browse.facets` migration note in [Migration guide](/reference/migration/) for what
-that rejection looks like in practice).
+accepting fields Grove's own schema doesn't define, since unknown top-level keys are silently dropped
+by the schema (they never reach `loadConfig`'s result) and TypeScript flags them in `defineConfig`.
+Only the removed `facets` key fails loudly (see the `facets` → `browse.facets` migration note in
+[Migration guide](/reference/migration/)).
 
 ## Best practices
 

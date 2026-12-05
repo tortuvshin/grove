@@ -11,9 +11,9 @@ description: Validate records, regenerate every derived artifact, and run astro 
 2. Runs `validateProject()` (`packages/core/src/validate.ts`) against every record file — `.md` in `paths.bodiesDir` (default `content/records`) and `.yml` in `paths.recordsDir` (default `data/records`) — and prints one line per issue. Records come from the same normalizer the build uses (`loadNormalizedRecords`), so a record is checked with its GitHub sync cache, `data/overrides.yml` patch and `data/decisions.yml` visibility applied, exactly as the site renders it.
 3. If validation failed — or `--strict` was passed and any warnings were reported — the command stops here with exit code `1`. Nothing is regenerated.
 4. Otherwise it calls `prepareDirectory()` (`packages/core/src/prepare.ts`), which regenerates every derived artifact, and prints a one-line summary.
-5. Finally it runs `pnpm exec astro check` as a child process.
+5. Finally it runs the project's own `node_modules/.bin/astro check` (no package manager involved). If astro is not installed, it stops with ``astro is not installed in … — run `<pm> install` first.``
 
-Source: `packages/cli/src/index.ts:64-85`.
+Source: the `check` command in `packages/cli/src/index.ts`.
 
 ## Run it
 
@@ -28,6 +28,8 @@ grove check --strict   # also fail when there are warnings
 
 | Code | Severity | What it means |
 |---|---|---|
+| `readme_detail_link_requires_site_url` | error | `readme.entryLinkTarget` is `'detail'` but `site.url` is not set, so README entries cannot link to record pages. |
+| `organization_logo_svg` / `organization_logo_small` / `organization_logo_missing` | warning | `site.organization.logo` is an SVG, smaller than 112×112 px, or missing under `public/`. |
 | `missing_records_dir` | error | `paths.recordsDir` doesn't exist and there are no Markdown records under `paths.bodiesDir` either. |
 | `schema_error` | error | The record's YAML has a syntax error, parsed to something that isn't a mapping (empty file, a list, etc.), or a non-Zod exception was thrown while parsing it. |
 | `duplicate_slug_format` | error | One slug exists both as `paths.recordsDir/<slug>.yml` and as a Markdown record `paths.bodiesDir/<slug>.md`. Reported on both files; neither is built. |
@@ -35,6 +37,7 @@ grove check --strict   # also fail when there are warnings
 | `record_format_deprecated` | warning | Only with `records.deprecateContentPointer: true`: a YAML record points at its body with `content:`. The message names the Markdown file to move it to. |
 | `zod_error` | error | One line per failed Zod check against `recordsFileSchema` — missing required field, wrong type, invalid enum value, and so on. If a record has no `kind`, it's defaulted to the blueprint's kind before the Zod parse runs. The record is checked with its `data/overrides.yml` patch applied, so a patch that breaks the schema fails here. |
 | `slug_mismatch` | warning | The record's own `slug` field doesn't match its filename. |
+| `missing_added_at` | warning | The record has no `addedAt`, so the recently-added sort falls back to the review or repo date. |
 | `unknown_taxonomy_value` | warning | The record's `category`, `stack`, or (for `platforms[]`) a `platform` value isn't defined in `data/taxonomy/{categories,stacks,platforms}.yml`. Also raised for a collection's `query.categories`, `query.stacks` and `query.platforms`. Only checked when the matching taxonomy file has entries. |
 | `content_pointer_missing` | error | The record's `content` path does not resolve to a file, so its detail page would render without a body. Resolved the same way the build resolves it. |
 | `content_body_skeleton` | warning | The record's `content` file has no prose after its frontmatter — only headings, blank lines, HTML comments and lines starting with `TODO` or `TBD`. |
@@ -57,6 +60,7 @@ grove check --strict   # also fail when there are warnings
 | `collection_unknown_entry` | error | A collection's `entries` lists a slug that is not a record. |
 | `collection_body_missing` | error | A collection's `content` path does not exist. |
 | `collection_hidden_entry` | warning | A collection's `entries` lists a record that is hidden or removed, so it will not render. |
+| `collection_unknown_related` | warning | A collection's `related` lists itself or a slug that is not a collection. |
 | `subject_invalid` | error | `data/taxonomy/subjects.yml` is not a YAML list, or an item fails the subject schema. |
 | `duplicate_subject` | error | Two subjects share an `id`. |
 | `unknown_subject` | error | A record's `relations[].to` is not a subject id. |
@@ -72,14 +76,14 @@ Source: `packages/core/src/validate.ts`; `schema_error`, `zod_error`, `duplicate
 
 A **YAML syntax error** (bad indentation, an unterminated string, and so on) in a record is reported as a `schema_error` with the parser's message; the other records are still checked.
 
-Two checks that a previous draft of this page claimed do not exist in the source: there is no check that `related[]` or `parent` slug references resolve to real records, no check that a `data/overrides.yml` id matches a record, and no taxonomy check for `license`. None of those fields or files are touched anywhere in `validate.ts`.
+Three checks that a previous draft of this page claimed do not exist in the source: there is no check that `related[]` or `parent` slug references resolve to real records, no check that a `data/overrides.yml` id matches a record, and no taxonomy check for `license`. None of those fields or files are touched anywhere in `validate.ts`.
 
 ## Severity and exit codes
 
 - **Exit 0** — no errors (and, with `--strict`, no warnings either).
 - **Exit 1** — at least one error, or (`--strict`) at least one warning.
 
-By default only `errors.length === 0` decides the outcome; warnings are printed but don't fail the run. `--strict` changes the pass condition to `errors.length === 0 && warnings.length === 0` (`packages/core/src/validate.ts:286-299`).
+By default only `errors.length === 0` decides the outcome; warnings are printed but don't fail the run. `--strict` changes the pass condition to `errors.length === 0 && warnings.length === 0` (`finalize()` in `packages/core/src/validate.ts`).
 
 ## Reading the output
 
@@ -108,7 +112,7 @@ console.log(
 );
 ```
 
-Source: `packages/cli/src/index.ts:72-83`.
+Source: the `check` command in `packages/cli/src/index.ts`.
 
 A blocked run looks like this, and stops — nothing after it runs, and there is no summary line:
 

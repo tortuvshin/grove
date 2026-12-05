@@ -15,7 +15,7 @@ This page covers the recommended setups for common servers.
 
 1. ## Build the site
 
-   Before deploying, make sure `site.url` in `grove.config.ts` is your real production domain, or export `SITE_URL` in the shell that runs the build — `astro.config.mjs` reads `process.env.SITE_URL || groveConfig.site.url`. If neither resolves to a URL, the build fails: the shared `Seo` layout throws when `Astro.site` is unset, rather than shipping pages with links to a domain you don't own.
+   Before deploying, make sure `site.url` in `grove.config.ts` is your real production domain — `sitemap.xml`, `robots.txt`, and `llms.txt`/`llms-full.txt` always use it. Exporting `SITE_URL` in the shell that runs the build overrides only Astro's `site` (canonical, OG, Twitter tags) — `astro.config.mjs` reads `process.env.SITE_URL || groveConfig.site.url`. If neither resolves to a URL, the build fails: the shared `Seo` layout throws when `Astro.site` is unset, rather than shipping pages with links to a domain you don't own.
 
    <Tabs syncKey="pkg">
      <TabItem label="pnpm" icon="seti:notebook">
@@ -75,14 +75,20 @@ This page covers the recommended setups for common servers.
    example.com {
        root * /var/www/grove/dist
        encode gzip zstd
-       try_files {path} {path}.html /404.html
+       try_files {path} {path}/ {path}.html
+       file_server
+
+       handle_errors {
+           rewrite * /404.html
+           file_server
+       }
 
        @assets path /_astro/*
        header @assets Cache-Control "public, max-age=31536000, immutable"
    }
    ```
 
-   Caddy's automatic HTTPS via Let's Encrypt makes this the lowest-friction option for self-hosters — standard Caddy behavior, unrelated to Grove. `try_files` mirrors the nginx pattern above.
+   Caddy's automatic HTTPS via Let's Encrypt makes this the lowest-friction option for self-hosters — standard Caddy behavior, unrelated to Grove. `root` only sets the directory; `file_server` is what serves the files. `try_files` mirrors the nginx pattern above, and `handle_errors` answers unknown paths with `404.html` and a real `404` status.
 
 4. ## Apache
 
@@ -148,19 +154,19 @@ This page covers the recommended setups for common servers.
      <TabItem label="pnpm" icon="seti:notebook">
        ```bash
        pnpm build
-       pnpm preview
+       pnpm exec astro preview
        ```
      </TabItem>
      <TabItem label="npm" icon="seti:notebook">
        ```bash
        npm run build
-       npm run preview
+       npx astro preview
        ```
      </TabItem>
      <TabItem label="bun" icon="seti:notebook">
        ```bash
        bun run build
-       bun run preview
+       bunx astro preview
        ```
      </TabItem>
    </Tabs>

@@ -16,13 +16,11 @@ Only four of the six run on a cron. `ci.yml` runs on push to `main` and on pull 
 | `sync-github.yml` | `0 3 * * 0` | Weekly, Sunday 03:00 UTC |
 | `sync-contributors.yml` | `0 4 * * 0` | Weekly, Sunday 04:00 UTC |
 | `readme.yml` | `0 4 * * 0` | Weekly, Sunday 04:00 UTC |
-| `cleanup.yml` | `0 5 1-7 * 1` | See below — not just "first Monday" |
+| `cleanup.yml` | `0 5 1 * *` | Monthly, the 1st at 05:00 UTC |
 
 (`sync-contributors.yml` and `readme.yml` share the same time slot — both fire at 04:00 UTC on Sunday.) All four also have `workflow_dispatch:`, so you can re-run any of them on demand from the Actions tab without waiting for the cron.
 
-:::caution[`cleanup.yml`'s cron fires more often than it looks]
-`0 5 1-7 * 1` reads like "first Monday of the month," but cron's day-of-month and day-of-week fields are OR'd, not AND'd, whenever both are restricted (the standard POSIX cron rule — GitHub Actions' scheduler follows it too). With `1-7` in the day-of-month field and `1` (Monday) in the day-of-week field, the job actually runs at 05:00 UTC on **every day from the 1st through the 7th of the month, plus every other Monday** — roughly 10–11 runs a month, not one. If you want a true "first Monday only" schedule, add a step that checks the date (e.g. `[[ $(date +%d) -le 7 ]]`) and exits early on the other matching days, or trigger the job on a plain weekly cron and let `grove cleanup` be safely re-run.
-:::
+`cleanup.yml` sets only the day-of-month field, because cron ORs day-of-month and day-of-week when both are restricted.
 
 ## How each one delivers its result
 
@@ -33,7 +31,7 @@ The four scheduled workflows don't all commit the same way:
 - **`readme.yml`** runs `grove readme generate`, diffs `README.md` with `git diff --quiet`, and only if that changed, opens a pull request with `peter-evans/create-pull-request@v6` on branch `chore/readme-regenerate`.
 - **`cleanup.yml`** runs `grove cleanup | tee cleanup-report.md` and appends that file to `$GITHUB_STEP_SUMMARY`. It does not commit or open a PR at all — its permissions block is `contents: read`, so there's nothing for it to write back. It's a report for a human to act on, not an automated change.
 
-Both `sync-github.yml` and `sync-contributors.yml` pass `GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}` to the `grove sync` step for GitHub API calls, and the PR/commit actions use that same automatically-provided token — no separate secret to create. What you do need to check in the repo's Settings → Actions → General: "Workflow permissions" must allow read/write, and if you want the opened PRs to trigger `ci.yml` in turn, "Allow GitHub Actions to create and approve pull requests" needs to be on. Without those, the token GitHub injects is read-only and the write/PR steps fail.
+Both `sync-github.yml` and `sync-contributors.yml` pass `GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}` to the `grove sync` step for GitHub API calls, and the PR/commit actions use that same automatically-provided token — no separate secret to create. The workflows declare the write scopes they need in their own `permissions:` blocks, so the repo's default token permission does not matter. For `sync-github.yml` and `readme.yml`, turn on Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests", or the PR step fails. PRs opened with `GITHUB_TOKEN` do not trigger `ci.yml`; use a PAT or GitHub App token in the create-pull-request step if you want CI to run on them.
 
 ## What a hand-rolled commit-back step looks like
 

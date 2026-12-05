@@ -12,8 +12,9 @@ import { Aside, CardGrid, LinkButton, LinkCard, Steps, TabItem, Tabs } from '@as
 ## Prerequisites
 
 - A GitHub repository containing your Grove space (created by `grove init`), with `.github/workflows/deploy.yml` copied in from `apps/example/`.
+- pnpm: the workflow runs `pnpm install --frozen-lockfile`, so it needs a committed `pnpm-lock.yaml` and a `packageManager: "pnpm@x.y.z"` field in `package.json`. With npm, yarn, or bun, replace the pnpm steps.
 - GitHub Pages enabled in repository settings, source = "GitHub Actions".
-- A `SITE_URL` repository variable set to your production domain (below).
+- `site.url` in `grove.config.ts` set to your production URL, plus an optional `SITE_URL` repository variable with the same value (below).
 
 ## Workflow
 
@@ -101,7 +102,9 @@ The single `pages` job checks out the repo, installs with pnpm, runs `pnpm build
 
 2. Enable GitHub Pages in repository settings (Settings → Pages) with source = "GitHub Actions".
 
-3. Set the `SITE_URL` repository variable: Settings → Secrets and variables → Actions → **Variables** tab → New repository variable → name `SITE_URL`, value `https://your-username.github.io/your-repo` (or your custom domain). The workflow passes this into the build as `env: SITE_URL: ${{ vars.SITE_URL }}` — without it, the build falls back to `site.url` in `grove.config.ts`, and if that's still the scaffold's `https://example.com` placeholder, every canonical link, sitemap entry, and OG image will point at the wrong domain.
+3. Set the site URL. First set `site.url` in `grove.config.ts` to your production URL (your custom domain or `https://your-username.github.io`) — `sitemap.xml`, `robots.txt`, `llms.txt`/`llms-full.txt`, and the page-model JSON-LD URLs always use it. If it's still the scaffold's `https://example.com`, those files point at the wrong domain.
+
+    Optionally also set the `SITE_URL` repository variable to the same value: Settings → Secrets and variables → Actions → **Variables** tab → New repository variable → name `SITE_URL`. The workflow passes it into the build as `env: SITE_URL: ${{ vars.SITE_URL }}`, where it overrides only Astro's `site` — the canonical link, OG, and Twitter tags. Without it, those fall back to `site.url`.
 
 4. Push again, or re-run the workflow from the Actions tab (`workflow_dispatch` is enabled). The workflow runs on every push to `main`.
 
@@ -109,16 +112,16 @@ The single `pages` job checks out the repo, installs with pnpm, runs `pnpm build
 
 ## Custom domain
 
-Add a `CNAME` file at `public/CNAME` containing your domain (a plain-text file with one line — GitHub Pages reads it directly; this is generic GitHub Pages behavior, not something Grove generates). Keep the `SITE_URL` variable (or `site.url` in `grove.config.ts`) in sync with it, or your sitemap and canonical tags will point at the wrong host even though the page serves correctly.
+Add a `CNAME` file at `public/CNAME` containing your domain (a plain-text file with one line — GitHub Pages reads it directly; this is generic GitHub Pages behavior, not something Grove generates). Keep `site.url` in `grove.config.ts` in sync with it — only `site.url` controls the sitemap, `robots.txt`, and `llms.txt` — and keep the `SITE_URL` variable, if set, on the same value, or your canonical tags will point at the wrong host even though the page serves correctly.
 
 ## Path-based deployment
 
-To deploy under a subpath (e.g., `https://username.github.io/repo-name/`), set `base: '/repo-name'` in `astro.config.mjs` (a standard Astro config option — Grove's `astro.config.mjs` doesn't set `base` by default) and update `SITE_URL`/`site.url` to include the same path.
+Deploying under a subpath (e.g., `https://username.github.io/repo-name/`) is not supported. Grove's templates use root-relative links and asset paths (`/`, `/sitemap.xml`, `/icons/…`), and the sitemap and `llms.txt` build URLs as `site.url` plus the page slug, so setting Astro's `base` breaks links and assets. Use a custom domain or a `<user>.github.io` repository instead.
 
 ## Troubleshooting
 
 - **Build fails with `Seo: \`site\` is not set on the Astro config`** — neither the `SITE_URL` repository variable nor `site.url` in `grove.config.ts` is set. Set one of them; the build will not silently substitute a placeholder here.
-- **Sitemap or OG images resolve to the wrong domain** — the build succeeded but `SITE_URL`/`site.url` is stale (often still the scaffold's `https://example.com`). Update it and rebuild; there's no other source of truth for the URL.
+- **Sitemap or OG images resolve to the wrong domain** — the build succeeded but `site.url` (sitemap, `robots.txt`, `llms.txt`) or `SITE_URL` (canonical, OG, Twitter) is stale, often still the scaffold's `https://example.com`. Update both and rebuild.
 - **404 on the Pages URL right after the first deploy** — GitHub Pages can take a minute to attach the domain after the first successful `deploy-pages` run; check the run's `page_url` output in the Actions log.
 
 ## Related

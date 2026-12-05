@@ -61,7 +61,7 @@ The `grove collection promote` command is the fastest path from "I clicked throu
 - A parameter repeated (`?stack=flutter&stack=python`) does **not** become a multi-value array — the parser takes the last value only, matching the prior split-parser's behavior, so `query.stacks` ends up `["python"]`.
 - The base URL (host) is irrelevant; the query string is what matters.
 
-The parser only maps three parameters into the collection's `query`: `stack` → `query.stacks`, `category` → `query.categories`, `platform` → `query.platforms` (each wrapped in a single-element array). Anything else in the URL — `tags`, `license`, `q`, a status filter — is silently dropped, not stored anywhere. Add it to the YAML by hand afterward using the real `CollectionQuery` fields (`licenses`, `minStars`, `minForks`, `q`, `kinds`) — there's no catch-all field that captures unrecognized parameters.
+The parser only maps three parameters into the collection's `query`: `stack` → `query.stacks`, `category` → `query.categories`, `platform` → `query.platforms` (each wrapped in a single-element array). Anything else in the URL — `tag`, `license`, `q`, `status` — is silently dropped, not stored anywhere. Add it to the YAML by hand afterward using the real `CollectionQuery` fields (`licenses`, `minStars`, `minForks`, `q`, `kinds`, where `kinds` is an include list of `health.status` values) — there's no catch-all field that captures unrecognized parameters. A `?tag=x` filter can be kept as `categories: [x]`: `query.categories` matches record tags too (and a record whose category is `x`).
 
 ## What the command does NOT do
 

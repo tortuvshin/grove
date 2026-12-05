@@ -167,7 +167,8 @@ starlight({
   title: 'Grove',
   customCss: ['./src/styles/global.css'],
   editLink: {
-    baseUrl: 'https://github.com/tortuvshin/grove/edit/main/apps/docs/src/content/docs',
+    // Starlight appends src/content/docs/<page>, so stop at the app root.
+    baseUrl: 'https://github.com/tortuvshin/grove/edit/main/apps/docs/',
   },
   plugins: [
     grove({

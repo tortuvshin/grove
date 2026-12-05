@@ -3,17 +3,17 @@ title: Lens recipes
 description: Reusable, opinionated views over the record set.
 ---
 
-A lens is a named view over the record set, reached via `?lens=<id>` (or the URL parameters it implies). Grove defines twelve lenses in `LENSES` (`packages/core/src/directory-lenses.ts`); only three — `all`, `recently-updated`, `new` — render as tabs on the browse page by default. The rest exist for deep-linking (`?lens=hot`, `?label=hot`, `?status=active`, and so on) and aren't shown as tabs unless you build UI for them yourself.
+A lens is a named view over the record set, reached via `?lens=<id>` (or the URL parameters it implies). Grove defines twelve lenses in `LENSES` (`packages/core/src/directory-lenses.ts`); the scaffolded browse page (`directory-browse.astro`) tabs only three — `all`, `hot` (Trending) and `mature` (Established). The orderings (`recently-updated`, `recently-added`) live in the sort select. The rest exist for deep-linking (`?lens=new`, `?label=hot`, `?status=active`, and so on) and aren't shown as tabs unless you build UI for them yourself. `PRIMARY_LENSES` in core (`all`, `recently-updated`, `new`) is not what the scaffolded page renders.
 
 ## Built-in lenses
 
 | Lens | Tabbed? | Built from |
 |---|---|---|
 | `all` | yes | No filter — every record, in default order. |
-| `recently-updated` | yes | Sort only (`sort=recently-updated`) — orders by most recent commit, no records excluded. |
-| `new` | yes | Sort only (`sort=recently-added`) — orders by when the record joined the directory, no records excluded. |
-| `hot` | no | Filter (`label=hot`) — records carrying `hot` in `curation.labels`. |
-| `mature` | no | Filter (`label=mature`) — records carrying `mature` in `curation.labels`. |
+| `recently-updated` | no | Sort only (`sort=recently-updated`) — orders by most recent commit, no records excluded. |
+| `new` | no | Sort only (`sort=recently-added`) — orders by when the record joined the directory, no records excluded. |
+| `hot` | yes | Filter (`label=hot`) — records carrying `hot` in `curation.labels`. |
+| `mature` | yes | Filter (`label=mature`) — records carrying `mature` in `curation.labels`. |
 | `good-to-learn` | no | Filter (`lens=good-to-learn`) — records carrying `good-to-learn` in `curation.lenses`. |
 | `production-like` | no | Filter (`lens=production-like`) — records carrying `production-like` in `curation.lenses`. |
 | `beginner-friendly` | no | Filter (`lens=beginner-friendly`) — `curation.lenses`. |
@@ -22,10 +22,10 @@ A lens is a named view over the record set, reached via `?lens=<id>` (or the URL
 | `actively-developed` | no | Filter (`status=active`) — `health.status`. |
 | `needs-maintainer` | no | Filter (`status=stale,quiet`) — `health.status`. |
 
-Three shapes underneath the table:
+Four shapes underneath the table:
 
-- **Sort-based** (`all`, `recently-updated`, `new`) never exclude a record — they only reorder. This is deliberate: they're the two questions a directory visitor actually has ("what's alive?", "what's new?"), and a visitor should never land on an empty tab.
-- **Label-based** (`hot`, `mature`) filter on `curation.labels`, a curator-applied field — nothing computes these automatically. `new` and `featured` are also valid `curation.labels` values (see [Decisions and curation](/concepts/decisions/)), but neither has a dedicated lens; filter on them directly with `?label=new` or `?label=featured`.
+- **Sort-based** (`all`, `recently-updated`, `new`) never exclude a record — they only reorder. They answer the two questions a directory visitor actually has ("what's alive?", "what's new?").
+- **Label-based** (`hot`, `mature`) filter on `curation.labels`, a curator-applied field — nothing computes these automatically. The Trending and Established tabs stay empty until records carry those labels. `new` and `featured` are also valid `curation.labels` values (see [Decisions and curation](/concepts/decisions/)), but neither has a dedicated lens; filter on them directly with `?label=new` or `?label=featured`.
 - **Curator-assigned** (`good-to-learn`, `production-like`, `beginner-friendly`, `contribution-ready`, `launches`) filter on `curation.lenses`, a free-text array a curator fills in per record — there's no scoring behind them.
 - **Status-based** (`actively-developed`, `needs-maintainer`) filter on the computed `health.status` — see [Health classification](/content/health-classification/) for how that field is derived.
 

@@ -29,6 +29,10 @@ import { Aside, Card, CardGrid, LinkButton, LinkCard, Steps, TabItem, Tabs } fro
      a list of records matching the combined filters. This is what your collection will become.
    </Aside>
 
+   <Aside type="caution" title="Only three filters carry over">
+     `promote` carries over one stack, one category and one platform (the last value of each). Other filters (tags, labels, license, status, search text, a second value of the same facet) must be added to `query` by hand.
+   </Aside>
+
 2. ## Promote the filter to a collection
 
    In another terminal (the dev server can keep running):
@@ -108,7 +112,7 @@ import { Aside, Card, CardGrid, LinkButton, LinkCard, Steps, TabItem, Tabs } fro
    ```
 
    <Aside type="note" title="What you should see">
-     zero errors. The collection's query is validated against the canonical facet ids; typos in `stacks` or `categories` fail immediately.
+     zero errors. Unknown ids in `query.categories`, `query.stacks` or `query.platforms` produce an `unknown_taxonomy_value` warning (an error only with `grove check --strict`), and only when the matching `data/taxonomy/*.yml` file exists and is non-empty.
    </Aside>
 
 5. ## See the curated page

@@ -60,6 +60,8 @@ A normal run prints:
 [grove readme] wrote README.md (12 records, 4 categories)
 ```
 
+The counts are the records loaded and the categories declared in `categories.yml`, not the entries and sections written to the README.
+
 `--check` prints one of two lines and sets the exit code on drift:
 
 ```text
@@ -93,7 +95,7 @@ Effective visibility is resolved once, for every output: a `data/decisions.yml` 
 
 ## Categories
 
-The command uses `data/taxonomy/categories.yml` to group records by `category`, and orders sections the same way categories are declared in that file. A category's display heading comes from the matching `name:` field in `categories.yml`.
+The command uses `data/taxonomy/categories.yml` to group records by `category`, and orders sections the same way categories are declared in that file. A category's display heading comes from the matching `name:` field in `categories.yml`. The file (under `paths.taxonomyDir`) must exist: if it is missing, the command fails with `ENOENT`, while a missing `README.md` is treated as empty.
 
 - Records with **no `category` field at all** are dropped from the README — they don't get an "Other" section.
 - Records whose `category` value doesn't match any id in `categories.yml` are **not** dropped — they still get their own section, titled by title-casing the category id (e.g. `dev-tools` → "Dev Tools").

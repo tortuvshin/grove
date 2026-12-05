@@ -12,9 +12,10 @@ validate. Both formats go through the same schema.
 The schema is a discriminated union on `kind` with three members —
 `project`, `resource`, and `entity`. **Only `kind: project` is usable
 today.** `grove init` scaffolds a space whose `blueprint` is
-`project-directory`, and `validate.ts` rejects any record whose `kind` does
-not match that blueprint, so `resource` and `entity` records cannot be
-authored in a real space. Everything below documents `kind: project`.
+`project-directory`. Nothing rejects a mismatched `kind`, but every page,
+model and the Markdown loader assume `project` in a `project-directory`
+space, so do not author `resource` or `entity` records. Everything below
+documents `kind: project`.
 
 **One file per record.** The filename without its extension is the slug. If a
 record's `slug:` field disagrees with its filename, `grove check` reports
@@ -357,7 +358,7 @@ distribution:
 | `whyListed` | `string[]` | `[]` | Curator bullets |
 | `caveats` | `string[]` | `[]` | Curator bullets |
 | `distribution.channels` | array | `[]` | Each channel **requires** `type` and a valid `url`; `platform`, `label`, `verified`, `primary`, `notes` optional. The record page shows only `verified: true` channels, never one that points at the repository; `primary: true` makes a channel the main install button |
-| `github` | object | — | Written by `grove sync github` — do not hand-edit |
+| `github` | object | — | Read from the sync cache — do not author inline |
 | `health` | object | — | See below |
 
 :::caution[`distribution.channels[].url` is required]
@@ -367,9 +368,10 @@ platform: linux }` alone will not parse.
 
 ## The `github` block
 
-`grove sync github` owns this block and rewrites it in place. It merges
-rather than replaces, so anything you add outside the fields sync writes
-survives a re-run.
+The `github` block lives in the sync cache
+(`paths.githubCache/<slug>.json`), written by `grove sync github`. An
+inline `github` block on a record is legacy (Grove 0.12 and earlier),
+loses to the cache, and is removed by `grove migrate github-cache`.
 
 - `github.repository` — the raw GitHub REST repository object
   (`full_name`, `stargazers_count`, `pushed_at`, `license`, `topics`, and
@@ -463,9 +465,9 @@ curator decides what happens next in `data/decisions.yml`.
 `resourceRecordSchema` and `entityRecordSchema` exist in the schema file and
 add their own fields (`title`/`type`/`topic`/`related` and
 `name`/`type`/`founded`/`parent` respectively). Neither is reachable:
-`grove init` does not scaffold a space that accepts them, and validation
-rejects records whose `kind` does not match the space's blueprint. Treat
-them as schema-only.
+`grove init` does not scaffold a space that uses them, and the pages and
+models only handle `project` records. Validation does not check `kind`
+against the blueprint, so treat them as schema-only and do not author them.
 
 ## Related
 

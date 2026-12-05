@@ -13,13 +13,13 @@ is a UI change, attach a before/after screenshot.
 Steps for a reviewer to follow:
 
 1. `pnpm install`
-2. `pnpm exec grove validate`
-3. `pnpm grove:dev` and open `…`
+2. `pnpm exec grove check`
+3. `pnpm dev` and open `…`
 4. Confirm that `…`
 
 ## Checklist
 
-- [ ] `pnpm exec grove validate` passes
+- [ ] `pnpm exec grove check` passes
 - [ ] `pnpm run build` succeeds locally
 - [ ] For record changes: the `slug` is unique and matches the
       filename (`data/records/<slug>.yml`)

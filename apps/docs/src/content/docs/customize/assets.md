@@ -9,13 +9,16 @@ Static assets go under `public/`. Anything in `public/` is served as-is from the
 
 ```
 public/
-├── favicon.svg                 # referenced via site.favicon in grove.config.ts
-├── logo.svg                    # referenced via site.logo in grove.config.ts
-├── og-image.svg                # generated brand card — edit to take ownership
-├── robots.txt                  # generated — edit to take ownership
+├── favicon.svg                 # yours; referenced via site.favicon in grove.config.ts
+├── logo.svg                    # yours; referenced via site.logo in grove.config.ts
+├── og-image.svg                # generated brand card — delete the marker to take ownership
+├── robots.txt                  # generated — delete the marker to take ownership
+├── sitemap.xml                 # generated; always regenerated
 ├── llms.txt                    # generated; always regenerated, edit the config instead
 ├── llms-full.txt               # generated; always regenerated, edit the config instead
-└── icons/
+├── badges/                     # generated featured.svg / featured-dark.svg — delete the marker to take ownership
+├── og/                         # generated per-page PNG cards
+└── icons/                      # synced by the Astro integration
     ├── .grove-icons.json       # synced; do not edit
     ├── stacks/                 # language / framework marks
     │   ├── typescript.svg
@@ -24,10 +27,10 @@ public/
     └── platforms/              # ios.svg, android.svg, web.svg, …
 ```
 
-All of these are written by `prepareDirectory`, which runs on every `astro dev`, `astro build`, and `grove check` (`packages/core/src/prepare.ts`) — not just `grove check`. What happens to your edits on the next build differs by file:
+`favicon.svg` and `logo.svg` are yours; Grove never writes them. The generated files are written by `prepareDirectory`, which runs on every `astro dev`, `astro build`, and `grove check` (`packages/core/src/prepare.ts`) — not just `grove check`. The `icons/` folder is synced by the `@grove-dev/astro` integration on dev and build (or by `grove icons sync`). What happens to your edits on the next build differs by file:
 
-- **`robots.txt` and `og-image.svg`** carry an ownership-marker comment (`# grove-generated: edit this file to take ownership` / `<!-- grove-generated: edit this file to take ownership -->`). Grove only (re)writes the file while that marker is still present. Edit the file yourself — the marker goes away with your edit — and Grove leaves it alone on every future build (`packages/core/src/site-artifacts.ts`).
-- **`llms.txt` and `llms-full.txt`** have no such marker — they're overwritten unconditionally on every build. Change the inputs (`site`, `readme`, your records) instead of the files.
+- **`robots.txt`, `og-image.svg` and `badges/*.svg`** carry an ownership-marker comment (`# grove-generated: edit this file to take ownership` / `<!-- grove-generated: edit this file to take ownership -->`). Grove (re)writes the file while that marker is still present. Delete the marker line to take ownership, and Grove leaves the file alone on every future build. While the marker is still in the file, the next dev, build or check overwrites it, along with any other edits you made (`packages/core/src/site-artifacts.ts`).
+- **`sitemap.xml`, `llms.txt`, `llms-full.txt` and `og/`** have no such marker — they're overwritten unconditionally on every build. Change the inputs (`site`, `readme`, your records) instead of the files.
 
 ## Stack and platform icons
 
@@ -45,7 +48,7 @@ public/icons/stacks/typescript.svg
 
 A handful of ids resolve through built-in aliases — `ios`, `macos`, `swiftui`, and `objective-c` all render `stacks/apple.svg`; `kmp` renders `stacks/kotlin.svg`.
 
-### Monochrome vs colour
+### Monochrome vs color
 
 Each packaged icon is classified `mono` or `color`:
 
@@ -54,17 +57,17 @@ Each packaged icon is classified `mono` or `color`:
 | `color` | React, Flutter, Python, TypeScript, Android, Docker, Go, Linux, Django | An `<img>` in the brand's own palette, with an initials chip as the error fallback |
 | `mono` | Apple, Rust, Tauri, Solidity, Deno, and every concept glyph (`web`, `desktop`, `llm`) | A CSS-masked `<span>` painted from `--grove-foreground` — solid black on light, solid white on dark |
 
-**`color` is the default.** A brand keeps its own palette even when contrast is imperfect; Grove does not trade brand colour for legibility.
+**`color` is the default.** A brand keeps its own palette even when contrast is imperfect; Grove does not trade brand color for legibility.
 
-`mono` is reserved for marks that have no colour to lose. Apple, Rust, Tauri and Deno each publish one flat shape and present it black on light backgrounds and white on dark ones, so masking is the *faithful* rendering rather than a fallback — and it needs one file instead of a `-light`/`-dark` pair.
+`mono` is reserved for marks that have no color to lose. Apple, Rust, Tauri and Deno each publish one flat shape and present it black on light backgrounds and white on dark ones, so masking is the *faithful* rendering rather than a fallback — and it needs one file instead of a `-light`/`-dark` pair.
 
-Masking is what makes that possible at all: an SVG loaded through `<img src>` is a separate document that page CSS cannot reach, so `currentColor` inside one never resolves against the theme. A mask flips the relationship — the file supplies the shape, the page supplies the colour. Override `--grove-icon-mono` on an ancestor if you want a mark tinted rather than full-contrast.
+Masking is what makes that possible at all: an SVG loaded through `<img src>` is a separate document that page CSS cannot reach, so `currentColor` inside one never resolves against the theme. A mask flips the relationship — the file supplies the shape, the page supplies the color. Override `--grove-icon-mono` on an ancestor if you want a mark tinted rather than full-contrast.
 
 ### Adding your own icon
 
-Drop a square SVG at `public/icons/stacks/<id>.svg`. Grove never overwrites a file it did not write, and any name it does not recognise renders as an `<img>` with the initials fallback — exactly as before.
+Drop a square SVG at `public/icons/stacks/<id>.svg`. Grove never overwrites a file it did not write, and any name it does not recognize renders as an `<img>` with the initials fallback — exactly as before.
 
-For a mark with no colour of its own, author it with `fill="currentColor"` and pass `kind="mono"`:
+For a mark with no color of its own, author it with `fill="currentColor"` and pass `kind="mono"`:
 
 ```astro
 <Icon name="my-tool" category="stack" kind="mono" size={18} />
@@ -77,6 +80,8 @@ grove icons sync           # write anything missing or unmodified
 grove icons sync --force   # discard local edits, match the packaged set exactly
 grove icons sync --check   # exit 1 if the set has drifted (for CI)
 ```
+
+`--force` also deletes your own icons in `public/icons/stacks/` and `public/icons/platforms/` — anything not in the packaged set. Keep custom marks elsewhere (for example `public/icons/brands/`) or re-add them after a forced sync.
 
 Ownership is tracked by sha256 in `public/icons/.grove-icons.json`. Edit an icon and Grove leaves it alone, reporting it during the build.
 
@@ -120,5 +125,5 @@ Stack icons in particular have to stay in `public/`: they are referenced by a UR
 ## Related
 
 - [Branding](/customize/branding/) — logo, favicon, OG image
-- [Theme](/customize/theme/) — colour tokens
+- [Theme](/customize/theme/) — color tokens
 - [Astro assets reference](https://docs.astro.build/en/guides/assets/) — `<Image>`, `getImage()`

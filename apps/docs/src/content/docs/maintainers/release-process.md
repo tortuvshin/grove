@@ -66,8 +66,8 @@ stale — file a PR.
 
 The commit subject selects the bump:
 
-- **`fix:`, `perf:`, `refactor:`** → patch (e.g. `0.9.0 → 0.9.1`).
-- **`feat:`** → minor (e.g. `0.9.0 → 0.10.0`).
+- **`fix:`, `perf:`, `refactor:`** → patch (e.g. `1.11.1 → 1.11.2`).
+- **`feat:`** → minor (e.g. `1.11.1 → 1.12.0`).
 - **`feat!:`** or a `BREAKING CHANGE:` footer → major, with migration notes.
 
 The scope names the affected package, so `feat(cli):` reads as a CLI change
@@ -171,8 +171,11 @@ Before merging the release pull request:
 1. **`main` is green.** All CI checks pass on the commit the release PR is
    based on. A release that ships with a red main branch is a "yank it"
    situation, and yanking is a coordination headache. Don't ship on red.
-2. **The diff is only version bumps and `CHANGELOG.md`.** Anything else
-   means a misconfigured `extra-files` entry.
+2. **The diff is only version bumps.** That means the root and four
+   package `package.json` files, `.release-please-manifest.json`, the
+   annotated version strings in the docs Hero, HomeLayout and roadmap,
+   and `CHANGELOG.md`. Anything else means a misconfigured `extra-files`
+   entry.
 3. **The proposed version is the one you expect.** A surprise major usually
    means a stray `!` in a commit subject.
 4. **No half-done migrations.** If a deprecation was added in a previous
@@ -211,12 +214,12 @@ against a ref you name:
 ```bash
 # The tagged commit has to carry the version: a tag on a commit whose
 # package.json files still hold a released version publishes nothing.
-git switch -c rc/0.11.0-rc.1
-for p in core astro cli starlight; do (cd packages/$p && npm pkg set version=0.11.0-rc.1); done
-git commit -am "chore: 0.11.0-rc.1"
+git switch -c rc/1.12.0-rc.1
+for p in core astro cli starlight; do (cd packages/$p && npm pkg set version=1.12.0-rc.1); done
+git commit -am "chore: 1.12.0-rc.1"
 
-git tag -a v0.11.0-rc.1 -m "v0.11.0-rc.1" && git push origin v0.11.0-rc.1
-gh workflow run release.yml -f ref=v0.11.0-rc.1 -f dist_tag=next
+git tag -a v1.12.0-rc.1 -m "v1.12.0-rc.1" && git push origin v1.12.0-rc.1
+gh workflow run release.yml -f ref=v1.12.0-rc.1 -f dist_tag=next
 ```
 
 The branch never merges; the tag is what the job checks out. Before it
@@ -273,8 +276,10 @@ per-package versions are where Changesets earns its overhead.
 - **The docs site (`apps/docs/`)** is built and deployed separately
   (to withgrove.dev) and does not have a version number tied to the
   `@grove-dev/*` packages. A docs change does not require a release.
-- **The example application (`apps/example/`)** is not published
-  independently; `@grove-dev/cli` bundles it as the init scaffold.
+- **The example application (`apps/example/`)** is not published.
+  It is the reference consumer that mirrors the registry (checked by
+  `pnpm example:check`). The init scaffold that `@grove-dev/cli` bundles
+  is the `@grove-dev/registry` build (`dist/r`).
 - **`@grove-dev/registry`** is private, versioned independently, and reaches
   consumers through the docs site and the copy baked into the CLI tarball.
 - **The CLI itself** does not self-update. A user stays on the

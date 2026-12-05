@@ -20,7 +20,7 @@ silently ignored by every social platform. Set
 |---|---|
 | `<title>` | the page title you pass |
 | `<meta name="description">` | the page description you pass |
-| `<link rel="canonical">` | `Astro.site` + the current pathname; not emitted on the 404 page (pass `canonical` to `BaseLayout` to override) |
+| `<link rel="canonical">` | `Astro.site` + the current pathname; not emitted on the 404 page or on any page whose robots value is `noindex` (opted out, excluded by the index policy, submit, empty) — pass `canonical` to `BaseLayout` to override |
 | `<meta name="robots">` | `index,follow,max-image-preview:large`; `noindex,follow` when the page opts out (`noindex`), when the [index policy](#index-policy) excludes it, or when the URL has a query string. Pass `robots` for any other exact value |
 | `og:type` | `website` by default; pass `article` for post-like pages |
 | `og:url` | the canonical URL |
@@ -191,7 +191,7 @@ engines trust it only on sites where it is consistently accurate:
 
 | Entry | `lastmod` |
 |---|---|
-| Record | the later of `curation.reviewedAt` and `addedAt` |
+| Record | the latest of `updatedAt`, `curation.reviewedAt` and `addedAt` (the page's `dateModified`) |
 | Home, directory, browse pages 2..n | the newest record date in the directory |
 | Collection | `editorial.lastReviewedAt` |
 | Taxonomy, static pages, `/collections/` | none |
@@ -200,9 +200,7 @@ Never the build time, and never the upstream repository's last commit —
 neither is a change to the page. `changefreq` and `priority` are not
 written: Google ignores both.
 
-Filter URLs are excluded. `isIndexableFilterPath` in
-`packages/core/src/robots.ts` returns `false` for anything matching
-`/browse?`, `/search?`, or `/apps?` — those are query-string views of
+The sitemap lists only path URLs, never query-string views — those show
 content that is already indexed at its own URL.
 
 ## Index policy
@@ -224,7 +222,7 @@ seo: {
 |---|---|---|
 | Record detail | a non-empty Markdown body (`content:` or `content/records/<slug>.md`) | `editorial-and-reviewed` also needs `curation.reviewed: true`; a record's own `seo.index: false`, or a `hide` / `remove` visibility, keeps it out under every policy |
 | Collection | `editorial.introduction`, or a Markdown `content` body | `seo.index: false` (rendered `noindex,follow`) and empty collections stay noindex either way; `seo.index: true` does not override the policy, and `grove check` warns `collection_policy_noindex` naming the missing field |
-| Category, stack, licence | the term's `description` in `data/taxonomy/*.yml` | the term's `heading` and `seoTitle` override the H1 and `<title>` |
+| Category, stack, license | the term's `description` in `data/taxonomy/*.yml` | the term's `heading` and `seoTitle` override the H1 and `<title>` |
 
 A page the policy excludes still renders and still links onwards: the
 page model returns `seo.noindex: true` and `seo.robots: "noindex,follow"`,
@@ -356,13 +354,13 @@ What each card shows:
 
 | Card | Headline | Sub-line | Footer |
 |---|---|---|---|
-| Record | name | the record's short `description`, else the first sentence of its `summary`, cut on a word boundary (`ogRecordSubline`) | licence and up to three platforms; stars on the right, only from 1,000 and compacted (`81K`, `ogStarsLabel`) |
+| Record | name | the record's short `description`, else the first sentence of its `summary`, cut on a word boundary (`ogRecordSubline`) | license and up to three platforms; stars on the right, only from 1,000 and compacted (`81K`, `ogStarsLabel`) |
 | Collection | title | `{count} {noun}` — `{count} curated {noun}` only for a hand-picked list (`entries` and no `query`) | host |
-| Category, stack, licence | term | `{count} open-source {noun}` | host |
+| Category, stack, license | term | `{count} open-source {noun}` | host |
 | Home, default | site name | tagline | host; home adds the record count (and the repository's stars from 1,000) |
 
 The accent glow and the square mark are drawn only when
-`theme.primaryColor` is set; without a brand colour the card stays plain
+`theme.primaryColor` is set; without a brand color the card stays plain
 rather than showing grey placeholder shapes.
 
 `data/generated/og-manifest.json` maps each card path to a content hash so
@@ -386,7 +384,7 @@ Only mark up questions the page visibly answers.
 - **`hreflang` alternates** — Grove is single-locale; `site.locale` sets one
   language for the whole site.
 - **AMP, `news:sitemap`, `xhtml:link`** — out of scope.
-- **`theme-color`, web manifest** — see [Site metadata](/outputs/site-meta/).
+- **Web manifest** — see [Site metadata](/outputs/site-meta/).
 
 ## Related
 

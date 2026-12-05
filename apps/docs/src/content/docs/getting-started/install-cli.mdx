@@ -20,21 +20,21 @@ Run these commands to confirm your toolchain is ready before installing.
   <TabItem label="bash">
     ```bash
     node --version    # v22.12.0 or higher
-    pnpm --version    # any pnpm 10 (or use npm, yarn or bun)
+    pnpm --version    # pnpm 10 or 11 (or use npm, yarn or bun)
     corepack enable   # one-time, only if pnpm isn't installed yet
     ```
   </TabItem>
   <TabItem label="fish">
     ```fish
     node --version    # v22.12.0 or higher
-    pnpm --version    # any pnpm 10 (or use npm, yarn or bun)
+    pnpm --version    # pnpm 10 or 11 (or use npm, yarn or bun)
     corepack enable   # one-time, only if pnpm isn't installed yet
     ```
   </TabItem>
   <TabItem label="PowerShell">
     ```powershell
     node --version    # v22.12.0 or higher
-    pnpm --version    # any pnpm 10 (or use npm, yarn or bun)
+    pnpm --version    # pnpm 10 or 11 (or use npm, yarn or bun)
     corepack enable   # one-time, only if pnpm isn't installed yet
     ```
   </TabItem>
@@ -42,7 +42,7 @@ Run these commands to confirm your toolchain is ready before installing.
 
 If `node --version` is below `22.12.0`, install a newer Node first — see [Troubleshooting](#node-version-is-too-old) below.
 
-## Three install paths
+## Two install paths
 
 Pick whichever matches your workflow.
 
@@ -113,31 +113,7 @@ Pick whichever matches your workflow.
      </TabItem>
    </Tabs>
 
-   All examples in the docs use this form, but every command also works as `pnpm dlx @grove-dev/cli@latest <command>`.
-
-3. ## Path C — `npm`/`npx` (non-pnpm users)
-
-   <Aside type="tip" title="For non-pnpm users">
-     If you don't use pnpm, the same package works through `npx`. There's no functional difference. The CLI is published as `@grove-dev/cli` on npm.
-   </Aside>
-
-   <Tabs syncKey="pkg">
-     <TabItem label="npm" icon="npm">
-       ```bash
-       npx @grove-dev/cli@latest init my-space
-       ```
-     </TabItem>
-     <TabItem label="pnpm" icon="pnpm">
-       ```bash
-       pnpm dlx @grove-dev/cli@latest init my-space
-       ```
-     </TabItem>
-     <TabItem label="bun" icon="bun">
-       ```bash
-       bunx @grove-dev/cli@latest init my-space
-       ```
-     </TabItem>
-   </Tabs>
+   Most examples in the docs run the project-local CLI (`pnpm exec grove <command>`); with a global install you can drop the `pnpm exec` prefix. Every command also works as `pnpm dlx @grove-dev/cli@latest <command>`.
 
 </Steps>
 
@@ -187,6 +163,11 @@ Commands:
   migrate                     One-off data migrations between Grove versions.
   readme                      Generate an awesome-list formatted README from
                               data/records/.
+  seo [options]               Check the built site for cross-page SEO mistakes.
+                              Run after the build.
+  touch [options] <slug...>   Set updatedAt on records whose page content
+                              changed (text, notes, facts or links). Edits only
+                              that line.
 ```
 
 If you see `command not found: grove`, see [Troubleshooting](#command-not-found-grove) below.

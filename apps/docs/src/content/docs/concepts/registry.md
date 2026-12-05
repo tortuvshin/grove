@@ -130,7 +130,7 @@ The locally-modified rule is load-bearing. If you hand-tuned `project-card.astro
 - **Consumers can fork freely.** If you need a custom card design, edit the file in your repo. The registry never touches it again — and if you change your mind, `npx shadcn@latest add @grove/project-card --overwrite` brings the upstream version back.
 - **Standard tooling.** The registry speaks the shadcn schema, so `shadcn add` and `shadcn view` work on it unchanged. `grove update` adds the part shadcn doesn't have: a three-way diff that respects your edits.
 - **Engine and UI release independently.** A `@grove-dev/core` patch doesn't ship new UI. A `@grove/default` UI release doesn't require a `@grove-dev/astro` version bump.
-- **The build is portable.** Your `src/` is plain Astro. There's no `@grove-dev/astro/components/X.astro` import path. You can `pnpm remove @grove-dev/astro` and the site still builds — you'd lose Grove's data pipeline, but the UI source stays yours.
+- **The UI is portable.** Your `src/` is plain Astro. There's no `@grove-dev/astro/components/X.astro` import path — the UI has no component imports from Grove. The pages still import view models from `@grove-dev/astro/server`, and `astro.config.mjs` uses the integration, so removing the package means replacing those data adapters.
 
 ## See also
 

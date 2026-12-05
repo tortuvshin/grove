@@ -46,7 +46,7 @@ Grove spaces deploy to Netlify with no adapter. Grove doesn't ship a `netlify.to
 1. **Build command:** `pnpm build`
 2. **Publish directory:** `dist`
 3. **Node version:** 24 (via `NODE_VERSION` in `[build.environment]`, or the Netlify UI's Node version setting)
-4. **Environment variable:** `SITE_URL` — set in Site settings → Environment variables (or `[build.environment]` in `netlify.toml`, though a real secret-free value like a URL is fine either place). `astro.config.mjs` reads `process.env.SITE_URL || groveConfig.site.url`; without either set to a real URL, the build fails — the shared `Seo` layout throws when `Astro.site` is undefined, rather than shipping a page with links to a domain you don't own.
+4. **Environment variable:** `SITE_URL` — set in Site settings → Environment variables (or `[build.environment]` in `netlify.toml`, though a real secret-free value like a URL is fine either place). `astro.config.mjs` reads `process.env.SITE_URL || groveConfig.site.url`, so `SITE_URL` controls only Astro's `site` (canonical, OG, Twitter tags). `sitemap.xml`, `robots.txt`, and `llms.txt`/`llms-full.txt` always use `site.url` in `grove.config.ts`, so set that to the production domain too. Without either set to a real URL, the build fails — the shared `Seo` layout throws when `Astro.site` is undefined, rather than shipping a page with links to a domain you don't own.
 
 </Steps>
 
@@ -55,7 +55,7 @@ Grove spaces deploy to Netlify with no adapter. Grove doesn't ship a `netlify.to
 <Steps>
 
 1. Add the domain in the Netlify admin panel (Domain management).
-2. Set `SITE_URL` to match, or update `site.url` in `grove.config.ts` and rebuild.
+2. Update `site.url` in `grove.config.ts` to match (and `SITE_URL`, if set), then rebuild.
 
 </Steps>
 

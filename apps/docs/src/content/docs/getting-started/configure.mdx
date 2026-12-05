@@ -6,7 +6,7 @@ description: How to set the name, blueprint, theme, and integrations for your Gr
 import { Aside, Card, CardGrid, LinkButton, LinkCard, Steps } from '@astrojs/starlight/components';
 
 <Aside type="note" title="What grove.config.ts does">
-  `grove.config.ts` is the single source of truth for your space. Edit it to change the site name, blueprint, theme, browse facets, integrations, and navigation. Every field is validated against the Zod schema when the config loads — a typo fails immediately with a clear message.
+  `grove.config.ts` is the single source of truth for your space. Edit it to change the site name, blueprint, theme, browse facets, integrations, and navigation. Values are validated against the Zod schema when the config loads: a wrong value (facet id, radius, a non-hex color, …) fails with a clear message. Unknown keys are ignored at runtime, so rely on `defineConfig`'s types to catch misspelled field names.
 </Aside>
 
 ## The file in one view
@@ -80,6 +80,8 @@ The full field reference is in **[grove.config.ts reference](/reference/config/)
    - `site.url` is the canonical base for every record's `<link rel="canonical">` and `og:url`, and the scaffold's `astro.config.mjs` passes it to Astro as `site` (a `SITE_URL` environment variable overrides it). **Without it the build fails** — the SEO layout refuses to emit canonical and Open Graph URLs for a domain you don't own. It is also the default `ref` on outbound links (see [Attribution and credit](/customize/attribution/)).
    - `site.repoUrl` points at *your site's* repository — it drives the submit-a-record page's "open a pull request" link, the contributors page, and the `sync contributors` fallback. Per-record stars/forks come from each record's own `repoUrl` field, not this one.
    - `site.description` is optional but recommended — it populates the site-wide JSON-LD.
+   - `site.logo` (optional, e.g. `"/logo.svg"`) is a path under `public/`, shown beside the site name in the header and footer.
+   - `site.favicon` (optional, e.g. `"/favicon.svg"`) is a path under `public/`; without it the site gets a generated square.
 
 3. ### Theme tokens
 
@@ -93,6 +95,8 @@ The full field reference is in **[grove.config.ts reference](/reference/config/)
      containerWidth: "80rem", // any CSS length
    }
    ```
+
+   `primaryColor` is optional. Leave it unset for neutral ink buttons (near-black on light, near-white on dark); set a hex color to brand buttons and accents.
 
    See [Theme tokens](/customize/theme/) for the full list of tokens and what each controls.
 
@@ -138,11 +142,12 @@ The full field reference is in **[grove.config.ts reference](/reference/config/)
        metadata: true,     // refresh stars, forks, language, topics, license
        contributors: true, // aggregate contributor counts
        health: true,       // derive health.status from the fetched metadata
+       candidates: false,  // collect F-Droid/Flathub/Repology/Releases channel and media candidates into the sync cache (opt-in; review with grove candidates)
      },
    }
    ```
 
-   None of these strictly require a `GITHUB_TOKEN` — `sync github` and `sync contributors` fall back to GitHub's unauthenticated API (60 requests/hour) and, if that's exhausted, an HTML scrape. Set `GITHUB_TOKEN` in `.env` to raise the rate limit and skip the fallback. See [Sync GitHub metadata](/automation/sync-github/) for setup.
+   None of these strictly require a token. Without one, `sync github` and `sync contributors` use GitHub's unauthenticated API (60 requests/hour); `sync github` also falls back to scraping the repo page when the API call fails. Export `GH_TOKEN` or `GITHUB_TOKEN` in your shell (or have your CI inject it) to raise the rate limit. Grove does not read `.env` files. See [Sync GitHub metadata](/automation/sync-github/) for setup.
 
 6. ### Navigation
 
@@ -196,8 +201,8 @@ Config is read at boot, not hot-reloaded. After any change:
 
 ## Common mistakes
 
-<Aside type="caution" title="site.url not set">
-  OG tags resolve to `https://example.com`, JSON-LD `url` is wrong.
+<Aside type="caution" title="site.url left at the scaffold placeholder">
+  Canonical, OG and JSON-LD URLs point at `https://example.com`. (Removing `site.url` entirely fails the build.)
 </Aside>
 
 <Aside type="caution" title="`kind` other than `project`">

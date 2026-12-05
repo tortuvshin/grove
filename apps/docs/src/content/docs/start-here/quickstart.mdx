@@ -11,7 +11,7 @@ The fastest path to a working Grove site — five commands, minimal explanation.
 
 <Aside type="note" title="Before you begin">
   - Node `>=22.12.0`
-  - pnpm, npm, yarn or bun — whichever you already use. The commands below are written for pnpm; swap `pnpm dlx` for `npx` or `bunx` and `pnpm` for `npm run`/`bun run`. `grove init` detects your choice and scaffolds for it.
+  - pnpm, npm, yarn or bun — whichever you already use. The commands below are written for pnpm; swap `pnpm dlx`/`pnpm exec` for `npx` or `bunx`, and `pnpm <script>` for `npm run <script>`/`bun run <script>`. `grove init` detects your choice and scaffolds for it.
 </Aside>
 
 <Steps>
@@ -61,7 +61,7 @@ The fastest path to a working Grove site — five commands, minimal explanation.
 5. ## Deploy
 
    ```bash
-   pnpm build && pnpm preview
+   pnpm build && pnpm exec astro preview
    ```
 
    Preview the production build locally, then follow the [Deploy your site →](/deployment/overview/) guide — it covers GitHub Pages, Cloudflare, Netlify, and self-hosted setups.

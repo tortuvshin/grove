@@ -63,14 +63,14 @@ enforced in CI, so the reference consumer and the registry cannot drift.
 
 ### CLI surface
 
-Ten top-level commands:
+Fifteen top-level commands:
 
 ```
 grove init [directory] [--no-install] [--no-git]
 grove check [--strict]
-grove update [--adopt] [--diff] [--dry-run]
-grove sync github [--limit N] [--strict]
-grove sync contributors [--strict]
+grove update [--adopt] [--check] [--diff] [--force] [--json] [--from PATH|URL]
+grove sync github [--limit N] [--max-age DAYS] [--strict]
+grove sync contributors
 grove cleanup [--strict]
 grove audit [--base-url URL] [--mobile|--desktop] [--runs N]
             [--page PATH]… [--json FILE] [--junit FILE]
@@ -78,6 +78,11 @@ grove import <source>
 grove collection promote --from PATH --slug SLUG [--title T] [--description D]
 grove icons sync [--force] [--check]
 grove readme generate [--stdout] [--path PATH] [--check]
+grove candidates [--slug SLUG] [--all] [--json] [--markdown]
+grove health [readme] [--json]
+grove migrate github-cache|markdown-records [--check]
+grove seo [--dist DIR] [--quiet]
+grove touch <slug...> [--date YYYY-MM-DD]
 ```
 
 The [CLI reference](/reference/cli/) has the full options, the files each

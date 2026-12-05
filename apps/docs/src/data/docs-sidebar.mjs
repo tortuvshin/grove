@@ -124,7 +124,7 @@ export const SIDEBAR = [
       { label: 'grove.config.ts', slug: 'reference/config' },
       { label: 'Record schema', slug: 'reference/record-schema' },
       { label: 'CLI reference', slug: 'reference/cli' },
-      { label: 'Astro components', slug: 'reference/components' },
+      { label: 'Docs theme components', slug: 'reference/components' },
       { label: 'Migration guide', slug: 'reference/migration' },
       { label: 'Glossary', slug: 'start-here/glossary' },
     ],

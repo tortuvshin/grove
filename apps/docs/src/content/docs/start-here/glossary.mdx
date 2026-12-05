@@ -29,7 +29,7 @@ This page is the single source of truth for Grove terminology. When a term first
 
     | Term | Definition |
     |---|---|
-    | **taxonomy** | A controlled vocabulary in `data/taxonomy/<name>.yml`. Six files: `categories.yml`, `stacks.yml`, `platforms.yml`, `licenses.yml`, `topics.yml`, `distribution-channels.yml`. Each entry has an `id:` and display fields. |
+    | **taxonomy** | A controlled vocabulary in `data/taxonomy/<name>.yml`. Six files: `categories.yml`, `stacks.yml`, `platforms.yml`, `licenses.yml`, `topics.yml`, `distribution-channels.yml`, plus an optional `subjects.yml` (the subjects that record `relations` and collection `subject` resolve against). Each entry has an `id:` and display fields. |
     | **facet** | A taxonomy dimension exposed in the browse UI. Canonical ids only: `category`, `stack`, `platform`, `tags`, `license`. |
   </Card>
 
@@ -79,7 +79,7 @@ This page is the single source of truth for Grove terminology. When a term first
     | **tier** | Curation tier: `curated`, `listed`, `experimental`, `hidden`. |
     | **visibility** | Curation visibility: `highlight`, `keep`, `needs_review`, `hide`, `remove`, `historical`. |
     | **cleanup candidate** | A record with `health.cleanupCandidate: true`. Surface for review via `cleanup-report.json`. |
-    | **`integrations.github`** | A `grove.config.ts` boolean or `{ metadata, contributors, health }` partial object. Gates `grove sync github` and `grove sync contributors`. |
+    | **`integrations.github`** | A `grove.config.ts` boolean or `{ metadata, contributors, health, candidates }` partial object; `true` enables the first three, and `candidates` is opt-in only. Gates `grove sync github` and `grove sync contributors`. |
   </Card>
 </CardGrid>
 
@@ -92,7 +92,7 @@ This page is the single source of truth for Grove terminology. When a term first
     | Term | Definition |
     |---|---|
     | **`grove.config.ts`** | The site's configuration. Sets blueprint, site identity, nav, footer, browse facets, integrations, theme, audit pages. |
-    | **`site.config.ts`** | The resolved `grove.config.ts` plus audit metadata, written to `data/generated/site-config.json`. |
+    | **`site-config.json`** | The resolved `grove.config.ts` plus derived stats and taxonomy, written to `data/generated/site-config.json` on every build. |
   </Card>
 
   <Card title="Engineering" icon="document">

@@ -54,8 +54,9 @@ script tag is emitted at all.
 | `site.url` | `<link rel="canonical">`, `og:url`, every JSON-LD `@id` and `url` |
 | `site.locale` | `<html lang>`, `og:locale`, JSON-LD `inLanguage` |
 | `site.twitter` | `twitter:site` — omitted entirely when unset |
-| `site.logo` | JSON-LD `publisher.logo` |
-| `site.repoUrl` | JSON-LD `publisher.sameAs` |
+| `site.logo` | JSON-LD Organization `logo` — only if not an SVG; `site.organization.logo` wins |
+| `site.repoUrl` | JSON-LD Organization `sameAs` |
+| `site.organization` | JSON-LD Organization `logo`, `sameAs`, `alternateName` |
 | `site.favicon` | `<link rel="icon">` |
 | `theme.primaryColor` | the generated favicon's fill, and the `--grove-theme-primary` CSS variables |
 | `theme.fonts` | the `--grove-font-sans` / `--grove-font-display` / `--grove-font-mono` variables on `<html>` |

@@ -83,7 +83,7 @@ Record A's description.
 ...
 ```
 
-Each detail section (`buildDetailSection`, `packages/core/src/llms.ts`) lists description, slug, category and stack, and — only when present on the record — license, repo, homepage, url, lastCommit, and added.
+Each detail section (`buildDetailSection`, `packages/core/src/llms.ts`) always lists slug, category and stack (`—` when missing) and url, and — only when present on the record — description, license, repo, homepage, lastCommit, and added.
 
 When a record has a `content:` sidecar, the build appends a `#### Detail` block carrying that Markdown body with its frontmatter stripped. This is the one part of the file that grows with your prose rather than your record count, so a directory with long bodies produces a substantially larger `llms-full.txt`.
 

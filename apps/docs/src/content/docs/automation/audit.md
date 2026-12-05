@@ -27,7 +27,7 @@ pnpm exec grove audit --junit reports/lighthouse.xml
 pnpm exec grove audit --base-url https://staging.example.com
 ```
 
-By default — with neither `--mobile` nor `--desktop` — the command runs **both** profiles, **3** runs per page each (`profilesFromOptions()`, `packages/cli/src/audit-cli.ts:182-186`; the `--runs` default is `3`, clamped to the 1–5 range). Passing `--page` with a path that isn't in `audit.pages[]` silently filters the run down to zero pages and still exits `0` — there's no "unknown page" error.
+By default — with neither `--mobile` nor `--desktop` — the command runs **both** profiles, **3** runs per page each (`profilesFromOptions()` in `packages/cli/src/audit.ts`; the `--runs` default is `3`, clamped to the 1–5 range). Passing `--page` with a path that isn't in `audit.pages[]` fails: the command prints `[audit] no pages matched … audit.pages[] declares: …` to stderr and exits `1` before launching Chrome.
 
 ## `audit.pages[]`
 
@@ -84,7 +84,7 @@ Two exceptions, both hard-coded in `evaluateBudget()`:
 
 A page/profile combination that drops below the threshold on any remaining score or metric produces a `BudgetViolation`. `runAudit()` returns `1` if there is at least one violation, `0` otherwise, and `audit-cli.ts` assigns that to `process.exitCode`.
 
-Each result is the **median across the `--runs` samples** for that page/profile, not one entry per individual run (`aggregateRuns()`, `packages/cli/src/audit.ts:222-251`).
+Each result is the **median across the `--runs` samples** for that page/profile, not one entry per individual run (`aggregateRuns()` in `packages/cli/src/audit.ts`).
 
 ## JSON output
 
@@ -100,27 +100,27 @@ This is not raw Lighthouse JSON — it's `{ "results": AuditResult[], "violation
 pnpm exec grove audit --junit reports/audit.xml
 ```
 
-One `<testcase classname="grove.audit" name="{profile} {pathname}">` per page/profile combination; a combination with at least one violation embeds a `<failure>` listing them (`writeJunitReport()`, `packages/cli/src/audit.ts:257-278`).
+One `<testcase classname="grove.audit" name="{profile} {pathname}">` per page/profile combination; a combination with at least one violation embeds a `<failure>` listing them (`writeJunitReport()` in `packages/cli/src/audit.ts`).
 
 ## Passing output
 
-When every combination clears the budget, the command prints (`packages/cli/src/audit.ts:102-105`):
+When every combination clears the budget, the command prints (`runAudit()` in `packages/cli/src/audit.ts`):
 
 ```
 ✓ N page/profile combinations passed the budget (scores ≥ 0.9, lcp ≤ 2500ms, cls ≤ 0.25, tbt ≤ 200ms)
 ```
 
-and each page prints a `✓ {profile} {path}` line as it finishes (`packages/cli/src/audit.ts:73`). On failure, it prints `✗ N budget violation(s)` to stderr followed by one `[profile] path category.name: expected X, got Y` line per violation (`packages/cli/src/audit.ts:90-93`).
+and each page prints a `✓ {profile} {path}` line as it finishes. On failure, it prints `✗ N budget violation(s)` to stderr followed by one `[profile] path category.name: expected X, got Y` line per violation.
 
 ## How it runs in CI
 
-The `grove init` scaffold does **not** wire `grove audit` into any GitHub Actions workflow by default — `apps/example/.github/workflows/ci.yml` only runs `grove check` and `pnpm build`. What the scaffold does ship is a package script, `"audit": "grove audit --runs 1"` (`apps/example/package.json`), for a fast local/manual run against a server you already have up.
+The `grove init` scaffold does **not** wire `grove audit` into any GitHub Actions workflow by default — `apps/example/.github/workflows/ci.yml` only runs `grove check` and `pnpm build`. `grove init` ships no `audit` script and no `audit` block in `grove.config.ts`, so add `audit.pages[]` first. The reference app has `"audit": "grove audit --runs 1"` in `apps/example/package.json`, which you can copy for a fast local run against a server you already have up.
 
 For a working CI example, this repository's own `.github/workflows/lighthouse-audit.yml` (part of Grove's own development CI, not something `grove init` copies into a new project) builds `apps/example`, boots `astro preview` on `127.0.0.1:4321`, runs `grove audit --runs 3 --json lighthouse-report.json --junit lighthouse-junit.xml`, uploads both reports as artifacts, and — on pull requests — posts a scorecard comment summarizing `results.length` and `violations.length`. Use it as a template if you want the same thing in your own project's CI.
 
 ## When to extend the audit
 
-- **Adding a new page kind** — extend `auditPageTypeSchema` in `packages/core/src/schema.ts:586` (currently `home | directory | collection | record | content | empty | 404`), and the matching `ALLOWED_TYPES` set in `packages/cli/src/audit.ts:18`.
+- **Adding a new page kind** — extend `auditPageTypeSchema` in `packages/core/src/schema.ts` (currently `home | directory | collection | record | content | empty | 404`), and the matching `ALLOWED_TYPES` set in `packages/cli/src/audit.ts`.
 - **Per-page custom thresholds** — build your own `BudgetConfig` and pass it as the third argument to `evaluateBudget()`; there's no `grove.config.ts` field wired up for this yet.
 - **New metrics** — add to `LighthouseMetrics` and extend `evaluateBudget()` to read them.
 

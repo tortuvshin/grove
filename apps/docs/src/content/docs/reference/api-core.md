@@ -5,7 +5,7 @@ description: Programmatic access to @grove-dev/core — config loading, generati
 
 `@grove-dev/core` is the framework-free engine. Every public function is exported for programmatic use — that's the surface the CLI and the Astro integration depend on, and the surface you can depend on from your own scripts.
 
-This page covers the shape of that API and the most common recipes. The public surface is exactly what `packages/core/src/index.ts` re-exports; `scripts/check-docs-contract.mjs` fails the docs build when an export is not documented on some page.
+This page covers the shape of that API and the most common recipes. The public surface is exactly what `packages/core/src/index.ts` re-exports; `scripts/check-docs-contract.mjs` (part of `pnpm docs:check`, run in CI) fails when an export is not documented on some page.
 
 ## Subpath layout
 
@@ -40,7 +40,7 @@ export default defineConfig({
 const config = await loadConfig("/path/to/space");
 ```
 
-`loadConfig(cwd = process.cwd(), configPath = "grove.config.ts")` is async (`packages/core/src/config.ts:18`). It throws when the file is missing or invalid; the CLI wraps the throw in a pointed error.
+`loadConfig(cwd = process.cwd(), configPath = "grove.config.ts")` is async (`packages/core/src/config.ts`). It throws when the file is missing or invalid; the CLI wraps the throw in a pointed error.
 
 ## Generation
 
@@ -106,7 +106,7 @@ import { prepareDirectory } from "@grove-dev/core";
 await prepareDirectory("/path/to/space");
 ```
 
-`prepareDirectory(cwd = process.cwd())` is the single entry point used by both the CLI (`grove check`) and the Astro integration (`packages/core/src/prepare.ts:114`). It runs every emit step in the right order.
+`prepareDirectory(cwd = process.cwd())` is the single entry point used by both the CLI (`grove check`) and the Astro integration (`packages/core/src/prepare.ts`). It runs every emit step in the right order.
 
 ## Sitemap
 
@@ -124,7 +124,7 @@ const { path, urlCount } = await buildSitemap(
 const xml = buildSitemapXml(entries);
 ```
 
-`buildSitemap(input: SitemapInput, cwd?, config?)` (`packages/core/src/sitemap.ts:96`) is async and writes the file; `buildSitemapXml(entries: SitemapEntry[])` (`packages/core/src/sitemap.ts:69`) is synchronous and does not write anything. A single `sitemap.xml` is emitted. There is no separate sitemap index.
+`buildSitemap(input: SitemapInput, cwd?, config?)` (`packages/core/src/sitemap.ts`) is async and writes the file; `buildSitemapXml(entries: SitemapEntry[])` is synchronous and does not write anything. A single `sitemap.xml` is emitted. There is no separate sitemap index.
 
 ## Built-site SEO check
 
@@ -200,7 +200,7 @@ const { robotsPath, ogImagePath, robotsWritten, ogImageWritten } = await buildSi
 );
 ```
 
-`buildSiteArtifacts(cwd, config, stats?)` writes `robots.txt` and `og-image.svg` under `config.paths.publicDir` (`packages/core/src/site-artifacts.ts:91-113`). Both are sentinel-owned: the first emission prepends a `# grove-generated: edit this file to take ownership` marker to `robots.txt` and a `<!-- grove-generated: edit this file to take ownership -->` marker to `og-image.svg`; subsequent runs honor user edits.
+`buildSiteArtifacts(cwd, config, stats?)` writes `robots.txt` and `og-image.svg` under `config.paths.publicDir` (`packages/core/src/site-artifacts.ts`). Both are sentinel-owned: the first emission prepends a `# grove-generated: edit this file to take ownership` marker to `robots.txt` and a `<!-- grove-generated: edit this file to take ownership -->` marker to `og-image.svg`; subsequent runs honor user edits.
 
 `buildSiteArtifacts` also writes `public/badges/featured.svg` and `featured-dark.svg` — the "Featured on <site>" README badge record pages offer to maintainers — from `buildFeaturedBadgeSvg(siteName, variant)`, with the same ownership marker.
 
@@ -232,9 +232,9 @@ Pure rules behind the record page (`packages/core/src/record-page.ts`), reusable
 - `installChannels(channels, { repoUrl?, preferLocal?, labelFor? })` returns verified channels only, never one pointing at the repository, as `{ type, url, label, action, platform?, host, primary }`: a `primary: true` channel first, then stores and package managers, downloads, self-hosting, a hosted web app (with `preferLocal: false` the web app ranks with the stores). `normalizeChannelType` maps aliases (`snap` → `snapcraft`, `docker` → `self-host`).
 - `licenseSummary({ names, model? })` returns the first license with a qualifier ("open core", "+N more", "multiple licenses"), or `null`.
 
-## Licence placeholders
+## License placeholders
 
-`isDetectedLicense(spdxId)` is `false` for GitHub's placeholders (`NOASSERTION`, `OTHER`, `NONE`, `UNLICENSED`) and empty ids — use it before showing a licence as a fact. `licenseDisplay` turns the same placeholders into "License not detected".
+`isDetectedLicense(spdxId)` is `false` for GitHub's placeholders (`NOASSERTION`, `OTHER`, `NONE`, `UNLICENSED`) and empty ids — use it before showing a license as a fact. `licenseDisplay` shows `OTHER` as "Other" and the other placeholders (and empty ids) as "License not detected".
 
 ## OG cards (PNG)
 
@@ -304,17 +304,34 @@ recordDetailUrl("https://example.org", route, "immich"); // "https://example.org
 ## JSON-LD
 
 ```ts
-import { buildJsonLd, definePageDocument, faqSchema, validateJsonLd } from "@grove-dev/core";
+import {
+  breadcrumbSchema,
+  definePageDocument,
+  faqSchema,
+  itemPageSchema,
+  softwareSourceCodeSchema,
+  validateJsonLd,
+} from "@grove-dev/core";
 
-// buildJsonLd is overloaded per page kind — this branch takes a RecordInput
-const structuredData = buildJsonLd({
-  url: "https://example.com/projects/ollama/",
-  name: "Ollama",
-  description: "Run LLMs locally.",
-  kind: "application",
-  repoUrl: "https://github.com/ollama/ollama",
-  crumbs: [{ url: "https://example.com/", name: "Home" }],
-});
+// A record page: the page itself, the project it is about, and where it sits
+const url = "https://example.com/projects/ollama/";
+const structuredData = [
+  itemPageSchema({ url, name: "Ollama", description: "Run LLMs locally.", siteUrl: "https://example.com" }),
+  softwareSourceCodeSchema({
+    url,
+    name: "Ollama",
+    description: "Run LLMs locally.",
+    repoUrl: "https://github.com/ollama/ollama",
+  }),
+  breadcrumbSchema(
+    [
+      { url: "https://example.com/", name: "Home" },
+      { url: "https://example.com/projects/", name: "Projects" },
+      { url, name: "Ollama" },
+    ],
+    { id: `${url}#breadcrumb` },
+  ),
+];
 
 const doc = definePageDocument({
   identity: { type: "record", canonical: new URL("https://example.com/projects/ollama/"), language: "en" },
@@ -326,7 +343,7 @@ const doc = definePageDocument({
 const issues = validateJsonLd(doc.structuredData);
 ```
 
-`definePageDocument(input: PageDocument): PageDocument` (`packages/core/src/page-document.ts:90`) validates and returns the full page contract — `identity`, `metadata`, `structuredData`, `discovery`. `PageIdentity.type` is `home | directory | collection | record | content | empty | 404`. `buildJsonLd` is a separate, overloaded builder for the `structuredData` array itself — it takes a `SiteInput | CollectionInput | RecordInput | ContentInput`, not a `PageDocument` (`packages/core/src/page-document.ts:253-260`). `faqSchema({ url, items })` takes a `FaqInput` (`items: { question, answer }[]`) and returns one `FAQPage` node to append to a page graph; it is not part of the `buildJsonLd` overload. `validateJsonLd(nodes)` returns a `JsonLdValidationIssue[]` directly — an empty array means the graph is valid (`packages/core/src/page-document.ts:278`).
+`definePageDocument(input: PageDocument): PageDocument` (`packages/core/src/page-document.ts`) validates and returns the full page contract — `identity`, `metadata`, `structuredData`, `discovery`. `PageIdentity.type` is `home | directory | collection | record | content | empty | 404`. `itemPageSchema`, `softwareSourceCodeSchema` and `breadcrumbSchema` are the record-page builders the Astro page models use: the `ItemPage` points at `<url>#record` and `<url>#breadcrumb` by default. `buildJsonLd` is a separate, overloaded builder for the `structuredData` array itself — it takes a `SiteInput | CollectionInput | RecordInput | ContentInput`, not a `PageDocument`. Its record branch (`RecordInput`, via `recordSchema`) is deprecated for `kind: "application"`: it emits a `SoftwareApplication` node, which `grove seo` reports as an error. `faqSchema({ url, items })` takes a `FaqInput` (`items: { question, answer }[]`) and returns one `FAQPage` node to append to a page graph; it is not part of the `buildJsonLd` overload. `validateJsonLd(nodes)` returns a `JsonLdValidationIssue[]` directly — an empty array means the graph is valid.
 
 `siteSchema` returns the WebSite (`<origin>/#website`) and Organization (`<origin>/#org`) nodes; `websiteId(siteUrl)` and `organizationId(siteUrl)` build those ids for page nodes that point at them. `isSvgLogo(logo)` is the test `siteSchema` uses to drop an SVG Organization logo. `organizationLogoIssues(logo, root?)` returns the `grove check` warnings for `site.organization.logo` — an SVG, a missing file, or a PNG/JPEG under `ORGANIZATION_LOGO_MIN_PX` (112) on a side, read from the file header; remote URLs are skipped.
 
@@ -334,6 +351,7 @@ const issues = validateJsonLd(doc.structuredData);
 
 ```ts
 import {
+  defineConfig,
   blueprintSchema,
   projectRecordSchema,
   resourceRecordSchema,
@@ -342,7 +360,6 @@ import {
   decisionSchema,
   auditSchema,
   readmeConfigSchema,
-  groveConfigSchema,
   subjectSchema,
   relationSchema,
   relationTypeSchema,
@@ -350,7 +367,7 @@ import {
 } from "@grove-dev/core";
 
 const parsed = projectRecordSchema.parse(rawYml);
-const config = groveConfigSchema.parse(rawConfig);
+const config = defineConfig(rawConfig); // the config schema itself is not exported
 ```
 
 Schemas are built with Zod 4 and are the source of truth for the YAML format. Use them to:
@@ -359,7 +376,7 @@ Schemas are built with Zod 4 and are the source of truth for the YAML format. Us
 - Build a custom importer that produces valid records.
 - Generate TypeScript types via `z.infer<typeof XxxSchema>`.
 
-Every named schema is exported. The complete list:
+Every record, decision, health, collection and audit/readme/record-page schema is exported. The config schema is not: validate a config with `defineConfig` or `loadConfig`. The complete list:
 
 | Export | Source |
 |---|---|
@@ -376,7 +393,7 @@ Every named schema is exported. The complete list:
 | `normalizeGithubIntegration` | `packages/core/src/schema.ts` |
 | `siteSchema`, `websiteId`, `organizationId`, `itemPageSchema`, `softwareSourceCodeSchema`, `SOFTWARE_SOURCE_CODE_FIELDS`, `collectionSchema`, `contentSchema`, `recordSchema`, `softwareApplicationSchema`, `SOFTWARE_APPLICATION_FIELDS` (the last three deprecated for applications) | `packages/core/src/page-document.ts` |
 
-`defineConfig`, `loadConfig`, and validation helpers (`validateProject`, `loadRecords`, `loadRecordsOrThrow`) are in `packages/core/src/{config,validate}.ts`.
+`defineConfig`, `loadConfig` and `validateProject` (types `ValidationIssue`, `ValidationResult`, `ValidationSeverity`) are in `packages/core/src/{config,validate}.ts`. To load merged records, use [`loadNormalizedRecords`](#records).
 
 ## GitHub sync
 
@@ -390,9 +407,12 @@ import {
 } from "@grove-dev/core";
 
 const ref = parseGithubRepoUrl("https://github.com/ollama/ollama"); // { owner, repo } | undefined
-const metadata = await fetchGithubMetadata(ref, process.env.GITHUB_TOKEN);
+if (!ref) throw new Error("not a GitHub URL");
+const metadata = await fetchGithubMetadata(ref, process.env.GITHUB_TOKEN); // undefined when the repo is unreachable
 const enriched = await enrichFromGithubHtml("https://github.com/ollama/ollama");
-const patch = buildGithubSyncPatch(metadata, existingRecord.github);
+if (metadata) {
+  const patch = buildGithubSyncPatch(metadata, existingRecord.github);
+}
 const cleanedGithub = pruneLegacyGithubFields(existingRecord.github);
 ```
 
@@ -586,7 +606,7 @@ const lens = lensById("hot");
 const tier = scoreTier(record.curationScore ?? 0);
 ```
 
-`filterEntries`/`rankEntries` take a `CollectionQuery`/`CollectionRanking` (`packages/core/src/collections.ts`). `runCollection(collection, entries)` filters and ranks in one call (`packages/core/src/collector.ts:12`). `findRelated(target, all, limit)` finds other collections with overlapping query facets — it operates on collections, not records (`packages/core/src/related.ts:3`). `LENSES` is a plain array of lens definitions; `lensById(id)` looks one up by id (`packages/core/src/directory-lenses.ts:46,134-137`) — there is no `LENSES.<id>()` call form. `scoreTier(n)` buckets a 0-100 score into a 0-4 tier (`packages/core/src/directory-scores.ts:22`). These are the building blocks of every curated page — the collection runner pre-resolves entries and ranking so the page render is a pure read.
+`filterEntries`/`rankEntries` take a `CollectionQuery`/`CollectionRanking` (`packages/core/src/collections.ts`). `runCollection(collection, entries)` filters and ranks in one call (`packages/core/src/collector.ts`). `findRelated(target, all, limit)` finds other collections with overlapping query facets — it operates on collections, not records (`packages/core/src/related.ts`). `LENSES` is a plain array of lens definitions; `lensById(id)` looks one up by id (`packages/core/src/directory-lenses.ts`) — there is no `LENSES.<id>()` call form. `scoreTier(n)` buckets a 0-100 score into a 0-4 tier (`packages/core/src/directory-scores.ts`). These are the building blocks of every curated page — the collection runner pre-resolves entries and ranking so the page render is a pure read.
 
 `loadCollections` parses every `data/collections/*.yml` with `collectionDefinitionSchema` — defaults applied (`kind: curated`, `query: {}`, `ranking.preset: curated`, `seo.index: true`), unknown top-level keys kept. A file that is not a YAML mapping or fails the schema throws a `CollectionFileError` carrying the `file` and a `problems[]` list, one `path: message` string per failing field. `parseCollectionFile(file, text)` is the single-file form; `grove check` uses it to report the same problems as `collection_invalid` issues instead of a thrown build.
 
@@ -609,7 +629,7 @@ if (violations.length > 0) {
 }
 ```
 
-`evaluateBudget(result: AuditResult, page: PageManifestEntry, budget?)` returns a `BudgetViolation[]` directly — an empty array means the page passed (`packages/core/src/audit.ts:78-105`). `DEFAULT_BUDGET` is the framework's quality threshold (Lighthouse "good" ranges for performance, accessibility, best-practices, SEO, LCP, CLS, TBT). `evaluateBudget` is what `grove audit` uses to set `process.exitCode`.
+`evaluateBudget(result: AuditResult, page: PageManifestEntry, budget?)` returns a `BudgetViolation[]` directly — an empty array means the page passed (`packages/core/src/audit.ts`). `DEFAULT_BUDGET` is the framework's quality threshold (Lighthouse "good" ranges for performance, accessibility, best-practices, SEO, LCP, CLS, TBT). `evaluateBudget` is what `grove audit` uses to set `process.exitCode`.
 
 ## Cleanup candidates
 
@@ -639,7 +659,7 @@ const result = await syncIconAssets(sourceDir, targetDir, {
 
 ## Reference schema exports
 
-Every Zod schema the records and config are validated with is exported (`projectRecordSchema`, `resourceSchema`, `groveConfigSchema`, `collectionDefinitionSchema`, …). New exports can land in a minor version; existing ones are covered by the [stability policy](/project/roadmap/#stability).
+Every Zod schema the records and config are validated with is exported (`projectRecordSchema`, `resourceSchema`, `collectionDefinitionSchema`, …), except the config schema: validate a config with `defineConfig` or `loadConfig`. New exports can land in a minor version; existing ones are covered by the [stability policy](/project/roadmap/#stability).
 
 ## Directory filter keys (single source of truth)
 

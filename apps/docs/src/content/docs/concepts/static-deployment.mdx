@@ -57,9 +57,11 @@ The build is deterministic: the same source files plus the same `grove.config.ts
 
 ## Where the build runs
 
+The workflows below are the example site's (`apps/example/.github/workflows/`); `grove init` does not create them, so copy the ones you want.
+
 <Tabs syncKey="trigger">
   <TabItem label="Local dev" icon="rocket">
-    `pnpm dev` (which runs `astro dev`). The Astro integration invokes `prepareDirectory()` from `@grove-dev/core` on every `astro:config:setup`, so a save in `data/records/*.yml` or `content/records/*.md` produces an updated dataset on the next reload.
+    `pnpm dev` (which runs `astro dev`). The Astro integration invokes `prepareDirectory()` from `@grove-dev/core` in `astro:config:setup`, so it runs once when `astro dev` starts. After editing `data/records/*.yml` or `content/records/*.md`, restart the dev server (or run `grove check`) to regenerate `data/generated/`.
   </TabItem>
   <TabItem label="CI validation" icon="setting">
     `.github/workflows/ci.yml` runs on every push to `main` and every pull request: `pnpm exec grove check` (schema validation, then the same generation step, then `astro check`), then `pnpm build`. This is a pass/fail gate — it does not deploy anything.
@@ -68,7 +70,7 @@ The build is deterministic: the same source files plus the same `grove.config.ts
     `.github/workflows/deploy.yml` runs on push to `main` (and manual dispatch): `pnpm build`, then `actions/upload-pages-artifact` and `actions/deploy-pages` publish `dist/` to GitHub Pages.
   </TabItem>
   <TabItem label="Scheduled maintenance" icon="info">
-    `sync-github.yml`, `sync-contributors.yml`, `cleanup.yml`, `readme.yml` re-run on cron and commit changes to source files (`data/generated/*.json`, `README.md`) — some open a PR, some commit directly. A merge to `main` triggers `deploy.yml`, which rebuilds and republishes.
+    `sync-github.yml`, `sync-contributors.yml`, `cleanup.yml`, `readme.yml` re-run on cron. `sync-github.yml` opens a PR with `data/cache/github/*.json`, `sync-contributors.yml` commits `data/generated/contributors.json` and `repo-stats.json` directly, `readme.yml` opens a PR with `README.md`, and `cleanup.yml` only reports. A merge to `main` triggers `deploy.yml`, which rebuilds and republishes.
   </TabItem>
 </Tabs>
 
@@ -76,7 +78,7 @@ There is no separate "refresh" step required for the pages themselves. `astro bu
 
 ## Static-host expectations
 
-A Grove site deploys to any static host. The scaffold ships a working `deploy.yml` for GitHub Pages; Cloudflare, Netlify, and self-hosted are recipes you configure yourself — see [Deployment](/deployment/overview/).
+A Grove site deploys to any static host. The example site has a working GitHub Pages workflow (`apps/example/.github/workflows/deploy.yml`); copy it into your repo — `grove init` does not create workflows. Cloudflare, Netlify, and self-hosted are recipes you configure yourself — see [Deployment](/deployment/overview/).
 
 For any host:
 
@@ -105,7 +107,7 @@ For any host:
 - Every `og:url` and Twitter `url` meta tag.
 - `sitemap.xml`'s `<loc>` entries and `robots.txt`'s `Sitemap:` line.
 - `og-image.svg`'s and each per-page OG card's host text.
-- The `Site:` line in `llms.txt`.
+- Every absolute link in `llms.txt` and `llms-full.txt`.
 
 If **neither** `SITE_URL` nor `site.url` resolves to a URL, the build fails outright — the `Seo` layout throws `Seo: \`site\` is not set on the Astro config` rather than shipping pages with links to a domain nobody owns. If one of them is set but wrong, the build succeeds and every one of the above silently points at the wrong domain. Either way: if you change `site.url`, rebuild — there's no other source of truth for the URL.
 

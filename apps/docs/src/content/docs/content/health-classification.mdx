@@ -124,7 +124,7 @@ A failed sync keeps the previous values in the cache entry rather than blanking 
 
 The cache file itself is not rewritten; it keeps the last observed values as evidence. `grove check` reports all such records in one `github_sync_stale` warning, and `grove cleanup` lists them as `unknown` candidates.
 
-`needs_review` is a real output of `classifyHealth`, not an editor-only value — it's what a repo classifies as when its last push falls between the `stale` and `inactive` windows. Only `historical`, `quiet`, and `unavailable` are hand-authored; `data/decisions.yml` has no field for `status`, so these three can only be set by editing the record's `health.status` directly.
+`needs_review` is a real output of `classifyHealth`, not an editor-only value — it's what a repo classifies as when its last push falls between the `stale` and `inactive` windows. Only `historical`, `quiet`, and `unavailable` are hand-authored; `data/decisions.yml` has no field for `status`, and an inline `health` block in a record loses to the sync cache, so these three are set through a `health` patch in `data/overrides.yml` (`paths.overrides`), or through `data/health.yml` for a record with no sync cache entry (for example with `integrations.github.health` off).
 
 ## The maturity field
 
@@ -141,7 +141,7 @@ Four values, derived from stars and `status`.
 
 <CardGrid>
   <Card title="curated" icon="star">
-    ≥ 500 stars. The record goes to the top of the index. The only signal that triggers `curated` is star count — there is no "active months" rule in the code.
+    ≥ 500 stars. A label for adoption; it does not change the browse order. The only signal that triggers `curated` is star count — there is no "active months" rule in the code.
   </Card>
   <Card title="listed">
     ≥ 50 stars. The default tier for established projects.
@@ -229,7 +229,7 @@ See [Sync GitHub metadata](/automation/sync-github/) for how `github.*` — the 
 ## How overrides work
 
 <Aside type="tip" title="What actually controls effective visibility">
-For a project record, the index reads effective visibility from `health.visibility` alone — a bare top-level `visibility:` key on the record is not consulted there. `health.visibility` is derived from `tier`: `hide` when `tier` is `hidden` (i.e. `status` is `archived` or `inactive`), `keep` otherwise.
+For a project record with a health block, the index reads effective visibility from `health.visibility` — a bare top-level `visibility:` key on the record is not consulted there (that key applies only to a record with no health block). `health.visibility` is derived from `tier`: `hide` when `tier` is `hidden` (i.e. `status` is `archived` or `inactive`), `keep` otherwise.
 
 A `data/decisions.yml` entry overrides `health.visibility` directly — this is the supported way to set a record to `highlight`, `needs_review`, `hide`, `remove`, or `historical` regardless of what `classifyHealth` derived.
 </Aside>
