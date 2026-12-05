@@ -163,7 +163,7 @@ const starsLabel = typeof stars === 'number' ? compact(stars) : null;
   >
     <a
       href="/"
-      class="inline-flex min-w-0 shrink items-center gap-2 rounded-[var(--radius)] text-[0.95rem] font-semibold tracking-tight text-ink-900 outline-offset-4 pointer-coarse:min-h-11 md:shrink-0 dark:text-ink-100"
+      class="inline-flex min-w-0 shrink items-center gap-2 rounded-[var(--radius)] text-[0.95rem] font-semibold tracking-tight text-ink-900 outline-offset-4 pointer-coarse:min-h-11 sm:shrink-0 dark:text-ink-100"
     >
       {site.logo ? (
         <img
@@ -185,7 +185,9 @@ const starsLabel = typeof stars === 'number' ? compact(stars) : null;
       <span class="truncate">{site.name}</span>
     </a>
 
-    <nav class="hidden min-w-0 flex-1 md:block" aria-label="Primary">
+    {/* Inline nav from lg: at tablet width the brand, four menus and the
+        actions do not fit on one row, so tablets get the Menu button. */}
+    <nav class="hidden min-w-0 flex-1 lg:block" aria-label="Primary">
       <ul class="m-0 flex list-none items-center gap-1 p-0">
         {menus.map((menu) => {
           const current = isCurrent(menu);
@@ -250,7 +252,7 @@ const starsLabel = typeof stars === 'number' ? compact(stars) : null;
       <slot name="search">
         {HeaderSearch && <HeaderSearch directoryPath={directoryPath} />}
       </slot>
-      <details class="group relative md:hidden" data-nav-menu>
+      <details class="group relative lg:hidden" data-nav-menu>
         <summary class="inline-flex h-11 cursor-pointer list-none items-center justify-center gap-1.5 rounded-[var(--radius)] border border-border bg-secondary px-3 text-sm font-medium text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" class="group-open:hidden"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"></path></svg>
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" class="hidden group-open:block"><path d="m4 4 8 8M12 4l-8 8"></path></svg>
@@ -276,7 +278,7 @@ const starsLabel = typeof stars === 'number' ? compact(stars) : null;
                 <a href={submitHref} class={buttonClass("primary", "md", "w-full justify-center")}>{submitLabel ?? "Submit"}</a>
               </li>
             )}
-            {/* Below md the source link and theme toggle live here, so
+            {/* Below lg the source link and theme toggle live here, so
                 the header row keeps room for the full site name. */}
             <li class="flex items-center gap-2 border-t border-border pt-3">
               {site.repoUrl && (
@@ -344,7 +346,7 @@ const starsLabel = typeof stars === 'number' ? compact(stars) : null;
         </a>
       )}
 
-      <ThemeToggle class="max-md:!hidden" />
+      <ThemeToggle class="max-lg:!hidden" />
     </div>
   </div>
 </header>

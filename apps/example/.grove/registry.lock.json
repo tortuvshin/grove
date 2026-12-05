@@ -355,8 +355,8 @@
     {
       "target": "src/layouts/header.astro",
       "source": "default/layouts/header.astro",
-      "hash": "sha256-0ec3acbd793b94035c30faadcf536287cbc073e1b6122d4d97792d307960f4da",
-      "bytes": 18621
+      "hash": "sha256-10c28a364972ba8cebfaffc7572e4cb84cc0b8f92b34de883c78e4cc5b8fd547",
+      "bytes": 18770
     },
     {
       "target": "src/layouts/section-header.astro",
