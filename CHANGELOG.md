@@ -22,6 +22,20 @@ For the developer workflow that produces these entries, see
 
 ---
 
+## [1.9.0](https://github.com/tortuvshin/grove/compare/v1.8.0...v1.9.0) (2026-12-05)
+
+
+### Features
+
+* **registry:** record layout, grid heading and header search options ([0b69712](https://github.com/tortuvshin/grove/commit/0b697127eae4aab4d315cf980c87fb9138eeeb09))
+
+
+### Bug Fixes
+
+* **core:** owner avatar setting on every surface, license names and count-free browse titles ([24d2e85](https://github.com/tortuvshin/grove/commit/24d2e853d235917375925a0799b08c0f3884b043))
+* **core:** owner avatars resolve to the real organization image ([b603a4c](https://github.com/tortuvshin/grove/commit/b603a4cb1f89cdc7d500187417274e91d928f48f))
+* **registry:** configured contributors links, no canonical on noindex pages, centred featured collection ([a744b16](https://github.com/tortuvshin/grove/commit/a744b1607ef58ac6ff124da2b207e9819cc0f00f))
+
 ## [1.8.0](https://github.com/tortuvshin/grove/compare/v1.7.0...v1.8.0) (2026-12-05)
 
 
