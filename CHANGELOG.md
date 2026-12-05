@@ -22,6 +22,13 @@ For the developer workflow that produces these entries, see
 
 ---
 
+## [1.11.2](https://github.com/tortuvshin/grove/compare/v1.11.1...v1.11.2) (2026-12-05)
+
+
+### Documentation
+
+* correct every page against the current CLI, config, templates and workflows ([5f010ff](https://github.com/tortuvshin/grove/commit/5f010ff133123ab216be97753114c31b791131f2))
+
 ## [1.11.1](https://github.com/tortuvshin/grove/compare/v1.11.0...v1.11.1) (2026-12-05)
 
 
