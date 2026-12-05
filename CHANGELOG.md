@@ -22,6 +22,13 @@ For the developer workflow that produces these entries, see
 
 ---
 
+## [1.11.0](https://github.com/tortuvshin/grove/compare/v1.10.2...v1.11.0) (2026-12-05)
+
+
+### Features
+
+* **registry:** type scale and surface utilities used by every template ([5bd222c](https://github.com/tortuvshin/grove/commit/5bd222cb56cb1478dae89c345b5e25ee7d23862f))
+
 ## [1.10.2](https://github.com/tortuvshin/grove/compare/v1.10.1...v1.10.2) (2026-12-05)
 
 
