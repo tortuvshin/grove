@@ -22,6 +22,13 @@ For the developer workflow that produces these entries, see
 
 ---
 
+## [1.11.1](https://github.com/tortuvshin/grove/compare/v1.11.0...v1.11.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **registry:** eyebrow, subsection and card surfaces on the remaining labels and panels ([666eec6](https://github.com/tortuvshin/grove/commit/666eec68db37abc0a260198a67c7d0fe6ec09fbe))
+
 ## [1.11.0](https://github.com/tortuvshin/grove/compare/v1.10.2...v1.11.0) (2026-12-05)
 
 
