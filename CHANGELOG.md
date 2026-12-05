@@ -22,6 +22,13 @@ For the developer workflow that produces these entries, see
 
 ---
 
+## [1.10.1](https://github.com/tortuvshin/grove/compare/v1.10.0...v1.10.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **registry:** dark hover, contrast, focus and consistency across components ([c8a9870](https://github.com/tortuvshin/grove/commit/c8a9870ffce6d27c6767842506590db56bf168ac))
+
 ## [1.10.0](https://github.com/tortuvshin/grove/compare/v1.9.0...v1.10.0) (2026-12-05)
 
 
