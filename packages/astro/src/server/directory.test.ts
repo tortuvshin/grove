@@ -101,7 +101,7 @@ describe('renderMarkdownToSafeHtml', () => {
     expect(html).toContain('<tbody>');
   });
 
-  it('renders a comparison table with row headers, a named corner and column labels', () => {
+  it('renders a comparison table with row headers, a blank corner cell and column labels', () => {
     const md = `
 | | [AppFlowy](/apps/appflowy/) | AFFiNE |
 |---|---|---|
@@ -109,7 +109,7 @@ describe('renderMarkdownToSafeHtml', () => {
 | License | AGPL-3.0 | MIT |
 `;
     const html = renderMarkdownToSafeHtml(md);
-    expect(html).toContain('<th scope="col" aria-label="Feature"></th>');
+    expect(html).toContain('<thead><tr><td></td><th scope="col">');
     expect(html).toContain('<th scope="row">Platforms</th>');
     expect(html).toContain('<td data-label="AppFlowy">macOS, Linux</td>');
     expect(html).toContain('<td data-label="AFFiNE">MIT</td>');

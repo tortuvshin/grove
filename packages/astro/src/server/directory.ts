@@ -441,9 +441,9 @@ const PAGE_BODY_ALLOWLIST = [
 const COMMON_BODY_ATTRIBUTES = {
   a: ['href', 'title', 'rel', 'target'],
   img: ['src', 'alt', 'title', 'width', 'height', 'loading', 'decoding'],
-  // `aria-label` names an empty corner cell; `data-label` carries the
-  // column label the stacked (narrow-screen) table layout prints.
-  th: ['scope', 'colspan', 'rowspan', 'align', 'aria-label'],
+  // `data-label` carries the column label the stacked (narrow-screen)
+  // table layout prints.
+  th: ['scope', 'colspan', 'rowspan', 'align'],
   td: ['colspan', 'rowspan', 'align', 'data-label'],
   col: ['span', 'align'],
   input: ['type', 'checked', 'disabled'],
@@ -619,7 +619,9 @@ marked.use({
       const head = headCells
         .map((html, i) =>
           i === 0 && comparison && !plainText(html)
-            ? `<th scope="col" aria-label="${escapeAttribute(TABLE_CORNER_LABEL)}"></th>`
+            ? // An empty corner is a plain cell: an empty <th> is a header
+              // with no name, which screen readers announce as blank.
+              '<td></td>'
             : `<th scope="col">${html}</th>`,
         )
         .join('');
@@ -660,9 +662,6 @@ marked.use({
  * returns before any other caller can observe the counter.
  */
 const headingIds = new Map<string, number>();
-
-/** Accessible name for an empty top-left cell of a comparison table. */
-const TABLE_CORNER_LABEL = 'Feature';
 
 /** Text content of a rendered inline fragment, for labels. */
 function plainText(html: string): string {

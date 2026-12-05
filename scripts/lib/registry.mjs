@@ -253,6 +253,19 @@ export function validateRegistry(registry = readRegistry()) {
       ) {
         fail(`${label}: route files must be type registry:page`);
       }
+      // A utility glued to a template expression (`...bg-ink-900${cls}`)
+      // is one token to Tailwind's extractor, so the utility is never
+      // generated. Use class:list or a leading space instead.
+      if (file.path.endsWith('.astro') && existsSync(resolve(REGISTRY_DIR, file.path))) {
+        const source = readFileSync(resolve(REGISTRY_DIR, file.path), 'utf8');
+        for (const match of source.matchAll(
+          /[\w\]\/:.-]*[a-z0-9\]]\$\{\s*(class|className|cls)\b/g,
+        )) {
+          fail(
+            `${label}: "${match[0]}" glues a utility to a class expression; Tailwind will drop it`,
+          );
+        }
+      }
       if (fileOwner.has(file.path)) {
         fail(`${label}: already shipped by item "${fileOwner.get(file.path)}"`);
       }
