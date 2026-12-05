@@ -37,10 +37,16 @@ interface Props {
    * (Home › Categories) — the same trail as the page's JSON-LD.
    */
   breadcrumbs?: ReadonlyArray<{ href?: string; name: string }>;
+  /** Section heading. Default "Browse by category". */
+  heading?: string;
+  /** Line under the heading. Default "Find {items} by what they do, not by which stack they use." */
+  lede?: string;
 }
 
 const {
   breadcrumbs,
+  heading,
+  lede,
   categories,
   pathPrefix = '/',
   class: className = '',
@@ -78,10 +84,10 @@ function buildHref(slug: string): string {
           id="grove-categorygrid-heading"
           class="m-0 mt-1 text-[1.5rem] sm:text-[1.625rem] font-semibold tracking-tight text-ink-900 dark:text-ink-100"
         >
-          Browse by category
+          {heading ?? "Browse by category"}
         </Heading>
         <p class="m-0 max-w-[60ch] text-[0.9375rem] text-ink-500 dark:text-ink-400">
-          Find {itemLabelPlural} by what they do, not by which stack they use.
+          {lede ?? `Find ${itemLabelPlural} by what they do, not by which stack they use.`}
         </p>
       </header>
     )}

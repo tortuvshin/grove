@@ -1,6 +1,10 @@
 ---
 import siteConfig from '@grove/generated/site-config.json';
-import type { CollectionPageModel, CollectionTile as Tile } from '@grove-dev/astro/server';
+import {
+  type CollectionPageModel,
+  type CollectionTile as Tile,
+  taxonomyLabel,
+} from '@grove-dev/astro/server';
 /**
  * CollectionPage — renders a single curated/generated collection.
  *
@@ -28,7 +32,7 @@ import type { CollectionPageModel, CollectionTile as Tile } from '@grove-dev/ast
  * `eyebrow`, `title`, `description`; `<slot name="intro">` takes any
  * extra markup.
  */
-import { formatCount, withRef } from '@grove-dev/core';
+import { formatCount, withIndefiniteArticle, withRef } from '@grove-dev/core';
 import Container from '../../layouts/container.astro';
 import SectionHeader from '../../layouts/section-header.astro';
 import { buttonClass } from '../../lib/classnames.ts';
@@ -65,6 +69,12 @@ interface Props {
   pickLabels?: { bestFor?: string; caveat?: string; more?: string };
   /** Characters of the verdict shown before "Read more" folds the rest (default 220). */
   leadMax?: number;
+  /**
+   * When a live view's data last synced (e.g. the newest record sync).
+   * A live view shows "Refreshed <date>" instead of the review date;
+   * editor's picks keep "Reviewed".
+   */
+  refreshedAt?: string;
   class?: string;
 }
 
@@ -82,6 +92,7 @@ const {
   submitHref = '/submit/',
   pickLabels = {},
   leadMax = 220,
+  refreshedAt,
   class: className = '',
 } = Astro.props;
 
@@ -119,14 +130,24 @@ const finalEyebrow =
         : 'Live view');
 const isLive = !editorial && model.collection.intent === 'live';
 const countText = formatCount(model.total, countNoun);
-const reviewedText = model.collection.lastReviewedAt
-  ? new Date(model.collection.lastReviewedAt).toLocaleDateString('en', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      timeZone: 'UTC',
-    })
-  : null;
+const dateText = (date: string | undefined) => {
+  const time = Date.parse(date ?? '');
+  return Number.isFinite(time)
+    ? new Date(time).toLocaleDateString('en', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        timeZone: 'UTC',
+      })
+    : null;
+};
+const reviewedText = dateText(model.collection.lastReviewedAt);
+const refreshedText = editorial ? null : dateText(refreshedAt);
+// Stacks and tags by their taxonomy names, not their ids.
+const tagLabels = (tags: string[] | undefined) =>
+  (tags ?? []).slice(0, 3).map((tag) => taxonomyLabel('topics', tag));
+const submitLabel =
+  countNoun.singular === 'item' ? 'an entry' : withIndefiniteArticle(countNoun.singular);
 const outbound =
   (siteConfig as { outbound?: { ref?: string | false; skipHosts?: string[] } }).outbound ?? {};
 const faces = model.entries.filter((e) => e.avatarUrl).slice(0, 6);
@@ -178,7 +199,11 @@ const jumpLinks = [
             </span>
           )}
           <span class="font-medium text-foreground">{countText}</span>
-          {reviewedText && <span>Reviewed <time datetime={model.collection.lastReviewedAt}>{reviewedText}</time></span>}
+          {refreshedText ? (
+            <span>Refreshed <time datetime={refreshedAt}>{refreshedText}</time></span>
+          ) : (
+            reviewedText && <span>Reviewed <time datetime={model.collection.lastReviewedAt}>{reviewedText}</time></span>
+          )}
         </div>
       </header>
     </Container>
@@ -278,12 +303,12 @@ const jumpLinks = [
                       <h3 class="m-0 text-[1rem] font-semibold leading-snug text-foreground">
                         <a href={entry.url} class="text-foreground no-underline after:absolute after:inset-0 after:content-[''] focus-visible:underline focus-visible:outline-none group-hover:underline">{entry.title}</a>
                       </h3>
-                      {entry.stack && <p class="m-0 mt-0.5 text-xs text-muted-foreground">{entry.stack}</p>}
+                      {entry.stack && <p class="m-0 mt-0.5 text-xs text-muted-foreground">{taxonomyLabel('stacks', entry.stack)}</p>}
                     </div>
                     <span class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold tabular-nums text-secondary-foreground" aria-label={`Rank ${i + 1}`}>#{i + 1}</span>
                   </div>
                   <p class="m-0 mt-3 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{entry.description}</p>
-                  <Chips items={(entry.tags ?? []).slice(0, 3)} />
+                  <Chips items={tagLabels(entry.tags)} />
                   <div class="mt-auto pt-3">
                     <Metrics stars={entry.stars} pushedAt={entry.pushedAt} licenses={entry.licenses} bordered />
                   </div>
@@ -338,7 +363,7 @@ const jumpLinks = [
             <div class="rounded-[var(--radius-lg)] border border-dashed border-border p-4">
               <p class="m-0 text-sm font-semibold text-foreground">Know one that fits?</p>
               <p class="m-0 mt-1 text-xs leading-relaxed text-muted-foreground">Submit it with one pull request. The page credits you.</p>
-              <a href={submitHref} class={buttonClass('secondary', 'sm', 'mt-3 w-full justify-center')}>Submit {countNoun.singular === 'item' ? 'an entry' : `a ${countNoun.singular}`}</a>
+              <a href={submitHref} class={buttonClass('secondary', 'sm', 'mt-3 w-full justify-center')}>Submit {submitLabel}</a>
             </div>
           )}
         </div>

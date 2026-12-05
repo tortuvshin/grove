@@ -69,19 +69,19 @@ Domain UI components rendered by Grove's pages. Each accepts a view-model-shaped
 | `card-grid.astro` | The responsive three-column grid host for card children. |
 | `index-row.astro` | Thin `project-card` adapter for the browse page. (`collection-row.astro`, the old collection-page adapter, is unused.) |
 | `card-icon.astro` | Small metadata glyphs (star, clock, curated check, arrow) shared by card components. |
-| `record-layout.astro` | The record detail page body: header, relations, article with its right rail (Install and facts, then the table of contents), related records and metadata panels. Slots: `header`, `afterHeader`, `rail`, `afterBody`, default. See [Record page](#record-page). |
-| `record-header.astro` | Identity header at the top of a record detail page: logo, name, one pill row (activity, review state, category, curation labels, "Submitted by @login"), description, the main verified install and the other install options, source and homepage links (the homepage carries `ref`), a fact strip and the verdict. Slots: `badges`, `actions`, `verdict`, `media`, `facts`. |
+| `record-layout.astro` | The record detail page body: header, relations, article with its right rail (Install and facts, then the table of contents), related records and metadata panels. Slots: `header`, `afterHeader`, `rail`, `afterBody`, `related`, default. Props: `verdictInHeader`, `factsInRail`, `related`. See [Record page](#record-page). |
+| `record-header.astro` | Identity header at the top of a record detail page: logo (the record's own, else the owner avatar unless `card.ownerAvatar: false`, else initials), name, one pill row (activity, review state, the category by its taxonomy name, curation labels, "Submitted by @login" linking to the configured contributors page), description, the main verified install and the other install options, source and homepage links (the homepage carries `ref`), a fact strip and the verdict. Slots: `badges`, `actions`, `verdict`, `media`, `facts`. |
 | `record-sidebar.astro` | Repository, freshness, ecosystem and source panels on the record detail page, ending with the Featured-on badge card. |
-| `record-relations.astro` / `related-records.astro` | "Alternative to Notion, Miro" with a "Sources" disclosure (evidence type, quote, link, date checked), and the related-records row on a record page. Similar records rank by shared tags, then stack and platforms, then category; weak matches are left out. |
+| `record-relations.astro` / `related-records.astro` | "Alternative to Notion, Miro" with a "Sources" disclosure (evidence type, quote, link, date checked), and the related-records row on a record page. Similar records rank by shared tags, then stack and platforms, then category; weak matches are left out, and with no collection, sibling or close match the block renders nothing. `related-records` takes optional `heading` (an h2 over the block), `moreLink` (`{ href, label }`, e.g. "More Notes apps" to the category page) and `featuredLimit` (cap on "Featured in" chips). |
 | `record-section.astro` | Generic lens-style section wrapper used on the home page. |
 | `hero.astro` | Home banner with stats, search, quick filters, and CTAs; `eyebrow` and `proof` slots. |
 | `hero-proof.astro` | `variant="pill"`: the newest `site.press` mention for the hero eyebrow. `variant="row"`: contributor faces, repository stars and the mention under the CTA. |
-| `stack-grid.astro` | Browse-by-stack grid for the home page and `/stacks/`. |
-| `category-grid.astro` | Browse-by-category grid for the home page and `/categories/`. |
+| `stack-grid.astro` | Browse-by-stack grid for the home page and `/stacks/`. Optional `heading` and `lede` replace "Browse by stack" and the line under it. |
+| `category-grid.astro` | Browse-by-category grid for the home page and `/categories/`. Optional `heading` and `lede` replace "Browse by category" and the line under it. |
 | `contributors-grid.astro` | Avatar grid with optional contribution counts. |
 | `original-collection.astro` | Legacy lineage card with stars/forks/contributors. |
 | `collection-directory.astro` | The `/collections/` page: a legend of the two kinds, the featured editor's-picks collection, then a grid of `collection-tile`s. |
-| `collection-page.astro` | One collection: header band, picks or ranked grid, sticky outline rail, body, "How we picked", FAQ, related cards. |
+| `collection-page.astro` | One collection: header band, picks or ranked grid, sticky outline rail, body, "How we picked", FAQ, related cards. Stacks, tags and licenses show by their taxonomy names. Pass `refreshedAt` (an ISO date) and a live view's header says "Refreshed &lt;date&gt;" instead of the review date. |
 | `collection-tile.astro` | A collection as a card — kind pill, title, takeaway, entry faces, review date. Takes a tile from `getCollectionTiles`. |
 | `entry-avatar.astro` / `entry-chips.astro` / `entry-metrics.astro` | An entry's icon, tag chips, and stars / last push / licence row (GitHub's licence placeholders are hidden). |
 | `collection-card.astro` / `collection-index.astro` / `collection-teaser.astro` | The home page's collections teaser. |
@@ -131,10 +131,10 @@ Stateless, presentation-only primitives. Use them in any consumer page or in you
 |---|---|
 | `base-layout.astro` | Document shell — `<head>`, theme-init, Header/Footer, GA4 (page views and `data-event` clicks). |
 | `container.astro` | Width-constrained wrapper using `--grove-container`. |
-| `header.astro` | Sticky brand, nav with menu panels (`children`, or `menu: "collections"` filled from the collection files) and the current section marked, primary Submit, repo button, theme toggle. |
+| `header.astro` | Sticky brand, nav with menu panels (`children`, or `menu: "collections"` filled from the collection files) and the current section marked, primary Submit, repo button, theme toggle. Header search: add `src/components/site/header-search.astro` (it receives `directoryPath`, the browse page) and the header renders it at the start of its right-hand group on every page — a quick-find button with its own `<script>`, for example. No file, no change. |
 | `footer.astro` | Four-column grid + copyright bar. |
 | `section-header.astro` | Eyebrow + heading + description block. |
-| `seo.astro` | `<title>`, OG, Twitter, JSON-LD emission. |
+| `seo.astro` | `<title>`, OG, Twitter, JSON-LD emission. A noindex page (and the 404 page) emits no canonical link; `canonical` overrides that. |
 
 ## Record page
 
@@ -162,8 +162,26 @@ Change the page by filling slots instead of forking the components, so
 | `RecordLayout` `afterHeader` | After the header and relations, before the article. |
 | `RecordLayout` `rail` | In the right rail, after Install and the facts, before the table of contents. |
 | `RecordLayout` `afterBody` | After the article, before related records. |
+| `RecordLayout` `related` | Replaces the related-records block. To keep it and only change its copy, use the `related` prop instead. |
 | `RecordHeader` `badges` / `actions` | Appended to the pill row / the action row. |
 | `RecordHeader` `verdict` / `media` / `facts` | Replace the verdict, the screenshots, the fact strip. |
+
+| `RecordLayout` prop | What it does |
+|---|---|
+| `verdictInHeader` | Default `true`. Set `false` when your header leaves out the verdict, so the notes block lists every note. |
+| `factsInRail` | Default `true`. Set `false` when your header shows the fact strip on every screen size (no `factsHiddenFrom`), so the facts appear once and the rail starts with Install. |
+| `related` | `{ heading?, moreLink?, featuredLimit? }` for the related-records block, e.g. `{ heading: "Explore similar apps", moreLink: { href: "/categories/notes/", label: "More Notes apps" }, featuredLimit: 3 }`. The block still renders nothing when the record has no collection, sibling or close match. |
+
+```astro
+<RecordLayout
+  detail={detail}
+  context={context}
+  factsInRail={false}
+  related={{ heading: "Explore similar apps", moreLink: categoryLink, featuredLimit: 3 }}
+>
+  <RecordHeader slot="header" detail={detail} />
+</RecordLayout>
+```
 
 What the page shows comes from `getRecordDetailModel`:
 

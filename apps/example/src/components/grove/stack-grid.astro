@@ -50,10 +50,16 @@ interface Props {
    * (Home › Stacks) — the same trail as the page's JSON-LD.
    */
   breadcrumbs?: ReadonlyArray<{ href?: string; name: string }>;
+  /** Section heading. Default "Browse by stack". */
+  heading?: string;
+  /** Line under the heading. Default "Pick a stack to see real {items} built with it." */
+  lede?: string;
 }
 
 const {
   breadcrumbs,
+  heading,
+  lede,
   stacks,
   pathPrefix = '/',
   iconAliases,
@@ -105,10 +111,10 @@ function statusLabel(s: StackEntry['status']): string | null {
           id="grove-stackgrid-heading"
           class="m-0 mt-1 text-[1.5rem] sm:text-[1.625rem] font-semibold tracking-tight text-ink-900 dark:text-ink-100"
         >
-          Browse by stack
+          {heading ?? "Browse by stack"}
         </Heading>
         <p class="m-0 max-w-[60ch] text-[0.9375rem] text-ink-500 dark:text-ink-400">
-          Pick a stack to see real {itemLabelPlural} built with it.
+          {lede ?? `Pick a stack to see real ${itemLabelPlural} built with it.`}
         </p>
       </header>
     )}
