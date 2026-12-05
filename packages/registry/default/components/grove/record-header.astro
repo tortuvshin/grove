@@ -88,6 +88,11 @@ const [primaryInstall, ...moreInstall] = install;
 const hasVerdict =
   verdict.bestFor.length > 0 || verdict.whyListed.length > 0 || verdict.caveats.length > 0;
 const pill = 'rounded-full px-2 py-0.5 text-xs font-medium';
+// Narrowed explicitly: sites without strictNullChecks do not narrow the
+// `reviewed` union.
+const unreviewed = review.reviewed
+  ? undefined
+  : (review as { href?: string; label: string });
 ---
 
 <header class="mb-8">
@@ -163,7 +168,7 @@ const pill = 'rounded-full px-2 py-0.5 text-xs font-medium';
         {activityBadge.label}
       </span>
     ))}
-    {review.reviewed ? (
+    {!unreviewed ? (
       // Curated = reviewed provenance, not a success status.
       <span class:list={[pill, "inline-flex items-center gap-1 border border-border bg-secondary text-secondary-foreground"]}>
         <svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true" fill="currentColor">
@@ -171,17 +176,17 @@ const pill = 'rounded-full px-2 py-0.5 text-xs font-medium';
         </svg>
         Curated
       </span>
-    ) : review.href ? (
+    ) : unreviewed.href ? (
       <a
-        href={review.href}
+        href={unreviewed.href}
         data-record-review="unreviewed"
         class:list={[pill, "border border-dashed border-border text-muted-foreground no-underline hover:border-ink-400 hover:text-foreground"]}
       >
-        {review.label}
+        {unreviewed.label}
       </a>
     ) : (
       <span data-record-review="unreviewed" class:list={[pill, "border border-dashed border-border text-muted-foreground"]}>
-        {review.label}
+        {unreviewed.label}
       </span>
     )}
     {category && (

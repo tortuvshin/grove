@@ -1,7 +1,7 @@
 {
   "scaffold": "@grove/default",
   "scaffoldVersion": "1.6.0",
-  "installedAt": "2026-12-04",
+  "installedAt": "2026-12-05",
   "fileCount": 85,
   "files": [
     {
@@ -205,8 +205,8 @@
     {
       "target": "src/components/grove/record-header.astro",
       "source": "default/components/grove/record-header.astro",
-      "hash": "sha256-2dfb48e98c1d3378f8bcd9e5b9da0fb36c864cc5ae74709b07a97355b3095d48",
-      "bytes": 15099
+      "hash": "sha256-8544bfe9cad78887927f8b5ffa867d046c68c598fba661d5c313971100fa1121",
+      "bytes": 15304
     },
     {
       "target": "src/components/grove/record-layout.astro",
