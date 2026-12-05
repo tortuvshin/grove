@@ -74,7 +74,7 @@ Domain UI components rendered by Grove's pages. Each accepts a view-model-shaped
 | `record-sidebar.astro` | Repository, freshness, ecosystem and source panels on the record detail page, ending with the Featured-on badge card. |
 | `record-relations.astro` / `related-records.astro` | "Alternative to Notion, Miro" with a "Sources" disclosure (evidence type, quote, link, date checked), and the related-records row on a record page. Similar records rank by shared tags, then stack and platforms, then category; weak matches are left out, and with no collection, sibling or close match the block renders nothing. `related-records` takes optional `heading` (an h2 over the block), `moreLink` (`{ href, label }`, e.g. "More Notes apps" to the category page) and `featuredLimit` (cap on "Featured in" chips). |
 | `record-section.astro` | Generic lens-style section wrapper used on the home page. |
-| `hero.astro` | Home banner with stats, search, quick filters, and CTAs; `eyebrow` and `proof` slots. |
+| `hero.astro` | Home banner with stats, search, quick filters, and CTAs; `eyebrow`, `after-search` (under the search box, replaces the quick filters) and `proof` slots. |
 | `hero-proof.astro` | `variant="pill"`: the newest `site.press` mention for the hero eyebrow. `variant="row"`: contributor faces, repository stars and the mention under the CTA. |
 | `stack-grid.astro` | Browse-by-stack grid for the home page and `/stacks/`. Optional `heading` and `lede` replace "Browse by stack" and the line under it. |
 | `category-grid.astro` | Browse-by-category grid for the home page and `/categories/`. Optional `heading` and `lede` replace "Browse by category" and the line under it. |
