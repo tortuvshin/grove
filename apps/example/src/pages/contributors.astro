@@ -33,14 +33,14 @@ const submittedTotal = submitters.reduce((n, p) => n + p.items.length, 0);
 <BaseLayout title={seo.title} description={seo.description} image={seo.image} jsonLd={seo.jsonLd} site={siteConfig}>
   <section class="py-12 sm:py-16">
     <div class="mx-auto w-full max-w-container px-5 sm:px-7">
-      <span class="text-xs font-medium uppercase tracking-wider text-ink-500 dark:text-ink-400">
+      <span class="type-eyebrow text-muted-foreground">
         {total > 0 ? `${total} ${total === 1 ? "contributor" : "contributors"}` : "Community"}
       </span>
       {/* One name for the page: the H1 is the title without the site suffix, as in the JSON-LD. */}
-      <h1 class="m-0 mt-2 text-[2rem] sm:text-[2.5rem] font-semibold leading-[1.05] tracking-tight text-ink-900 dark:text-ink-100">
+      <h1 class="m-0 mt-2 type-page-title text-foreground">
         {name}
       </h1>
-      <p class="m-0 mt-3 max-w-2xl text-base leading-relaxed text-ink-700 dark:text-ink-200">
+      <p class="m-0 mt-3 type-lede">
         {total > 0
           ? `People who have improved ${siteConfig.name} through code, curation, and review.`
           : `Community profiles will appear after ${siteConfig.name} syncs its source repository metadata.`}
@@ -64,7 +64,7 @@ const submittedTotal = submitters.reduce((n, p) => n + p.items.length, 0);
   {submitters.length > 0 && (
     <section aria-labelledby="submitted-heading" class="pb-4">
       <div class="mx-auto w-full max-w-container px-5 sm:px-7">
-        <h2 id="submitted-heading" class="m-0 text-[1.25rem] font-semibold tracking-tight text-foreground">
+        <h2 id="submitted-heading" class="m-0 type-section-title text-foreground">
           Added by the community
         </h2>
         <p class="m-0 mt-1 text-sm text-muted-foreground">
@@ -121,7 +121,7 @@ const submittedTotal = submitters.reduce((n, p) => n + p.items.length, 0);
                   href={href}
                   target="_blank"
                   rel="noopener"
-                  class="group rounded-[calc(var(--radius)+0.25rem)] border border-border bg-card shadow-none transition-colors flex flex-col items-center gap-2 p-3 text-center no-underline  hover:border-ink-300 dark:hover:border-ink-700"
+                  class="group flex flex-col items-center gap-2 p-3 text-center surface-card surface-link"
                   data-event="contributor_click"
                   data-event-source="contributors_page"
                 >

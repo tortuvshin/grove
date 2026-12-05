@@ -34,13 +34,34 @@ Text sizes are named by role, so a page title and a section heading stay consist
 | Utility | Size | Use |
 |---|---|---|
 | `text-display` | 36–56px (fluid) | the home hero |
-| `text-h1` | 28–36px (fluid) | page titles |
-| `text-h2` | 24px | section headings |
+| `text-h1` | 32–40px (fluid) | page titles |
+| `text-h2` | 22–24px (fluid) | section headings |
 | `text-h3` | 18px | card and sub-section titles |
 | `text-lead` | 17px | intro paragraphs |
 | `text-small` | 13px | meta lines |
 
 Running text never goes below 12px (`text-xs`). `text-2xs` (11px) still exists for uppercase micro-labels only.
+
+Templates use role utilities built on those sizes, so the same role looks the same on every page. Add a color utility next to each one:
+
+| Utility | Use |
+|---|---|
+| `type-page-title` | the page's `h1` (every route except the home hero) |
+| `type-section-title` | an `h2` that starts a page section; rendered Markdown `h2` matches it |
+| `type-subsection` | an `h3` inside a section, card and panel titles |
+| `type-eyebrow` | the small uppercase label above a title or panel |
+| `type-lede` | the paragraph under a page title (sets its own muted color and width) |
+
+## Surfaces
+
+Cards and tiles share two utilities:
+
+| Utility | Does |
+|---|---|
+| `surface-card` | border, `radius-lg` corners, card background |
+| `surface-link` | the hover and keyboard-focus state of a card that links somewhere |
+
+A project card, a collection tile, a stack tile and a license card all use both, so they react the same way in both themes. The hover colors are `--grove-card-hover` and `--grove-border-hover`.
 
 Weights follow one ladder: `font-medium` 500, `font-semibold` 600, `font-bold` 700.
 

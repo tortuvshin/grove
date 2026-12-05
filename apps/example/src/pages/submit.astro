@@ -67,13 +67,13 @@ const steps = [
   <div class="border-b border-border bg-surface-sunken/60">
     <Container>
       <section class="py-10 sm:py-14">
-        <p class="m-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <p class="m-0 type-eyebrow text-muted-foreground">
           {copy.eyebrow ?? `${singular} submission`}
         </p>
-        <h1 class="m-0 mt-2 text-[2rem] font-semibold leading-tight tracking-tight text-foreground sm:text-[2.5rem]">
+        <h1 class="m-0 mt-2 type-page-title text-foreground">
           {copy.title ?? `Add ${singular === "app" ? "an" : "a"} ${singular} to the directory`}
         </h1>
-        <p class="m-0 mt-3 max-w-[62ch] text-[1rem] leading-relaxed text-muted-foreground">
+        <p class="m-0 mt-3 type-lede">
           {copy.description ?? description}
         </p>
         <ul class="m-0 mt-5 flex list-none flex-wrap gap-2 p-0 text-xs">

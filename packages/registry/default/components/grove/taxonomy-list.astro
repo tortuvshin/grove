@@ -95,12 +95,12 @@ const showTrail = Boolean(breadcrumbs && breadcrumbs.length > 1);
     {showTrail ? (
       <Breadcrumb items={breadcrumbs ?? []} />
     ) : (
-      <p class="m-0 text-xs font-medium uppercase tracking-wider text-ink-500 dark:text-ink-400">{eyebrow}</p>
+      <p class="m-0 type-eyebrow text-muted-foreground">{eyebrow}</p>
     )}
-    <h1 class="m-0 mt-3 text-balance text-[1.875rem] font-semibold leading-tight tracking-tight text-ink-900 sm:text-[2.125rem] dark:text-ink-100">
+    <h1 class="m-0 mt-3 type-page-title text-foreground">
       {heading ?? `${displayName} ${itemNoun.plural}`}
     </h1>
-    <p class="m-0 mt-3 max-w-2xl text-[0.9375rem] leading-relaxed text-ink-500 dark:text-ink-400">{lede}</p>
+    <p class="m-0 mt-3 type-lede">{lede}</p>
   </div>
 </section>
 
@@ -110,7 +110,7 @@ const showTrail = Boolean(breadcrumbs && breadcrumbs.length > 1);
 
 {count === 0 ? (
   <section class="mx-auto w-full max-w-container px-5 sm:px-7">
-    <p class="m-0 text-xs font-medium uppercase tracking-wider text-ink-500 dark:text-ink-400">
+    <p class="m-0 type-eyebrow text-muted-foreground">
       {formatCount(count, itemNoun)}
     </p>
     <EmptyState class="mt-4" title={`No ${itemNoun.plural} yet in ${displayName}.`} />
