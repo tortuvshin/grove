@@ -151,7 +151,7 @@ describe('toCollectionEntries — avatar and tags', () => {
       { routeSlug: 'apps' },
     );
     expect(withLogo?.avatarUrl).toBe('https://cdn.example/a.png');
-    expect(withOwner?.avatarUrl).toBe('https://avatars.githubusercontent.com/owner?v=4&s=80');
+    expect(withOwner?.avatarUrl).toBe('https://github.com/owner.png?size=80');
     expect(withOwner?.tags).toEqual(['x', 'y']);
     expect(bare?.avatarUrl).toBeUndefined();
   });

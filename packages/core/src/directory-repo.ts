@@ -25,8 +25,12 @@ export function getOwnerAndRepoFromRepoUrl(repoUrl: string): {
 /**
  * Build a GitHub avatar URL for a given owner.
  * Returns null if owner is null/empty.
+ *
+ * Uses `github.com/<owner>.png`, which redirects to the account's real
+ * avatar. `avatars.githubusercontent.com/<owner>` serves the grey
+ * placeholder for many organizations (for example supabase, Comfy-Org).
  */
 export function getOwnerAvatarUrl(owner: string | null, size: number = 80): string | null {
   if (!owner) return null;
-  return `https://avatars.githubusercontent.com/${owner}?v=4&s=${size}`;
+  return `https://github.com/${encodeURIComponent(owner)}.png?size=${size}`;
 }

@@ -205,8 +205,8 @@
     {
       "target": "src/components/grove/record-header.astro",
       "source": "default/components/grove/record-header.astro",
-      "hash": "sha256-8544bfe9cad78887927f8b5ffa867d046c68c598fba661d5c313971100fa1121",
-      "bytes": 15304
+      "hash": "sha256-b0e516b17f07cd1c9e722885996f6e589215203c6a448996647c8f7d80d8da5d",
+      "bytes": 15300
     },
     {
       "target": "src/components/grove/record-layout.astro",

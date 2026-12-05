@@ -90,9 +90,7 @@ const hasVerdict =
 const pill = 'rounded-full px-2 py-0.5 text-xs font-medium';
 // Narrowed explicitly: sites without strictNullChecks do not narrow the
 // `reviewed` union.
-const unreviewed = review.reviewed
-  ? undefined
-  : (review as { href?: string; label: string });
+const unreviewed = review.reviewed ? undefined : (review as { href?: string; label: string });
 ---
 
 <header class="mb-8">

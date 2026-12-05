@@ -40,7 +40,7 @@ describe('buildProjectCardModel card options', () => {
     expect(model.signals).toEqual([]);
     expect(model.hasUpdated).toBe(true);
     expect(model.isStale).toBe(false);
-    expect(model.avatarUrl).toBe('https://avatars.githubusercontent.com/acme?v=4&s=80');
+    expect(model.avatarUrl).toBe('https://github.com/acme.png?size=80');
   });
 
   it('builds the signal row from card.signals', () => {
