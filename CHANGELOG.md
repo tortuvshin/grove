@@ -22,6 +22,13 @@ For the developer workflow that produces these entries, see
 
 ---
 
+## [1.10.0](https://github.com/tortuvshin/grove/compare/v1.9.0...v1.10.0) (2026-12-05)
+
+
+### Features
+
+* **registry:** hero slot under the search box ([6d948bb](https://github.com/tortuvshin/grove/commit/6d948bb9ab9d7c9805d3e74b2bd6dc4fc51ac5d2))
+
 ## [1.9.0](https://github.com/tortuvshin/grove/compare/v1.8.0...v1.9.0) (2026-12-05)
 
 
